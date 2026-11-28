@@ -1,12 +1,58 @@
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { syncSharedLibs } from "./build-cc-for-agy.mjs";
 
 const REPO_SLUG = "Vit129/agent-bridge";
+
+// ZIP stores local-time DOS timestamps; 1980-01-01 is the earliest it can hold.
+const ZIP_EPOCH_MS = Date.UTC(1980, 0, 1);
+
+function listSorted(dir, rel = "") {
+  const out = [];
+  for (const entry of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+    if (entry.name === ".DS_Store") continue;
+    const child = path.posix.join(rel, entry.name);
+    out.push(child);
+    if (entry.isDirectory()) out.push(...listSorted(dir, child));
+  }
+  return out.sort();
+}
+
+// Same source tree gives the same bytes: stage a copy with fixed mtime and modes,
+// then zip in sorted order without extra attributes (-X) or directory entries (-D).
+// Honors SOURCE_DATE_EPOCH (seconds), clamped to the ZIP minimum.
+export function buildReproducibleZip(pluginDir, zipPath) {
+  const epochMs = process.env.SOURCE_DATE_EPOCH
+    ? Math.max(Number(process.env.SOURCE_DATE_EPOCH) * 1000, ZIP_EPOCH_MS)
+    : ZIP_EPOCH_MS;
+  if (!Number.isFinite(epochMs)) throw new Error(`Invalid SOURCE_DATE_EPOCH: ${process.env.SOURCE_DATE_EPOCH}`);
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), "cc-for-agy-zip-"));
+  try {
+    fs.cpSync(pluginDir, stage, { recursive: true });
+    const files = listSorted(stage);
+    const when = new Date(epochMs);
+    for (const rel of [...files].reverse()) {
+      const full = path.join(stage, rel);
+      const stat = fs.statSync(full);
+      const executable = stat.isDirectory() || (stat.mode & 0o111) !== 0;
+      fs.chmodSync(full, executable ? 0o755 : 0o644);
+      fs.utimesSync(full, when, when);
+    }
+    fs.rmSync(zipPath, { force: true });
+    execFileSync("zip", ["-qX", "-D", zipPath, "-@"], {
+      cwd: stage,
+      input: `${files.join("\n")}\n`,
+      env: { ...process.env, TZ: "UTC" }
+    });
+  } finally {
+    fs.rmSync(stage, { recursive: true, force: true });
+  }
+}
 
 export function packageCcForAgy(root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")) {
   syncSharedLibs(root);
@@ -22,9 +68,7 @@ export function packageCcForAgy(root = path.resolve(path.dirname(fileURLToPath(i
   fs.mkdirSync(distDir, { recursive: true });
   const zipName = `cc-for-agy-${version}.zip`;
   const zipPath = path.join(distDir, zipName);
-  fs.rmSync(zipPath, { force: true });
-
-  execFileSync("zip", ["-rq", zipPath, ".", "-x", "*.DS_Store", "-x", "*/.DS_Store"], { cwd: pluginDir });
+  buildReproducibleZip(pluginDir, zipPath);
 
   const sha256 = crypto.createHash("sha256").update(fs.readFileSync(zipPath)).digest("hex");
 
