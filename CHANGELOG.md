@@ -7,7 +7,7 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 ## [Unreleased]
 
 ### Changed
-- `npm run package:cc-for-agy` builds a byte-identical zip from the same source (fixed mtime, sorted entries, fixed modes, no extra attributes; `SOURCE_DATE_EPOCH` is honored). A lost release zip can be rebuilt from its tag with the same sha256.
+- `npm run package:cc-for-agy` builds a byte-identical zip from the same source (pure-JS zip writer: fixed mtime, sorted entries, fixed modes, no extra attributes, same bytes on macOS and Linux, checked in CI; `SOURCE_DATE_EPOCH` is honored). A lost release zip can be rebuilt from its tag with the same sha256.
 
 ### Release notes
 - Upload the zip to the GitHub release before removing the release worktree; the marketplace sha256 points at that asset. If it is lost, check out the tag and run `npm run package:cc-for-agy`; the sha256 matches.

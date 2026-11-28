@@ -17,6 +17,16 @@ jobs:
         with:
           node-version: 20
       - run: npm run release:check
+      - name: Package zip sha256
+        run: |
+          npm run package:cc-for-agy | tee package.log
+          sed -n 's/^sha256: //p' package.log > sha-ubuntu.txt
+          cat sha-ubuntu.txt
+          git checkout .agy-plugin/marketplace.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip-sha-ubuntu
+          path: sha-ubuntu.txt
 
   web:
     runs-on: ubuntu-latest
@@ -42,3 +52,26 @@ jobs:
           node scripts/install.mjs --usage --dry-run
           npm run menubar:build
           node --test tests/agent-usage-menubar.test.mjs
+      - name: Package zip sha256
+        run: |
+          npm run package:cc-for-agy | tee package.log
+          sed -n 's/^sha256: //p' package.log > sha-macos.txt
+          cat sha-macos.txt
+          git checkout .agy-plugin/marketplace.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip-sha-macos
+          path: sha-macos.txt
+
+  zip-sha-match:
+    needs: [check, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: zip-sha-*
+          merge-multiple: true
+      - name: Ubuntu and macOS zips must be byte-identical
+        run: |
+          echo "ubuntu: $(cat sha-ubuntu.txt)"; echo "macos:  $(cat sha-macos.txt)"
+          cmp sha-ubuntu.txt sha-macos.txt
