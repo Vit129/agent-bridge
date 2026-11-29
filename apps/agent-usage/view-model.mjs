@@ -139,7 +139,6 @@ export function quotaViewModel(data, { now = Date.now(), timeZone = localTimeZon
 
 const settingsSections = { general: 'general', notifications: 'notifications', accounts: 'accounts', 'auto-route': 'route' };
 
-// '#settings' -> { tab: null } (open on the first tab); '#settings/accounts' -> { tab: 'accounts' }; anything else -> null.
 // Menu bar title checkbox state per provider: unchecked-by-user is kept, and a provider whose monitoring is off is disabled.
 export function titleProviderStates(providers, titleProviders) {
   return Object.fromEntries(Object.keys(providers ?? {}).map(provider => [
@@ -147,6 +146,7 @@ export function titleProviderStates(providers, titleProviders) {
   ]));
 }
 
+// '#settings' -> { tab: null } (open on the first tab); '#settings/accounts' -> { tab: 'accounts' }; anything else -> null.
 export function parseSettingsHash(hash) {
   const match = /^#settings(?:\/([a-z-]+))?$/.exec(hash ?? '');
   if (!match) return null;
