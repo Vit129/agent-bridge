@@ -18,17 +18,35 @@ const stripComments = text => text.replace(/\/\*[\s\S]*?\*\//g, match => match.r
 const withoutTokenBlocks = css => css.replace(/:root[^{]*\{[^}]*\}/g, match => match.replace(/[^\n]/g, ' '));
 const offenders = (file, text, pattern) => lines(text).filter(({ line }) => pattern.test(line)).map(({ line, number }) => `${file}:${number}: ${line.trim()}`);
 
-const hexLiteral = /#[0-9a-fA-F]{3,8}\b(?![-\w])/;
-const nonHexHash = /href="#|\{ '#|#settings\b|#[g-z]/i;
-const findHexOffenders = (file, text) => offenders(file, text, hexLiteral).filter(entry => !nonHexHash.test(entry));
+// Check each hex VALUE with its position, never a whole line: a var() or an allowed token on the same line must not hide it.
+const hexValue = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![-\w])/g;
+// A '#' that is an anchor, not a colour (checked on the text right before the match, not on the line).
+const anchorBefore = /(?:href="|\{ ')$/;
+const tokenBlocks = css => [...css.matchAll(/:root[^{]*\{[^}]*\}/g)].map(match => [match.index, match.index + match[0].length]);
+const findHexOffenders = (file, text, allowedRanges = []) => [...text.matchAll(hexValue)]
+  .filter(({ index }) => !allowedRanges.some(([start, end]) => index >= start && index < end))
+  .filter(({ index }) => !anchorBefore.test(text.slice(Math.max(0, index - 6), index)))
+  .map(({ 0: value, index }) => {
+    const number = text.slice(0, index).split('\n').length;
+    return `${file}:${number}: ${value} in ${lines(text)[number - 1].line.trim()}`;
+  });
 
 test('[TC-AGU-88][BE-UT][Security] no hex colour outside the :root token blocks of styles.css', () => {
+  const css = stripComments(read(`${ui}/styles.css`));
   const found = [
-    ...offenders('styles.css', withoutTokenBlocks(stripComments(read(`${ui}/styles.css`))), /#[0-9a-fA-F]{3,8}\b/),
+    ...findHexOffenders('styles.css', css, tokenBlocks(css)),
     ...['dashboard.mjs', 'strings.mjs', 'index.html'].flatMap(file => findHexOffenders(file, stripComments(read(`${ui}/${file}`)))),
   ];
   assert.deepEqual(found, [], 'Define colours as a token in :root and use var(--token).');
   assert.equal(findHexOffenders('sample.mjs', "const c = '#deadbeef';").length, 1);
+});
+
+test('[TC-AGU-97][BE-UT][Security] a hex value on a line that also has a var() or anchor is still reported; token blocks stay allowed', () => {
+  const css = ':root { --a: #fff; }\n.x { color: var(--a); border-color: #123456; }\n.y { background: #abc; }';
+  const found = findHexOffenders('t.css', css, tokenBlocks(css));
+  assert.deepEqual(found.map(entry => entry.split(' in ')[0]), ['t.css:2: #123456', 't.css:3: #abc']);
+  assert.equal(findHexOffenders('t.html', '<a href="#abc" data-x="#ff0000">').length, 1);
+  assert.equal(findHexOffenders('t.mjs', "const a = { '#aa': var(--x), c: '#ff00aa80' };").length, 1);
 });
 
 test('[TC-AGU-89][BE-UT] every font-size outside :root is a --text-* token', () => {

@@ -9,6 +9,7 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 ## [2.3.3] - 2026-11-29
 
 ### Fixed
+- The hex-colour architecture guard checks every hex value by position (allowed only inside the `styles.css` `:root` blocks), so a raw hex on a line with a `var()` or anchor is no longer skipped.
 - The Claude Code installer refreshes the marketplace, updates existing installations, and reports a failure if the installed plugin version differs from the repository version.
 
 ## [2.3.2] - 2026-11-29
