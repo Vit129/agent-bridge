@@ -1,0 +1,49 @@
+tests/tests-web/dashboard.ui.spec.mjs
+  s_ac8fb0fe52ce89::t_be0baaf0e842d5 65-84
+tests/agent-usage-menubar.test.mjs
+  s_ac8fb0fe52ce89::t_be0baaf0e842d5 138-148
+tests/pages/dashboardPage.mjs
+  s_ac8fb0fe52ce89::t_be0baaf0e842d5 30-40
+apps/agent-usage/ui/index.html
+  s_ac8fb0fe52ce89::t_44360fde7925eb 90-97
+apps/agent-usage/ui/dashboard.mjs
+  s_ac8fb0fe52ce89::t_44360fde7925eb 3,315-323,330
+apps/agent-usage/menubar/UsageSnapshot.swift
+  s_ac8fb0fe52ce89::t_457f275e17bd56 67,126-129
+  s_ac8fb0fe52ce89::t_8448d03b294168 130
+apps/agent-usage/view-model.mjs
+  s_ac8fb0fe52ce89::t_44360fde7925eb 143-149
+tests/view-model.test.mjs
+  s_ac8fb0fe52ce89::t_be0baaf0e842d5 3,107-111
+  s_ac8fb0fe52ce89::t_a7bccc0631e211 112
+apps/agent-usage/menubar/UsagePanel.swift
+  s_ac8fb0fe52ce89::t_457f275e17bd56 79-82,89
+apps/agent-usage/README.md
+  s_ac8fb0fe52ce89::t_4950ea56e9f61c 9
+tests/fixtures/StatusTitleMain.swift
+  s_ac8fb0fe52ce89::t_be0baaf0e842d5 16,27-30,48-49
+apps/agent-usage/ui/styles.css
+  s_ac8fb0fe52ce89::t_44360fde7925eb 210
+apps/agent-usage/menubar/StatusTitle.swift
+  s_ac8fb0fe52ce89::t_457f275e17bd56 67-72
+DESIGN.md
+  s_ac8fb0fe52ce89::t_4950ea56e9f61c 18,22
+apps/agent-usage/menubar/AgentUsageBar.swift
+  s_ac8fb0fe52ce89::t_457f275e17bd56 160-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e993f496d4da408d7255837aa137ab82e704b782",
+  "prompts": {},
+  "sessions": {
+    "s_ac8fb0fe52ce89": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a763de-62a0-4b09-af0d-09b527950969",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
