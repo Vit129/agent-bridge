@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import zlib from "node:zlib";
 
 import { syncSharedLibs } from "./build-cc-for-agy.mjs";
 
@@ -36,7 +35,8 @@ function listFiles(dir, rel = "") {
 // Pure-JS writer instead of the system `zip`: Info-ZIP differs between macOS and
 // Linux (host byte, extra fields), so only our own bytes are reproducible everywhere.
 // Sorted entries, fixed mtime (1980-01-01 or SOURCE_DATE_EPOCH), modes 0644/0755,
-// no directory entries, no extra fields. Honors SOURCE_DATE_EPOCH (seconds).
+// no directory entries, no extra fields. Entries are stored (method 0), never deflated,
+// so the bytes do not depend on the Node/zlib version. Honors SOURCE_DATE_EPOCH (seconds).
 export function buildReproducibleZip(pluginDir, zipPath) {
   const epochMs = process.env.SOURCE_DATE_EPOCH
     ? Math.max(Number(process.env.SOURCE_DATE_EPOCH) * 1000, ZIP_EPOCH_MS)
@@ -52,11 +52,8 @@ export function buildReproducibleZip(pluginDir, zipPath) {
   for (const rel of listFiles(pluginDir)) {
     const full = path.join(pluginDir, rel);
     const data = fs.readFileSync(full);
-    const deflated = zlib.deflateRawSync(data, { level: 9 });
-    const useDeflate = deflated.length < data.length;
-    const body = useDeflate ? deflated : data;
+    const body = data;
     const name = Buffer.from(rel, "utf8");
-    const method = useDeflate ? 8 : 0;
     const crc = crc32(data);
     const mode = (fs.statSync(full).mode & 0o111) !== 0 ? 0o100755 : 0o100644;
 
@@ -64,7 +61,7 @@ export function buildReproducibleZip(pluginDir, zipPath) {
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
     local.writeUInt16LE(0x0800, 6);
-    local.writeUInt16LE(method, 8);
+    local.writeUInt16LE(0, 8); // method 0 = store
     local.writeUInt16LE(dosTime, 10);
     local.writeUInt16LE(dosDate, 12);
     local.writeUInt32LE(crc, 14);
