@@ -6,38 +6,6 @@ private final class StatusTitleView: NSStackView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-private final class StatusPercentBadge: NSView {
-    private let fill: NSColor
-
-    init(label: NSTextField, fill: NSColor) {
-        self.fill = fill
-        super.init(frame: .zero)
-        label.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(label)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 3),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),
-            label.topAnchor.constraint(equalTo: topAnchor),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor),
-        ])
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let capsule = bounds.insetBy(dx: 0, dy: 1)
-        let radius = capsule.height / 2
-        fill.setFill()
-        NSBezierPath(roundedRect: capsule, xRadius: radius, yRadius: radius).fill()
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        needsDisplay = true
-    }
-}
-
 @main
 private final class StatusBar: NSObject, NSApplicationDelegate {
     private let base = URL(string: "http://127.0.0.1:\(ProcessInfo.processInfo.environment["AGENT_USAGE_PORT"] ?? "43127")")!
@@ -222,9 +190,8 @@ private final class StatusBar: NSObject, NSApplicationDelegate {
         guard let badge = line.badge else {
             return statusLabel(line.text(compact: compact), font: font)
         }
-        let isCritical = badge == .critical
-        let percent = StatusPercentBadge(label: statusLabel(line.amount, font: font, color: isCritical ? .white : .black),
-                                        fill: isCritical ? .systemRed : .systemYellow)
+        // Colored text, not a filled pill: the pill was hard to read at menu bar size.
+        let percent = statusLabel(line.amount, font: font, color: badge == .critical ? .systemRed : .systemOrange)
         if compact { return percent }
 
         let row = NSStackView(views: [statusLabel(line.label, font: font), percent])
