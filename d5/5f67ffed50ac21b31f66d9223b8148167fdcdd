@@ -1,0 +1,24 @@
+scripts/install.mjs
+  s_2b4a59c9ca51d0::t_68ed48334a488f 120-140,164-167,170-172
+tests/install.test.mjs
+  s_2b4a59c9ca51d0::t_68ed48334a488f 4,13,81-86,170,176,180,188,190-191,306,310,319-321
+  s_2b4a59c9ca51d0::t_307cfd1541eaa9 274-305,307-309,311-318,322
+CHANGELOG.md
+  s_2b4a59c9ca51d0::t_68ed48334a488f 9-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d55f67ffed50ac21b31f66d9223b8148167fdcdd",
+  "prompts": {},
+  "sessions": {
+    "s_2b4a59c9ca51d0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a224c4-aa3c-7cd3-9300-d4b7eba88a2b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
