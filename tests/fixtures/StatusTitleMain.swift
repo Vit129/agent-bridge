@@ -13,6 +13,7 @@ enum StatusTitleMain {
         let settings: Snapshot.Settings?
         let timeZone: String
         let tabProvider: String?
+        let visibleTabs: Bool?
     }
 
     static func main() throws {
@@ -23,6 +24,10 @@ enum StatusTitleMain {
         calendar.timeZone = TimeZone(identifier: input.timeZone)!
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
+        if input.visibleTabs == true {
+            FileHandle.standardOutput.write(try encoder.encode(UsageProvider.visible(input.settings?.providers).map(\.rawValue)))
+            return
+        }
         if let provider = input.tabProvider {
             FileHandle.standardOutput.write(try encoder.encode(StatusTitle.tabFraction(rows: input.rows, provider: provider)))
             return
@@ -40,7 +45,8 @@ enum StatusTitleMain {
         }
         let titles = StatusTitle.select(rows: input.rows, active: input.active, now: input.now, calendar: calendar,
                                         thresholds: input.settings?.titleThresholds ?? .init(),
-                                        titleProviders: input.settings?.titleProviders ?? [:])
+                                        titleProviders: input.settings?.titleProviders ?? [:],
+                                        monitored: input.settings?.providers)
         let fit = StatusTitle.fit(titles, maxWidth: input.width, spacing: 8) { title, compact in
             [title.session, title.longest].compactMap { $0?.text(compact: compact).count }.max().map {
                 Double(12 + $0 * 6)

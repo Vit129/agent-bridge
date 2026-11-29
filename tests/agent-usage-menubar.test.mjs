@@ -135,6 +135,17 @@ describe('Agent Usage status title', { skip: swift.error?.code === 'ENOENT' && '
     assert.equal(titles[0].session, undefined);
   });
 
+  test('[TC-AGU-99][FE-UT] leaves a provider with monitoring off out of the title even when its title switch is on', () => {
+    const settings = { providers: { claude: true, copilot: false }, titleProviders: { claude: true, copilot: true } };
+    assert.deepEqual(model({ rows: [claude, copilot], active: ['copilot', 'claude'], settings }).titles.map(title => title.provider), ['claude']);
+    assert.deepEqual(model({ rows: [copilot], settings }).titles, []);
+  });
+
+  test('[TC-AGU-100][FE-UT] shows popover tabs only for monitored providers and all of them for an older server', () => {
+    assert.deepEqual(model({ visibleTabs: true, settings: { providers: { codex: false, agy: false } } }), ['claude', 'copilot']);
+    assert.deepEqual(model({ visibleTabs: true }), ['claude', 'agy', 'copilot', 'codex']);
+  });
+
   test('[TC-AGU-45][FE-UT] applies strict default badge thresholds independently of pace', () => {
     const rows = [
       { provider: 'claude', windows: [window('5h', 60, now + 4.5 * hour), window('7d', 59.9, now + hour)] },

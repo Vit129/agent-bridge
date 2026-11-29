@@ -76,13 +76,17 @@ struct UsagePanel: View {
             Divider()
             actions
         }
+        .onChange(of: UsageProvider.visible(snapshot?.settings?.providers)) { visible in
+            // The selected provider was switched off in Settings: go back to Overview.
+            if let provider = state.provider, !visible.contains(provider) { select(nil) }
+        }
         .frame(width: Self.width)
     }
 
     private var tabs: some View {
         HStack(spacing: 4) {
             tab(nil)
-            ForEach(UsageProvider.allCases, id: \.self) { tab($0) }
+            ForEach(UsageProvider.visible(snapshot?.settings?.providers), id: \.self) { tab($0) }
         }
         .accessibilityLabel("Quota views")
         .contextMenu {

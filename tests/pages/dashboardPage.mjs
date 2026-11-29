@@ -27,6 +27,17 @@ export class DashboardPage {
   signInButton(provider) { return this.page.getByTestId(`btn_signIn${provider}Account_monitorPage`); }
   row(provider) { return this.page.locator(`#quota-rows .plan-row[data-provider="${provider}"]`); }
 
+  monitorSwitch(provider) { return this.page.getByTestId(`chk_${provider}Provider_monitorPage`); }
+  titleCheckbox(provider) { return this.page.getByTestId(`chk_${provider}TitleProvider_monitorPage`); }
+  menuBarTitleLegend() { return this.page.locator('#settings-general legend', { hasText: 'Menu bar title' }); }
+  monitoredLegend() { return this.page.locator('#settings-general legend', { hasText: 'Monitored providers' }); }
+  async monitoredBeforeTitle() {
+    return this.page.evaluate(() => {
+      const [a, b] = ['.provider-settings', '.title-providers'].map(selector => document.querySelector(`#settings-general ${selector}`));
+      return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+  }
+
   async openSettings() { await this.settingsButton.click(); }
   async selectTab(name) { await this.tab(name).click(); }
   async cancelSettings() { await this.page.getByTestId('btn_cancelAlertSettings_monitorPage').click(); }
