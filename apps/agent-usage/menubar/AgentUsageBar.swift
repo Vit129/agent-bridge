@@ -157,7 +157,8 @@ private final class StatusBar: NSObject, NSApplicationDelegate {
         let settings = snapshot?.settings
         let titles = StatusTitle.select(rows: rows.map(\.titleSource), active: active, now: now, calendar: calendar,
                                         thresholds: settings?.titleThresholds ?? .init(),
-                                        titleProviders: settings?.titleProviders ?? [:])
+                                        titleProviders: settings?.titleProviders ?? [:],
+                                        monitored: settings?.providers)
         guard !titles.isEmpty else {
             item.length = NSStatusItem.variableLength
             button.title = "—"

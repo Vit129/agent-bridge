@@ -62,6 +62,26 @@ test('[TC-AGU-73][FE-IT][Success] offers a Sign in button for every provider acc
   for (const provider of ['Claude', 'Agy', 'Copilot', 'Codex']) await expect(view.signInButton(provider)).toBeVisible();
 });
 
+test('[TC-AGU-101][FE-IT][Success] shows Monitored providers on General without Advanced, before Menu bar title', async ({ page }) => {
+  const view = await dashboard(page);
+  await view.openSettings();
+  await expect(view.monitoredLegend()).toBeVisible();
+  await expect(view.monitorSwitch('claude')).toBeVisible();
+  expect(await view.monitoredBeforeTitle()).toBe(true);
+});
+
+test('[TC-AGU-102][FE-IT][Alternative] disables a provider title checkbox while its monitor switch is off, updating live', async ({ page }) => {
+  const view = await dashboard(page);
+  await view.openSettings();
+  await expect(view.titleCheckbox('codex')).toBeDisabled();
+  await expect(view.titleCheckbox('claude')).toBeEnabled();
+  await view.monitorSwitch('codex').check();
+  await expect(view.titleCheckbox('codex')).toBeEnabled();
+  await view.monitorSwitch('codex').uncheck();
+  await expect(view.titleCheckbox('codex')).toBeDisabled();
+  await expect(view.titleCheckbox('codex')).toBeChecked();
+});
+
 test('[TC-AGU-74][FE-IT][Alternative] shows an enable-provider note and no rows when nothing is monitored', async ({ page }) => {
   const view = await dashboard(page, '', emptyQuotaResponse);
   await expect(view.alertTitle).toHaveText('No providers enabled');

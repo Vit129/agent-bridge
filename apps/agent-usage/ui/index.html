@@ -87,6 +87,14 @@
         <section class="settings-section" id="settings-general" role="tabpanel" aria-labelledby="settings-tab-general" tabindex="0">
           <header><h3>General</h3><p class="plan-caption">Set refresh and menu bar preferences.</p></header>
           <label class="setting-row setting-number">Refresh interval <span><input name="refreshMinutes" type="number" min="1" max="60" step="1" required aria-label="Refresh interval in minutes" data-testid="txt_refreshMinutes_monitorPage"> min</span></label>
+          <fieldset class="provider-settings">
+            <legend>Monitored providers</legend>
+            <p class="plan-caption">Enabled providers appear in the dashboard and are checked for alerts.</p>
+            <label class="setting-row">Claude Code<input class="switch" type="checkbox" role="switch" data-monitor-provider="claude" data-testid="chk_claudeProvider_monitorPage"></label>
+            <label class="setting-row">Antigravity<input class="switch" type="checkbox" role="switch" data-monitor-provider="agy" data-testid="chk_agyProvider_monitorPage"></label>
+            <label class="setting-row">GitHub Copilot<input class="switch" type="checkbox" role="switch" data-monitor-provider="copilot" data-testid="chk_copilotProvider_monitorPage"></label>
+            <label class="setting-row">OpenAI Codex<input class="switch" type="checkbox" role="switch" data-monitor-provider="codex" data-testid="chk_codexProvider_monitorPage"></label>
+          </fieldset>
           <fieldset class="title-providers">
             <legend>Menu bar title</legend>
             <div class="title-provider-list">
@@ -98,14 +106,6 @@
           </fieldset>
           <details class="settings-advanced">
             <summary data-testid="btn_advancedGeneralSettings_monitorPage">Advanced</summary>
-            <fieldset class="provider-settings">
-              <legend>Monitored providers</legend>
-              <p class="plan-caption">Enabled providers appear in the dashboard and are checked for alerts.</p>
-              <label class="setting-row">Claude Code<input class="switch" type="checkbox" role="switch" data-monitor-provider="claude" data-testid="chk_claudeProvider_monitorPage"></label>
-              <label class="setting-row">Antigravity<input class="switch" type="checkbox" role="switch" data-monitor-provider="agy" data-testid="chk_agyProvider_monitorPage"></label>
-              <label class="setting-row">GitHub Copilot<input class="switch" type="checkbox" role="switch" data-monitor-provider="copilot" data-testid="chk_copilotProvider_monitorPage"></label>
-              <label class="setting-row">OpenAI Codex<input class="switch" type="checkbox" role="switch" data-monitor-provider="codex" data-testid="chk_codexProvider_monitorPage"></label>
-            </fieldset>
             <div class="settings-fields">
               <label>Quota per session (%)<input name="cost" type="number" min="1" max="100" step="1" required data-testid="txt_sessionCost_monitorPage"></label>
               <label>Target sessions per provider<input name="target" type="number" min="1" max="100" step="1" required data-testid="txt_sessionTarget_monitorPage"></label>

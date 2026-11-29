@@ -64,6 +64,7 @@ struct Snapshot: Decodable {
         let cost: Double?
         let low: Double?
         let critical: Double?
+        let providers: [String: Bool]?
         let titleProviders: [String: Bool]?
         let autoRoute: Bool?
 
@@ -121,6 +122,11 @@ struct Snapshot: Decodable {
 
 enum UsageProvider: String, CaseIterable {
     case claude, agy, copilot, codex
+
+    /// Providers whose monitoring is not switched off; an older server sends no map, so all show.
+    static func visible(_ monitored: [String: Bool]?) -> [UsageProvider] {
+        allCases.filter { monitored?[$0.rawValue] != false }
+    }
 
     var name: String {
         switch self {

@@ -64,9 +64,12 @@ struct StatusTitle: Encodable {
     }
 
     static func select(rows: [Source], active: [String], now: Date, calendar: Calendar,
-                       thresholds: Thresholds = Thresholds(), titleProviders: [String: Bool] = [:]) -> [StatusTitle] {
-        let eligible = rows.filter { titleProviders[$0.provider] != false }
-        var providers = active.filter { titleProviders[$0] != false }
+                       thresholds: Thresholds = Thresholds(), titleProviders: [String: Bool] = [:],
+                       monitored: [String: Bool]? = nil) -> [StatusTitle] {
+        // A provider with monitoring off never shows, whatever its title switch says.
+        func shown(_ provider: String) -> Bool { titleProviders[provider] != false && monitored?[provider] != false }
+        let eligible = rows.filter { shown($0.provider) }
+        var providers = active.filter(shown)
         if providers.isEmpty {
             let idle = eligible.flatMap { row in
                 row.windows.compactMap { window in window.knownRemaining.map { (row.provider, $0) } }

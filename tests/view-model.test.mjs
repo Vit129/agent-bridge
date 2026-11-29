@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseSettingsHash, quotaViewModel, routeStatus } from '../apps/agent-usage/view-model.mjs';
+import { parseSettingsHash, quotaViewModel, routeStatus, titleProviderStates } from '../apps/agent-usage/view-model.mjs';
 import { NOW, checks, emptyQuotaResponse, quotaResponse, quotaRows, routes, schedule, settings } from './fixtures/agent-usage/quotaData.mjs';
 
 const view = (data = quotaResponse(), timeZone = 'UTC') => quotaViewModel(data, { now: NOW, timeZone });
@@ -103,4 +103,10 @@ test('[TC-AGU-67][BE-UT][Success] parses the settings deep link into a tab', () 
   assert.deepEqual(parseSettingsHash('#settings/auto-route'), { tab: 'route' });
   assert.deepEqual(parseSettingsHash('#settings/bogus'), { tab: null });
   for (const hash of ['', '#other', '#settingsx', '#settings/', undefined]) assert.equal(parseSettingsHash(hash), null, String(hash));
+});
+
+test('[TC-AGU-98][BE-BL][Edge] disables the title choice of an unmonitored provider and keeps its stored value', () => {
+  const states = titleProviderStates({ claude: true, codex: false }, { claude: false, codex: true });
+  assert.deepEqual(states, { claude: { checked: false, disabled: false }, codex: { checked: true, disabled: true } });
+  assert.deepEqual(titleProviderStates({ agy: true }, undefined), { agy: { checked: true, disabled: false } });
 });

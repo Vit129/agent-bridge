@@ -1,6 +1,6 @@
 import { providerMark } from './provider-icons.mjs';
 import { accountKindLabels, creditStatusLabels, format, levelLabels, text } from './ui/strings.mjs';
-import { parseSettingsHash, quotaViewModel } from './view-model.mjs';
+import { parseSettingsHash, quotaViewModel, titleProviderStates } from './view-model.mjs';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 });
 const notificationError = document.querySelector('#alert-details');
@@ -312,12 +312,22 @@ for (const mirror of settingMirrors) {
   mirror.addEventListener('input', () => { field.value = mirror.value; });
 }
 
+function syncTitleProviders() {
+  const states = titleProviderStates(
+    Object.fromEntries(providerSwitches.map(input => [input.dataset.monitorProvider, input.checked])),
+    Object.fromEntries(titleProviders.map(input => [input.dataset.titleProvider, input.checked])),
+  );
+  for (const input of titleProviders) input.disabled = states[input.dataset.titleProvider]?.disabled ?? false;
+}
+for (const input of providerSwitches) input.addEventListener('change', syncTitleProviders);
+
 function openSettings(tab = null) {
   if (!settings || dialog.open) return;
   for (const field of form.querySelectorAll('input[type="number"][name]')) field.value = settings[field.name];
   for (const mirror of settingMirrors) mirror.value = settings[mirror.dataset.settingMirror];
   for (const input of providerSwitches) input.checked = settings.providers[input.dataset.monitorProvider];
   for (const input of titleProviders) input.checked = settings.titleProviders?.[input.dataset.titleProvider] ?? true;
+  syncTitleProviders();
   const toggleDefaults = { thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true };
   for (const input of settingToggles) input.checked = settings[input.dataset.settingToggle] ?? toggleDefaults[input.dataset.settingToggle];
   for (const group of manualGroups) {
