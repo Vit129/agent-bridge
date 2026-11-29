@@ -6,6 +6,8 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.3.3] - 2026-11-29
+
 ### Fixed
 - The Claude Code installer refreshes the marketplace, updates existing installations, and reports a failure if the installed plugin version differs from the repository version.
 
