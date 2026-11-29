@@ -117,6 +117,27 @@ export function readPackageVersion(repoRoot) {
   }
 }
 
+function verifyClaudePluginVersion(output, expected) {
+  if (!expected) return { ok: false, error: "Could not read the expected Claude Code plugin version from package.json." };
+
+  let installed;
+  try {
+    installed = JSON.parse(output);
+  } catch {
+    return { ok: false, error: "Could not read JSON from `claude plugin list --json`." };
+  }
+  if (!Array.isArray(installed)) {
+    return { ok: false, error: "Expected a list of installed plugins from `claude plugin list --json`." };
+  }
+
+  const plugin = installed.find((entry) => entry?.id === PLUGIN_REF && entry.scope === "user");
+  if (!plugin) return { ok: false, error: `${PLUGIN_REF} is not installed in Claude Code at user scope.` };
+  if (plugin.version !== expected) {
+    return { ok: false, error: `Claude Code has ${PLUGIN_REF} ${plugin.version || "(unknown version)"}, expected ${expected}. Run: claude plugin marketplace update ${MARKETPLACE_NAME} && claude plugin update ${PLUGIN_REF} --scope user` };
+  }
+  return { ok: true, error: null };
+}
+
 // `codex plugin list` prints columns separated by 2+ spaces: PLUGIN  STATUS  VERSION  SOURCE.
 export function verifyCodexPluginVersion(output, expected, plugin = PLUGIN_REF) {
   const line = String(output).split("\n").find((row) => row.startsWith(`${plugin} `));
@@ -140,13 +161,15 @@ export function buildTargetPlan(targetId, repoRoot, { allowWorktree = false, ver
           args: ["plugin", "marketplace", "update", MARKETPLACE_NAME]
         }
       },
+      { cmd: "claude", args: ["plugin", "marketplace", "update", MARKETPLACE_NAME] },
+      { cmd: "claude", args: ["plugin", "install", PLUGIN_REF] },
+      // Claude exits successfully when the plugin is already installed, even if its recorded version is stale.
+      { cmd: "claude", args: ["plugin", "update", PLUGIN_REF, "--scope", "user"] },
       {
         cmd: "claude",
-        args: ["plugin", "install", PLUGIN_REF],
-        fallback: {
-          cmd: "claude",
-          args: ["plugin", "update", PLUGIN_REF]
-        }
+        args: ["plugin", "list", "--json"],
+        capture: true,
+        verify: (output) => verifyClaudePluginVersion(output, version)
       }
     ];
   }

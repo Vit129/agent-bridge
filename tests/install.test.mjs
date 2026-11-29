@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   buildInstallPlan,
   defaultRunCommand,
@@ -9,6 +10,7 @@ import {
   formatSummary,
   main,
   parseInstallArgs,
+  readPackageVersion,
   runInstallPlan
 } from "../scripts/install.mjs";
 
@@ -76,17 +78,12 @@ test("[TC-INS-03][BE-UT] buildInstallPlan generates expected commands per target
   const plan = buildInstallPlan(["claude", "codex", "agy", "usage"], repoRoot);
 
   assert.equal(plan.length, 4);
-  assert.deepEqual(plan[0].steps, [
-    {
-      cmd: "claude",
-      args: ["plugin", "marketplace", "add", repoRoot],
-      fallback: { cmd: "claude", args: ["plugin", "marketplace", "update", "agent-bridge"] }
-    },
-    {
-      cmd: "claude",
-      args: ["plugin", "install", "agy@agent-bridge"],
-      fallback: { cmd: "claude", args: ["plugin", "update", "agy@agent-bridge"] }
-    }
+  assert.deepEqual(plan[0].steps.map(({ cmd, args, fallback }) => [cmd, args.join(" "), fallback?.args.join(" ")]), [
+    ["claude", `plugin marketplace add ${repoRoot}`, "plugin marketplace update agent-bridge"],
+    ["claude", "plugin marketplace update agent-bridge", undefined],
+    ["claude", "plugin install agy@agent-bridge", undefined],
+    ["claude", "plugin update agy@agent-bridge --scope user", undefined],
+    ["claude", "plugin list --json", undefined]
   ]);
 
   assert.deepEqual(plan[1].steps.map(({ cmd, args, fallback }) => [cmd, args.join(" "), fallback?.args.join(" ")]), [
@@ -170,16 +167,17 @@ test("[TC-INS-04][BE-IT] runInstallPlan supports dry-run without invoking comman
 });
 
 test("[TC-INS-05][BE-IT] runInstallPlan uses fallback on failure and continues after target failure", () => {
-  const plan = buildInstallPlan(["claude", "codex", "agy"], "/repo");
+  const plan = buildInstallPlan(["claude", "codex", "agy"], "/repo", { version: "2.3.2" });
   const calls = [];
 
   const results = runInstallPlan(plan, {
     dryRun: false,
     log: () => {},
-    runCommand: (cmd, args) => {
+    runCommand: (cmd, args, options) => {
       calls.push([cmd, ...args].join(" "));
       if (cmd === "claude" && args[2] === "add") return { ok: false, error: "already exists" };
       if (cmd === "codex" && args[1] === "add") return { ok: false, error: "codex failed" };
+      if (options?.capture) return { ok: true, output: claudeList("2.3.2") };
       return { ok: true, error: null };
     }
   });
@@ -187,7 +185,10 @@ test("[TC-INS-05][BE-IT] runInstallPlan uses fallback on failure and continues a
   assert.deepEqual(calls, [
     "claude plugin marketplace add /repo",
     "claude plugin marketplace update agent-bridge",
+    "claude plugin marketplace update agent-bridge",
     "claude plugin install agy@agent-bridge",
+    "claude plugin update agy@agent-bridge --scope user",
+    "claude plugin list --json",
     "codex plugin marketplace add Vit129/agent-bridge",
     "codex plugin marketplace upgrade agent-bridge",
     "codex plugin add agy@agent-bridge",
@@ -269,4 +270,53 @@ test("[TC-INS-07][BE-IT] a capture step reads a listing larger than the default 
     log: () => {}
   });
   assert.equal(results[0].status, "ok");
+});
+
+const claudeList = (version) => JSON.stringify([
+  { id: "agy@agent-bridge", scope: "project", version: "1.0.0" },
+  { id: "agy@agent-bridge", scope: "user", version }
+]);
+
+test("[TC-INS-08][BE-UT] Claude refreshes the marketplace and updates an already-installed stale plugin", () => {
+  const plan = buildInstallPlan(["claude"], "/repo", { version: "2.3.2" });
+  const commands = [];
+  let installedVersion = "2.0.0";
+  const [result] = runInstallPlan(plan, {
+    log: () => {},
+    runCommand: (cmd, args, options) => {
+      const command = [cmd, ...args].join(" ");
+      commands.push(command);
+      if (command === "claude plugin update agy@agent-bridge --scope user") installedVersion = "2.3.2";
+      return { ok: true, output: options?.capture ? claudeList(installedVersion) : undefined };
+    }
+  });
+
+  assert.equal(installedVersion, "2.3.2");
+  assert.deepEqual(commands, [
+    "claude plugin marketplace add /repo",
+    "claude plugin marketplace update agent-bridge",
+    "claude plugin install agy@agent-bridge",
+    "claude plugin update agy@agent-bridge --scope user",
+    "claude plugin list --json"
+  ]);
+  assert.equal(result.status, "ok");
+});
+
+test("[TC-INS-09][BE-UT] a Claude version mismatch after install is reported as failure", async () => {
+  const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+  const logs = [];
+  const code = await main({
+    argv: ["--claude"],
+    repoRoot,
+    log: (line) => logs.push(line),
+    runCommand: (_cmd, _args, options) => ({
+      ok: true,
+      output: options?.capture ? claudeList("2.0.0") : undefined
+    })
+  });
+
+  assert.equal(code, 1);
+  const summary = logs.at(-1);
+  assert.match(summary, /Claude Code\s+failed\s+.*agy@agent-bridge 2\.0\.0/);
+  assert.ok(summary.includes(`expected ${readPackageVersion(repoRoot)}`));
 });
