@@ -1,0 +1,21 @@
+DESIGN.md
+  s_ac8fb0fe52ce89::t_347f0f7d8bf123 20
+apps/agent-usage/menubar/AgentUsageBar.swift
+  s_ac8fb0fe52ce89::t_347f0f7d8bf123 193-194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e0ae6590422d97b3e858b57663964c9b71db919c",
+  "prompts": {},
+  "sessions": {
+    "s_ac8fb0fe52ce89": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a763de-62a0-4b09-af0d-09b527950969",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
