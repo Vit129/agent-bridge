@@ -1,0 +1,43 @@
+CHANGELOG.md
+  s_162efa8565b211::t_7d905cd08d405f 9-10
+.agy-plugin/marketplace.json
+  s_162efa8565b211::t_c0875e0fc41a59 9,15,18-19
+.claude-plugin/marketplace.json
+  s_162efa8565b211::t_bfd89ab9771b87 9,15
+.claude-plugin/plugin.json
+  s_162efa8565b211::t_ec93674e63fb04 3
+package.json
+  s_162efa8565b211::t_86e22112bace2f 3
+plugins/agy/.claude-plugin/plugin.json
+  s_162efa8565b211::t_24c3513a5c4112 3
+plugins/agy/.codex-plugin/plugin.json
+  s_162efa8565b211::t_262fa4782bdd86 3
+plugins/agy/scripts/lib/git-update-check.mjs
+  s_162efa8565b211::t_f3ad0510e43c60 10
+plugins/cc-for-agy/README.md
+  s_162efa8565b211::t_e77d47b94e24ec 3
+plugins/cc-for-agy/package.json
+  s_162efa8565b211::t_2c35366f2a52ed 3
+plugins/cc-for-agy/plugin.json
+  s_162efa8565b211::t_e9e0679b661ce2 3
+plugins/cc-for-agy/scripts/ask-claude-mcp.mjs
+  s_162efa8565b211::t_e9556f20ac74ab 44
+version.json
+  s_162efa8565b211::t_8074e0e064b664 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bf52f61b6bbb71cd7626af88551d982392296516",
+  "prompts": {},
+  "sessions": {
+    "s_162efa8565b211": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82c4c7c6-7cc8-46c6-ab2d-fee35b16dcf2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
