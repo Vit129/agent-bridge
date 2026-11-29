@@ -84,8 +84,9 @@ private final class StatusBar: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.fetching = false
-                self.snapshot = result
-                self.unavailable = result == nil
+                // A slow or failed refresh (CLI probe timeouts) keeps the last snapshot instead of blanking the title to "—".
+                if let result { self.snapshot = result }
+                self.unavailable = self.snapshot == nil
                 if result != nil { self.startError = nil }
                 self.render()
             }
