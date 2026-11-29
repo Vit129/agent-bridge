@@ -6,6 +6,8 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-11-29
+
 ### Changed
 - `npm run package:cc-for-agy` builds a byte-identical zip from the same source (pure-JS zip writer: fixed mtime, sorted entries, fixed modes, no extra attributes, same bytes on macOS and Linux, checked in CI; `SOURCE_DATE_EPOCH` is honored). Entries are stored without compression, so the sha256 does not depend on the Node/zlib version; the zip is larger. A lost release zip can be rebuilt from its tag with the same sha256.
 
