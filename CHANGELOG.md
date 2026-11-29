@@ -6,6 +6,16 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.3.4] - 2026-11-29
+
+### Changed
+- Settings → General shows Monitored providers before Menu bar title instead of under Advanced.
+- The menu bar percentage below Warning or Critical is orange or red text instead of a filled pill.
+
+### Fixed
+- A provider with monitoring off no longer shows a popover tab or a menu bar title entry, and its title checkbox is disabled.
+- A slow or failed menu bar refresh keeps the last quota snapshot instead of showing a dash.
+
 ## [2.3.3] - 2026-11-29
 
 ### Fixed
