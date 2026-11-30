@@ -6,6 +6,14 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.3.5] - 2026-11-30
+
+### Fixed
+- The Claude trust dialog is detected when it is laid out with cursor moves (TC-AGU-104); the check is extracted to `trust_required`.
+- Jobs in progress are kept through pruning, so an active agy or cc-for-agy job is never dropped from state.
+- Quota reads no longer block on slow CLI probes: a live read waits 2.5 s for a probe, then answers from the last sample, with one probe per account at a time.
+- The agy and Claude probe timeouts are 30 s.
+
 ## [2.3.4] - 2026-11-29
 
 ### Changed
