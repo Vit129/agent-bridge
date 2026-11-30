@@ -468,3 +468,14 @@ test('[TC-AGU-95][BE-IT] alert text names reset time and route', async () => {
   assert.equal(quotaSummary([]), 'No quota data yet.');
   assert.equal(quotaSummary([{ label: 'GitHub Copilot', windows: [{ short: 'monthly', remaining: 21.2 }] }]), 'GitHub Copilot monthly 21%');
 });
+
+test('[TC-AGU-104][BE-UT][Edge] detects the Claude trust dialog when its words are laid out with cursor moves', () => {
+  const helper = fileURLToPath(new URL('../apps/agent-usage/claude-usage.py', import.meta.url));
+  const load = 'import importlib.util, sys; spec = importlib.util.spec_from_file_location("cu", sys.argv[1]); '
+    + 'm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); print(m.trust_required(sys.stdin.buffer.read()))';
+  const check = text => spawnSync('python3', ['-c', load, helper], { input: text, encoding: 'utf8' }).stdout.trim();
+  assert.equal(check('Quick safety check: Is this a project you trust?'), 'True');
+  assert.equal(check('Quick\x1b[1Csafety\x1b[1Ccheck: Is this a project you trust?\r\n❯No, exit'), 'True');
+  assert.equal(check('Do\x1b[1Gyou\x1b[8Gtrust\x1b[14Gthis\x1b[19Gfolder?'), 'True');
+  assert.equal(check('❯ Try "/usage"'), 'False');
+});

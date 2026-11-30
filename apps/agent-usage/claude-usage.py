@@ -121,6 +121,12 @@ def panel_result(lines):
     return windows if len(windows) == len(HEADINGS) else {'error': 'parse-failed'}
 
 
+def trust_required(raw):
+    # Words may be placed with cursor moves instead of spaces, so test the rendered screen as well as the raw bytes.
+    pattern = r'trust\s+this\s+folder|quick\s+safety\s+check|trust\s+the\s+files'
+    return bool(re.search(pattern.encode(), raw, re.I) or re.search(pattern, ' '.join(terminal_lines(raw)), re.I))
+
+
 def read_panel(binary):
     pid, fd = pty.fork()
     if pid == 0:
@@ -143,7 +149,7 @@ def read_panel(binary):
                 data += chunk
                 if b'\x1b[6n' in chunk: os.write(fd, b'\x1b[1;1R')
             if not sent:
-                if re.search(rb'trust this folder|quick safety check|trust the files', data, re.I):
+                if trust_required(data):
                     return {'error': 'trust-required'}
                 if '❯'.encode() in data:
                     os.write(fd, b'/usage')
