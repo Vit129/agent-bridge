@@ -84,7 +84,7 @@ async function readAgy(env) {
   try {
     for (const tool of ['open', 'xdg-open']) await writeFile(path.join(directory, tool), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
     const commandEnv = { ...env, AGY_CLI_DISABLE_AUTO_UPDATE: 'true', BROWSER: path.join(directory, 'open'), PATH: `${directory}${path.delimiter}${env.PATH ?? '/usr/bin:/bin'}` };
-    const result = await run(executable('agy', env), ['-p', '/usage', '--output-format', 'json'], { cwd: directory, env: commandEnv, timeout: 18_000, maxBuffer: maxOutput });
+    const result = await run(executable('agy', env), ['-p', '/usage', '--output-format', 'json'], { cwd: directory, env: commandEnv, timeout: 30_000, maxBuffer: maxOutput });
     return JSON.parse(result.stdout);
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -199,7 +199,7 @@ export async function probeNativeQuota(provider, env, now = Date.now) {
     return parseCodexQuota(report, now());
   }
   const helper = fileURLToPath(new URL('./claude-usage.py', import.meta.url));
-  const result = await run(executable('python3', env), [helper, executable('claude', env)], { cwd: root, env, timeout: 20_000, maxBuffer: maxOutput });
+  const result = await run(executable('python3', env), [helper, executable('claude', env)], { cwd: root, env, timeout: 30_000, maxBuffer: maxOutput });
   const data = JSON.parse(result.stdout);
   if (data.error) throw Object.assign(new Error(`Claude /usage: ${data.error}`), { code: data.error });
   const captured = now();

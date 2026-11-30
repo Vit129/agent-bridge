@@ -214,6 +214,26 @@ test('[TC-AGU-21][BE-IT] a failed re-probe keeps the last good reset credits and
   assert.equal(second.creditsObservedAt, first.creditsObservedAt);
 });
 
+test('[TC-AGU-105][BE-IT][Edge] a slow probe does not block the read and is not started twice', async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-slow-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  let calls = 0;
+  let finish;
+  const read = createLiveQuotaReader({
+    env: { ...process.env, AGENT_USAGE_STATE_DIR: directory, AI_QUOTA_DIR: directory },
+    now: () => timestamp, log: () => {}, waitMs: 20,
+    probe: () => { calls += 1; return new Promise(resolve => { finish = () => resolve(parseCodexQuota(withCredits([credit('slow')]), timestamp)); }); },
+  });
+  const settings = { ...defaultSettings, providers: { ...off, codex: true }, refreshMinutes: 5 };
+  const row = async () => (await read(settings)).find(item => item.provider === 'codex');
+  assert.equal((await row()).rateLimitResetCredits, undefined);
+  await row();
+  assert.equal(calls, 1);
+  finish();
+  assert.equal((await row()).rateLimitResetCredits.credits[0].id, 'slow');
+  assert.equal(calls, 1);
+});
+
 const claudeProviders = { ...off, claude: true };
 const claudeAccount = '11111111-1111-4111-8111-111111111111';
 const otherClaudeAccount = '22222222-2222-4222-8222-222222222222';

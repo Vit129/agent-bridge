@@ -81,12 +81,18 @@ export function loadState(cwd) {
   }
 }
 
+function isActive(job) {
+  return job.status === "queued" || job.status === "running";
+}
+
+// Queued and running jobs are never pruned: their worker still writes the log.
 function pruneJobs(jobs) {
-  return [...jobs]
-    .sort((left, right) =>
-      String(right.updatedAt ?? "").localeCompare(String(left.updatedAt ?? ""))
-    )
-    .slice(0, MAX_JOBS);
+  const sorted = [...jobs].sort((left, right) =>
+    String(right.updatedAt ?? "").localeCompare(String(left.updatedAt ?? ""))
+  );
+  const room = Math.max(0, MAX_JOBS - sorted.filter(isActive).length);
+  const finished = new Set(sorted.filter((job) => !isActive(job)).slice(0, room));
+  return sorted.filter((job) => isActive(job) || finished.has(job));
 }
 
 function removeFileIfExists(filePath) {

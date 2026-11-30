@@ -79,9 +79,13 @@ export function loadState(cwd, env = process.env) {
 export function saveState(cwd, state, env = process.env) {
   const prevJobs = loadState(cwd, env).jobs;
   ensureStateDir(cwd, env);
-  const nextJobs = [...(state.jobs ?? [])]
-    .sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")))
-    .slice(0, MAX_JOBS);
+  // Queued and running jobs are never pruned: their worker still writes the log.
+  const isActive = (job) => job.status === "queued" || job.status === "running";
+  const sorted = [...(state.jobs ?? [])]
+    .sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")));
+  const room = Math.max(0, MAX_JOBS - sorted.filter(isActive).length);
+  const finished = new Set(sorted.filter((job) => !isActive(job)).slice(0, room));
+  const nextJobs = sorted.filter((job) => isActive(job) || finished.has(job));
   const retained = new Set(nextJobs.map((j) => j.id));
   for (const job of prevJobs) {
     if (retained.has(job.id)) continue;
