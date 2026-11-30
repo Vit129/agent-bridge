@@ -1,0 +1,31 @@
+tests/cc-for-agy-handoff-and-jobs.test.mjs
+  s_290628acf30877::t_477f59ebfce5ae 148-163
+plugins/agy/scripts/lib/state.mjs
+  s_290628acf30877::t_424e2d8b118e91 84-88,90-95
+apps/agent-usage/live-quota.mjs
+  s_290628acf30877::t_424e2d8b118e91 6-9,11,13-50,71,75-81
+plugins/cc-for-agy/scripts/lib/state.mjs
+  s_290628acf30877::t_424e2d8b118e91 82-88
+apps/agent-usage/provider-quota.mjs
+  s_290628acf30877::t_f813758cbaeae2 87,202
+tests/agent-usage-accounts.test.mjs
+  s_290628acf30877::t_477f59ebfce5ae 217-236
+tests/lib.test.mjs
+  s_290628acf30877::t_477f59ebfce5ae 119-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fcc7c16d19a0b4b49a96a4575c90e51410fffa6b",
+  "prompts": {},
+  "sessions": {
+    "s_290628acf30877": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5932db02-0249-4c32-9d92-70881f044c18",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
