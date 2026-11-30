@@ -1,0 +1,22 @@
+tests/agent-usage.test.mjs
+  s_290628acf30877::t_8d0d9b9944dcc1 471-481
+apps/agent-usage/claude-usage.py
+  s_290628acf30877::t_ba7caa090ca2ad 124-129
+  s_290628acf30877::t_695fe92210af6a 152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f948ebb83a8656fdf9dd4f69025d645ddaf673ca",
+  "prompts": {},
+  "sessions": {
+    "s_290628acf30877": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5932db02-0249-4c32-9d92-70881f044c18",
+        "model": "unknown"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
