@@ -3,9 +3,51 @@ import { probeNativeQuota } from './provider-quota.mjs';
 import { accountEnvironment, accountsForProvider } from './accounts.mjs';
 import { creditStage } from './reset-credits.mjs';
 
+// A CLI probe takes 5–17 s. A read waits this long for one, then answers from the last sample
+// while the probe finishes in the background, so the quota API never blocks on a slow CLI.
+const probeWaitMs = 2500;
+
 export function createLiveQuotaReader({ env = process.env, now = Date.now, probe = probeNativeQuota,
-  log = message => process.stderr.write(`${message}\n`), publish = () => {} } = {}) {
+  log = message => process.stderr.write(`${message}\n`), publish = () => {}, waitMs = probeWaitMs } = {}) {
   const cache = new Map();
+
+  function startProbe(key, row, account, previous) {
+    const attemptedAt = now();
+    const entry = { ...previous, attemptedAt };
+    entry.pending = (async () => {
+      let next;
+      let error = null;
+      try {
+        next = await probe(row.provider, accountEnvironment(row.provider, account, env), now);
+      } catch (failure) {
+        error = failure.killed ? 'timeout' : typeof failure.code === 'number' ? `exit ${failure.code}` : failure.code || failure.name;
+        if (error !== previous?.error) log(`Agent Usage · ${row.provider} quota probe: ${error}`);
+      }
+      if (next) {
+        try {
+          if (!account) publish(row.provider, next, env);
+        } catch (failure) {
+          log(`Agent Usage · ${row.provider} quota cache: ${failure.code ?? failure.name}`);
+        }
+      }
+      // A failed probe keeps the last good credit data (and when it was captured) so reminders and the list survive.
+      const result = {
+        sample: next ?? previous?.sample, attemptedAt, error,
+        creditsObservedAt: next ? (next.rateLimitResetCredits ? next.captured : undefined) : previous?.creditsObservedAt,
+      };
+      if (cache.get(key) === entry) cache.set(key, result);
+    })();
+    cache.set(key, entry);
+    return entry;
+  }
+
+  async function settled(entry) {
+    if (!entry?.pending) return;
+    let timer;
+    await Promise.race([entry.pending, new Promise(resolve => { timer = setTimeout(resolve, waitMs); })]);
+    clearTimeout(timer);
+  }
+
   return async function readLiveQuota(settings) {
     const rows = readQuota(settings, { env, nowSec: Math.floor(now() / 1000), includeRouteFallback: true });
     const profiles = rows.map(row => {
@@ -26,35 +68,17 @@ export function createLiveQuotaReader({ env = process.env, now = Date.now, probe
         if (previous?.error) previous.error = null;
         return row;
       }
-      let sample = previous?.sample;
-      let errorReason = previous?.error;
-      let creditsObservedAt = previous?.creditsObservedAt;
-      const newReminderWindow = sample?.rateLimitResetCredits?.credits?.some(credit => {
+      const newReminderWindow = previous?.sample?.rateLimitResetCredits?.credits?.some(credit => {
         const stage = creditStage(credit, now());
         return stage && previous.attemptedAt < stage.startsAt;
       });
-      if (!previous || now() - previous.attemptedAt >= cadence || newReminderWindow) {
-        const attemptedAt = now();
-        let next;
-        try {
-          next = await probe(row.provider, accountEnvironment(row.provider, account, env), now);
-          errorReason = null;
-        } catch (error) {
-          errorReason = error.killed ? 'timeout' : typeof error.code === 'number' ? `exit ${error.code}` : error.code || error.name;
-          if (errorReason !== previous?.error) log(`Agent Usage · ${row.provider} quota probe: ${errorReason}`);
-        }
-        if (next) {
-          sample = next;
-          try {
-            if (!account) publish(row.provider, next, env);
-          } catch (error) {
-            log(`Agent Usage · ${row.provider} quota cache: ${error.code ?? error.name}`);
-          }
-        }
-        // A failed probe keeps the last good credit data (and when it was captured) so reminders and the list survive.
-        if (next) creditsObservedAt = next.rateLimitResetCredits ? next.captured : undefined;
-        cache.set(key, { sample, attemptedAt, creditsObservedAt, error: errorReason });
-      }
+      // One probe per account at a time: a read during a running probe waits on it instead of starting another.
+      const due = !previous || now() - previous.attemptedAt >= cadence || newReminderWindow;
+      await settled(previous?.pending ? previous : due ? startProbe(key, row, account, previous) : null);
+      const current = cache.get(key) ?? {};
+      const sample = current.sample;
+      const errorReason = current.error;
+      const creditsObservedAt = current.creditsObservedAt;
       if (row.provider === 'claude' && errorReason) row = { ...row, state: 'error', error: errorReason };
       if (!sample) return row;
       const time = now();

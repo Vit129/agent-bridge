@@ -145,6 +145,22 @@ test("[TC-CFA-08][BE-IT] state.mjs manages jobs, dead-PID detection, usage.jsonl
   }
 });
 
+test("[TC-CFA-10][BE-IT][Edge] state.mjs pruning to 50 jobs never drops a queued job", () => {
+  const repo = makeTempGitRepo();
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-data-"));
+  const env = { PLUGIN_DATA: dataDir };
+  try {
+    upsertJob(repo, { id: "job-active", status: "queued", updatedAt: "2026-01-01T00:00:00Z" }, env);
+    for (let i = 0; i < 55; i += 1) upsertJob(repo, { id: `job-${i}`, status: "completed" }, env);
+    const jobs = listJobs(repo, env);
+    assert.equal(jobs.length, 50);
+    assert.ok(jobs.some((job) => job.id === "job-active"));
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
 test("[TC-CFA-09][BE-IT] CLI integration: transfer, handoff guards, and status --json", () => {
   const mainRepo = makeTempGitRepo("main");
   const featRepo = makeTempGitRepo("feat/work");

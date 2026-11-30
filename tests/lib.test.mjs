@@ -116,6 +116,16 @@ test("[TC-LIB-10][BE-IT] state: keeps at most 50 jobs", () => {
   });
 });
 
+test("[TC-LIB-16][BE-IT][Edge] state: pruning to 50 jobs never drops a queued job", () => {
+  withTempState((cwd) => {
+    state.upsertJob(cwd, { id: "job-active", status: "queued", updatedAt: "2026-01-01T00:00:00Z" });
+    for (let i = 0; i < 55; i += 1) state.upsertJob(cwd, { id: `job-${i}`, status: "completed" });
+    const jobs = state.listJobs(cwd);
+    assert.equal(jobs.length, 50);
+    assert.ok(jobs.some((job) => job.id === "job-active"));
+  });
+});
+
 test("[TC-LIB-11][BE-IT] state: a corrupt state file falls back to defaults", () => {
   withTempState((cwd) => {
     state.ensureStateDir(cwd);
