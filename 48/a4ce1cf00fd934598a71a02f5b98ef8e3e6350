@@ -1,0 +1,54 @@
+apps/agent-usage/ui/index.html
+  s_581db59343cee9::t_1c94dad3941da5 188-201,208-213,215-221,225-237
+  s_581db59343cee9::t_8c4298e24ee8a8 206-207,214,222-224,238
+apps/agent-usage/ui/dashboard.mjs
+  s_581db59343cee9::t_0095aae25a929c 12
+  s_581db59343cee9::t_019abcda31e75d 330,332,413-415,418-421
+tests/cc-for-agy-quota-route.test.mjs
+  s_581db59343cee9::t_e601b4e034881d 26
+  s_581db59343cee9::t_c4b01fe2735781 38,48
+  s_581db59343cee9::t_b2cee2c8e43f10 12-13
+apps/agent-usage/account-identity.mjs
+  s_581db59343cee9::t_76385457eb1c7a 105-130,134-137
+  s_581db59343cee9::t_00868748b2ebe1 1-2,37
+  s_581db59343cee9::t_f5f71003223428 79-104,131-133,138-158
+  s_581db59343cee9::t_2c1c510143e04f 170
+plugins/cc-for-agy/scripts/lib/quota-route.mjs
+  s_581db59343cee9::t_b5c1b6d2dd82d0 5-9,11,13-16,19,22-26,30,32-34,41,79-82,101,106,109,115-116
+tests/tests-web/dashboard.ui.spec.mjs
+  s_581db59343cee9::t_d13ffaa0d97538 19,24
+plugins/agy/scripts/lib/quota-route.mjs
+  s_581db59343cee9::t_d4bd9bc0e2d318 101,106,109,115-116
+  s_581db59343cee9::t_df83a43a510be1 5-9,11,13-16,19,22-26,30,32-34,41
+  s_581db59343cee9::t_537630822ea3ae 79-82
+apps/agent-usage/ui/strings.mjs
+  s_581db59343cee9::t_1e544b29829421 53
+tests/agent-usage-accounts.test.mjs
+  s_581db59343cee9::t_62f32a68b03605 119-139,151-152
+  s_581db59343cee9::t_79a7795911282e 140-150
+  s_581db59343cee9::t_f63ac15215fdd7 118
+apps/agent-usage/ui/styles.css
+  s_581db59343cee9::t_6dc679d8d63e68 217-222
+tests/quota-route.test.mjs
+  s_581db59343cee9::t_7136827b982207 47
+  s_581db59343cee9::t_a483344d96c845 77,79,87-89,91-92,94
+  s_581db59343cee9::t_a1faa28512bcca 80-81
+  s_581db59343cee9::t_9c2d4bc3ebe865 25,37
+  s_581db59343cee9::t_9668a970a26084 11-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "48a4ce1cf00fd934598a71a02f5b98ef8e3e6350",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "claude-haiku-5.5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
