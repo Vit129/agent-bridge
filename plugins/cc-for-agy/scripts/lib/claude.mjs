@@ -84,10 +84,30 @@ export function findDesktopClaudeBinary(baseDir = DESKTOP_CLAUDE_DIR) {
   return null;
 }
 
-export function resolveClaudeBinary(env = process.env, { desktopDir } = {}) {
+export function resolveClaudeBinary(env = process.env, { desktopDir, platform = process.platform, homeDir } = {}) {
   if (env.CLAUDE_BIN) return env.CLAUDE_BIN;
+  const home = homeDir ?? os.homedir();
+  if (platform === "win32") {
+    const pathDirs = (env.PATH || env.Path || "").split(";").filter(Boolean);
+    const localBin = path.join(env.USERPROFILE || home, ".local", "bin");
+    const npmDirs = [
+      env.npm_config_prefix,
+      env.APPDATA ? path.join(env.APPDATA, "npm") : null
+    ].filter(Boolean);
+    const candidates = [
+      ...pathDirs.flatMap((dir) => [path.join(dir, "claude.exe"), path.join(dir, "claude.cmd")]),
+      path.join(localBin, "claude.exe"),
+      path.join(localBin, "claude.cmd"),
+      path.join(localBin, "claude"),
+      ...npmDirs.flatMap((dir) => [path.join(dir, "claude.cmd"), path.join(dir, "claude.exe")])
+    ];
+    for (const p of candidates) {
+      if (fs.existsSync(p)) return p;
+    }
+    return findDesktopClaudeBinary(desktopDir) ?? "claude";
+  }
   const candidates = [
-    path.join(os.homedir(), ".local", "bin", "claude"),
+    path.join(home, ".local", "bin", "claude"),
     "/opt/homebrew/bin/claude",
     "/usr/local/bin/claude"
   ];

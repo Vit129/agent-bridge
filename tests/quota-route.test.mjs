@@ -70,7 +70,7 @@ test("[TC-QAR-09][BE-UT] checks 5h first and lets 7d divert only when 5h is also
   expectStay({ a5: 20, c7: { state: "reset_assumed", effectiveRemainingPct: 100 } }, /fresh/);
 });
 
-test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors an explicit override", t => {
+test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors an explicit override", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {
   const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-auto-route-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const log = path.join(dir, "calls");
@@ -130,7 +130,7 @@ test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors
   assert.match(recommendation.stderr, /recommends delegating to agy.*claude 5h/);
 });
 
-test("[TC-QAR-11][BE-IT] a diversion recommends with the brief, and --route off overrides with a ledger note", t => {
+test("[TC-QAR-11][BE-IT] a diversion recommends with the brief, and --route off overrides with a ledger note", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {
   const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-route-brief-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const memory = path.join(dir, "memory");

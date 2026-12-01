@@ -112,7 +112,7 @@ test('[TC-AGU-29][BE-UT] starts the server with the stable node path, not the ve
   });
 });
 
-test('[TC-AGU-28][BE-IT] writes an executable launcher that execs the node with a quoted cli path and forwards arguments', async t => {
+test('[TC-AGU-28][BE-IT] writes an executable launcher that execs the node with a quoted cli path and forwards arguments', { skip: process.platform === 'win32' ? 'POSIX /bin/sh launcher test' : false }, async t => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-launcher-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const file = path.join(directory, 'bin', 'agent-usage');

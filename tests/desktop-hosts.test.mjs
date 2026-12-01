@@ -26,14 +26,17 @@ function run(launcher, home, extraEnv = {}) {
   });
 }
 
-test("[TC-DESKTOP-01][BE-UT] launchers are executable and identical", () => {
+const IS_WIN = process.platform === "win32";
+const SKIP_POSIX = IS_WIN ? "POSIX /bin/sh launcher test" : false;
+
+test("[TC-DESKTOP-01][BE-UT] launchers are executable and identical", { skip: SKIP_POSIX }, () => {
   for (const l of LAUNCHERS) assert.ok(fs.statSync(l).mode & 0o111, l);
   assert.equal(fs.readFileSync(LAUNCHERS[0], "utf8"), fs.readFileSync(LAUNCHERS[1], "utf8"));
 });
 
 for (const launcher of LAUNCHERS) {
   const name = path.basename(path.dirname(path.dirname(launcher)));
-  test(`[TC-DESKTOP-02][BE-UT] ${name} launcher finds Volta node on a trimmed PATH`, () => {
+  test(`[TC-DESKTOP-02][BE-UT] ${name} launcher finds Volta node on a trimmed PATH`, { skip: SKIP_POSIX }, () => {
     const home = tmp();
     try {
       fakeNode(path.join(home, ".volta/bin"), "volta");
@@ -45,7 +48,7 @@ for (const launcher of LAUNCHERS) {
     }
   });
 
-  test(`[TC-DESKTOP-03][BE-UT] ${name} launcher honors AGENT_BRIDGE_NODE and picks newest nvm`, () => {
+  test(`[TC-DESKTOP-03][BE-UT] ${name} launcher honors AGENT_BRIDGE_NODE and picks newest nvm`, { skip: SKIP_POSIX }, () => {
     const home = tmp();
     try {
       fakeNode(path.join(home, ".nvm/versions/node/v18.2.0/bin"), "nvm18");
@@ -60,7 +63,7 @@ for (const launcher of LAUNCHERS) {
     }
   });
 
-  test(`[TC-DESKTOP-04][BE-UT] ${name} launcher errors cleanly when node is missing`, () => {
+  test(`[TC-DESKTOP-04][BE-UT] ${name} launcher errors cleanly when node is missing`, { skip: SKIP_POSIX }, () => {
     const home = tmp();
     try {
       const r = run(launcher, home, { AGENT_BRIDGE_NODE_SEARCH: "/nonexistent" });
@@ -76,7 +79,7 @@ test("[TC-DESKTOP-05][BE-UT] hook and MCP configs no longer run bare node", () =
   for (const f of ["plugins/agy/hooks.json", "plugins/agy/hooks/hooks.json", "plugins/cc-for-agy/hooks.json", "plugins/cc-for-agy/mcp_config.json"]) {
     const text = fs.readFileSync(path.join(ROOT, f), "utf8");
     assert.doesNotMatch(text, /(^|[\s"])node [^-]/, f);
-    assert.match(text, /run-node\.sh/, f);
+    assert.match(text, /run-node\.(sh|cmd)/, f);
   }
 });
 

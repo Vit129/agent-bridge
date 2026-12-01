@@ -71,7 +71,7 @@ test("[TC-QAR-10][BE-UT] checks 5h first and lets 7d divert only when 5h is also
   expectStay({ a5: 20, c7: { state: "reset_assumed", effectiveRemainingPct: 100 } }, /fresh/);
 });
 
-test("[TC-QAR-07][BE-IT] companion and ask_claude refuse the critical destination before spawning Claude", t => {
+test("[TC-QAR-07][BE-IT] companion and ask_claude refuse the critical destination before spawning Claude", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {
   const dir = fs.mkdtempSync(path.join(tmpdir(), "claude-auto-route-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const binary = path.join(dir, "claude");

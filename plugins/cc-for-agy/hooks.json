@@ -3,14 +3,14 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "sh ./scripts/run-node.sh ./scripts/quota-hook.mjs pre-invocation",
+        "command": "./scripts/run-node.cmd ./scripts/quota-hook.mjs pre-invocation",
         "timeout": 5
       }
     ],
     "Stop": [
       {
         "type": "command",
-        "command": "sh ./scripts/run-node.sh ./scripts/quota-hook.mjs stop",
+        "command": "./scripts/run-node.cmd ./scripts/quota-hook.mjs stop",
         "timeout": 5
       }
     ]

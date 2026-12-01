@@ -60,7 +60,7 @@ test("[TC-CFA-03][BE-IT] runClaudePrompt blocks recursive calls when CC_PLUGIN_A
   );
 });
 
-test("[TC-CLAUDE-PIPE-01][BE-IT] runClaudePrompt reports Claude exiting before reading stdin", async (t) => {
+test("[TC-CLAUDE-PIPE-01][BE-IT] runClaudePrompt reports Claude exiting before reading stdin", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-plugin-agy-early-exit-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const stub = path.join(dir, "claude");
