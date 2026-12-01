@@ -31,11 +31,39 @@ export const assets = {
   '/ui/strings.mjs': ['ui/strings.mjs', 'text/javascript; charset=utf-8'],
 };
 
-async function notifyMacOS(alert) {
-  if (process.platform !== 'darwin') throw new Error('macOS notifications require macOS.');
-  const message = alert.message ?? `${alert.provider} ${alert.short}: ${Math.floor(alert.remaining)}% remaining (${alert.level})`;
-  const sound = alert.sound ? ' sound name "Glass"' : '';
-  await run('/usr/bin/osascript', ['-e', `on run argv\n display notification (item 1 of argv) with title "Agent Usage"${sound}\nend run`, message], { timeout: 5000 });
+export function formatNotificationMessage(alert) {
+  return alert.message ?? `${alert.provider} ${alert.short}: ${Math.floor(alert.remaining)}% remaining (${alert.level})`;
+}
+
+export async function notifyDesktop(alert, { platform = process.platform, runner = run, env = process.env } = {}) {
+  const message = formatNotificationMessage(alert);
+  if (platform === 'darwin') {
+    const sound = alert.sound ? ' sound name "Glass"' : '';
+    await runner('/usr/bin/osascript', ['-e', `on run argv\n display notification (item 1 of argv) with title "Agent Usage"${sound}\nend run`, message], { timeout: 5000 });
+    return;
+  }
+  if (platform === 'win32') {
+    const silentLine = alert.sound ? '' : "$a = $t.CreateElement('audio'); $a.SetAttribute('silent', 'true'); $t.DocumentElement.AppendChild($a) > $null;";
+    const ps = [
+      "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;",
+      "$t = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);",
+      "$n = $t.GetElementsByTagName('text');",
+      "$n.Item(0).AppendChild($t.CreateTextNode('Agent Usage')) > $null;",
+      "$n.Item(1).AppendChild($t.CreateTextNode($env:AGENT_USAGE_NOTIFY_MSG)) > $null;",
+      silentLine,
+      "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Agent Usage').Show([Windows.UI.Notifications.ToastNotification]::new($t))"
+    ].filter(Boolean).join(' ');
+    await runner('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      timeout: 5000,
+      env: { ...env, AGENT_USAGE_NOTIFY_MSG: message }
+    });
+    return;
+  }
+  if (platform === 'linux') {
+    await runner('notify-send', ['Agent Usage', message], { timeout: 5000 });
+    return;
+  }
+  throw new Error(`Desktop notifications are not supported on ${platform}.`);
 }
 
 const percent = value => `${Math.floor(value)}%`;
@@ -96,7 +124,7 @@ async function parseSettings(request) {
 
 const accountProviders = [...Object.keys(accountHomeVariables), 'agy'];
 
-export async function startServer({ port = defaultPort, env = process.env, notify = notifyMacOS, now = Date.now,
+export async function startServer({ port = defaultPort, env = process.env, notify = notifyDesktop, now = Date.now,
   probeQuota, openLogin = openTerminalLogin } = {}) {
   const directory = path.resolve(stateDirectory(env));
   let settings = loadSettings(directory);

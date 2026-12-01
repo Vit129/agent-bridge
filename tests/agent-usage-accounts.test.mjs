@@ -131,7 +131,7 @@ test('[TC-AGU-19][BE-IT] rereads Codex at both reminder boundaries and persists 
     now: () => time,
     probeQuota: async (provider, env) => {
       assert.equal(provider, 'codex');
-      const isPrimary = env.CODEX_HOME.endsWith('/primary');
+      const isPrimary = path.basename(env.CODEX_HOME) === 'primary';
       const credits = [credit('shared-id'), credit('no-expiry', 'available', null), credit('expired', 'available', timestamp / 1000 - 5)];
       if (isPrimary) credits.push(credit('consume', used));
       return parseCodexQuota(withCredits(credits), time);
@@ -485,7 +485,7 @@ test('[TC-AGU-23][BE-IT] launches provider login in private managed homes and di
     assert.equal(response.status, 201);
     const { id } = await response.json();
     const home = path.join(app.directory, 'accounts', provider, id);
-    assert.equal((await stat(home)).mode & 0o777, 0o700);
+    if (process.platform !== 'win32') assert.equal((await stat(home)).mode & 0o777, 0o700);
     assert.equal(launches.at(-1).provider, provider);
     assert.equal(launches.at(-1).home, home);
     assert.equal(launches.at(-1).variable, variable);

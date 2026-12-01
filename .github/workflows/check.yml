@@ -63,6 +63,19 @@ jobs:
           name: zip-sha-macos
           path: sha-macos.txt
 
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm run check
+      - run: npm test
+
   zip-sha-match:
     needs: [check, macos]
     runs-on: ubuntu-latest

@@ -391,7 +391,7 @@ test('[TC-AGU-13][BE-IT] skips fresh cache and rate-limits probes for missing, e
   assert.deepEqual(attempts, ['claude', 'claude', 'claude']);
 });
 
-test('[TC-AGU-14][BE-IT] parses a captured Claude panel and rejects changed layouts with one or zero windows', async () => {
+test('[TC-AGU-14][BE-IT] parses a captured Claude panel and rejects changed layouts with one or zero windows', { skip: process.platform === 'win32' ? 'POSIX fcntl/pty probe' : false }, async () => {
   const helper = fileURLToPath(new URL('../apps/agent-usage/claude-usage.py', import.meta.url));
   const parse = text => {
     const parsed = spawnSync('python3', [helper, '--parse-panel'], { input: text, encoding: 'utf8' });
@@ -469,7 +469,7 @@ test('[TC-AGU-95][BE-IT] alert text names reset time and route', async () => {
   assert.equal(quotaSummary([{ label: 'GitHub Copilot', windows: [{ short: 'monthly', remaining: 21.2 }] }]), 'GitHub Copilot monthly 21%');
 });
 
-test('[TC-AGU-104][BE-UT][Edge] detects the Claude trust dialog when its words are laid out with cursor moves', () => {
+test('[TC-AGU-104][BE-UT][Edge] detects the Claude trust dialog when its words are laid out with cursor moves', { skip: process.platform === 'win32' ? 'POSIX fcntl/pty probe' : false }, () => {
   const helper = fileURLToPath(new URL('../apps/agent-usage/claude-usage.py', import.meta.url));
   const load = 'import importlib.util, sys; spec = importlib.util.spec_from_file_location("cu", sys.argv[1]); '
     + 'm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); print(m.trust_required(sys.stdin.buffer.read()))';

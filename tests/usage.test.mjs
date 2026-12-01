@@ -45,7 +45,7 @@ test("[TC-USG-04][BE-UT] sumUsage and formatUsage: totals across calls", () => {
   assert.equal(sumUsage([null]), null);
 });
 
-test("[TC-USG-05][BE-IT] task command: records usage on the job and in usage.jsonl", () => {
+test("[TC-USG-05][BE-IT] task command: records usage on the job and in usage.jsonl", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "agy-usage-"));
   const bin = path.join(root, "bin");
   const data = path.join(root, "data");

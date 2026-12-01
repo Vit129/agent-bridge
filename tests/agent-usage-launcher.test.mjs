@@ -10,7 +10,9 @@ import { serverCommand, stableNodePath, writeLauncher } from '../apps/agent-usag
 import { installLaunchAgents, launchAgentDefinitions, launchAgentPaths, launchAgentPath, realLaunchctl, renderLaunchAgent } from '../apps/agent-usage/launch-agents.mjs';
 import { providerIcons, providerMark } from '../apps/agent-usage/ui/provider-icons.mjs';
 
-test('[TC-AGU-27][BE-UT] prefers a version-independent node path over the running versioned binary', () => {
+const SKIP_MACOS = process.platform === 'win32' ? 'macOS LaunchAgent / menu bar test' : false;
+
+test('[TC-AGU-27][BE-UT] prefers a version-independent node path over the running versioned binary', { skip: SKIP_MACOS }, () => {
   const home = '/home/u';
   const volta = `${home}/.volta/tools/image/node/24.22.3/bin/node`;
   const present = list => file => list.includes(file);
@@ -24,7 +26,7 @@ test('[TC-AGU-27][BE-UT] prefers a version-independent node path over the runnin
   assert.equal(pick(versioned.map(dir => `${dir}/node`), pathEnv), volta);
 });
 
-test('[TC-AGU-51][BE-UT] renders portable LaunchAgent templates for all three roles', () => {
+test('[TC-AGU-51][BE-UT] renders portable LaunchAgent templates for all three roles', { skip: SKIP_MACOS }, () => {
   const home = '/home/example & friends';
   const root = '/opt/Example <checkout>';
   const directory = path.join(home, 'usage-state');
@@ -66,7 +68,7 @@ test('[TC-AGU-52][FE-UT] prefers inline vector art and falls back to two letters
   assert.equal(providerMark('<>'), 'AG');
 });
 
-test('[TC-AGU-53][BE-IT] blocks launcher, menu bar and startup from a linked checkout before changing state', async t => {
+test('[TC-AGU-53][BE-IT] blocks launcher, menu bar and startup from a linked checkout before changing state', { skip: SKIP_MACOS }, async t => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const scratch = path.join(root, '.tmp');
   await mkdir(scratch, { recursive: true });
@@ -103,7 +105,7 @@ test('[TC-AGU-53][BE-IT] blocks launcher, menu bar and startup from a linked che
   assert.match(await readFile(launcher, 'utf8'), /linked checkout\/apps\/agent-usage\/cli\.mjs/);
 });
 
-test('[TC-AGU-29][BE-UT] starts the server with the stable node path, not the versioned Cellar binary', () => {
+test('[TC-AGU-29][BE-UT] starts the server with the stable node path, not the versioned Cellar binary', { skip: SKIP_MACOS }, () => {
   const real = '/opt/homebrew/Cellar/node/26.8.2/bin/node';
   const exists = file => file === '/opt/homebrew/bin/node';
   assert.deepEqual(serverCommand({ execPath: real, pathEnv: '/usr/bin', cli: '/x/cli.mjs', home: '/home/u', exists }), {
@@ -112,7 +114,7 @@ test('[TC-AGU-29][BE-UT] starts the server with the stable node path, not the ve
   });
 });
 
-test('[TC-AGU-28][BE-IT] writes an executable launcher that execs the node with a quoted cli path and forwards arguments', async t => {
+test('[TC-AGU-28][BE-IT] writes an executable launcher that execs the node with a quoted cli path and forwards arguments', { skip: process.platform === 'win32' ? 'POSIX /bin/sh launcher test' : false }, async t => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-launcher-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const file = path.join(directory, 'bin', 'agent-usage');
@@ -126,7 +128,7 @@ test('[TC-AGU-28][BE-IT] writes an executable launcher that execs the node with 
   assert.equal(execFileSync('/bin/sh', [file, 'a b'], { encoding: 'utf8' }), '["a b"]\n');
 });
 
-test('[TC-AGU-83][BE-UT] builds the LaunchAgent PATH from version-independent directories only', () => {
+test('[TC-AGU-83][BE-UT] builds the LaunchAgent PATH from version-independent directories only', { skip: SKIP_MACOS }, () => {
   const versioned = ['/Users/u/.volta/tools/image/node/24.22.3/bin', '/opt/homebrew/Cellar/node/26.0.0/bin', '/Users/u/.nvm/versions/node/v20/bin'];
   const pathEnv = [...versioned, '/Users/u/.local/bin', '/usr/bin'].join(path.delimiter);
   assert.equal(launchAgentPath({ node: '/Users/u/.volta/bin/node', pathEnv }),
@@ -177,7 +179,7 @@ test('[TC-AGU-84][BE-IT] registers LaunchAgents through an injected runner in a 
   });
 });
 
-test('[TC-AGU-85][BE-UT][Security] the real launchctl runner refuses a temporary HOME before spawning anything', async t => {
+test('[TC-AGU-85][BE-UT][Security] the real launchctl runner refuses a temporary HOME before spawning anything', { skip: SKIP_MACOS }, async t => {
   await withTemporaryHome(t, () => {
     assert.throws(() => installLaunchAgents(['server'], { launchctl: realLaunchctl }), /Refusing to change real launchd services/);
   });

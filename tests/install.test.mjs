@@ -16,10 +16,13 @@ import {
 
 test("[TC-INS-01][BE-UT] findOnPath and detectInstalledClis detect executable binaries on PATH", () => {
   const env = { PATH: ["/usr/local/bin", "/opt/bin"].join(path.delimiter) };
+  const claudePath = path.join("/usr/local/bin", "claude");
+  const agyPath = path.join("/opt/bin", "agy");
+  const codexPath = path.join("/opt/bin", "codex");
   const files = new Map([
-    ["/usr/local/bin/claude", { isFile: () => true, mode: 0o755 }],
-    ["/opt/bin/agy", { isFile: () => true, mode: 0o755 }],
-    ["/opt/bin/codex", { isFile: () => true, mode: 0o644 }] // not executable on POSIX
+    [claudePath, { isFile: () => true, mode: 0o755 }],
+    [agyPath, { isFile: () => true, mode: 0o755 }],
+    [codexPath, { isFile: () => true, mode: 0o644 }] // not executable on POSIX
   ]);
 
   const deps = {
@@ -29,8 +32,8 @@ test("[TC-INS-01][BE-UT] findOnPath and detectInstalledClis detect executable bi
     stat: (p) => files.get(p)
   };
 
-  assert.equal(findOnPath("claude", deps), "/usr/local/bin/claude");
-  assert.equal(findOnPath("agy", deps), "/opt/bin/agy");
+  assert.equal(findOnPath("claude", deps), claudePath);
+  assert.equal(findOnPath("agy", deps), agyPath);
   assert.equal(findOnPath("codex", deps), null);
 
   assert.deepEqual(detectInstalledClis(deps), {
@@ -163,7 +166,7 @@ test("[TC-INS-04][BE-IT] runInstallPlan supports dry-run without invoking comman
     ["dry-run", "dry-run"]
   );
   assert.match(logs.join("\n"), /claude plugin marketplace add \/repo/);
-  assert.match(logs.join("\n"), /agy plugin install \/repo\/plugins\/cc-for-agy/);
+  assert.ok(logs.join("\n").includes(path.join("/repo", "plugins", "cc-for-agy").replaceAll("\\", "\\\\")) || logs.join("\n").includes(path.join("/repo", "plugins", "cc-for-agy")));
 });
 
 test("[TC-INS-05][BE-IT] runInstallPlan uses fallback on failure and continues after target failure", () => {
@@ -192,7 +195,7 @@ test("[TC-INS-05][BE-IT] runInstallPlan uses fallback on failure and continues a
     "codex plugin marketplace add Vit129/agent-bridge",
     "codex plugin marketplace upgrade agent-bridge",
     "codex plugin add agy@agent-bridge",
-    "agy plugin install /repo/plugins/cc-for-agy"
+    `agy plugin install ${path.join("/repo", "plugins", "cc-for-agy")}`
   ]);
 
   assert.deepEqual(

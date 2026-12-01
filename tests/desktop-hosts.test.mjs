@@ -4,11 +4,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { findDesktopClaudeBinary, resolveClaudeBinary, describeSurface as ccSurface } from "../plugins/cc-for-agy/scripts/lib/claude.mjs";
 import { buildDoctorReport, describeSurface as agySurface, renderDoctorReport } from "../plugins/agy/scripts/features/info.mjs";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LAUNCHERS = ["plugins/agy/scripts/run-node.sh", "plugins/cc-for-agy/scripts/run-node.sh"].map((p) => path.join(ROOT, p));
 
 function tmp() {
@@ -26,14 +27,17 @@ function run(launcher, home, extraEnv = {}) {
   });
 }
 
-test("[TC-DESKTOP-01][BE-UT] launchers are executable and identical", () => {
+const IS_WIN = process.platform === "win32";
+const SKIP_POSIX = IS_WIN ? "POSIX /bin/sh launcher test" : false;
+
+test("[TC-DESKTOP-01][BE-UT] launchers are executable and identical", { skip: SKIP_POSIX }, () => {
   for (const l of LAUNCHERS) assert.ok(fs.statSync(l).mode & 0o111, l);
   assert.equal(fs.readFileSync(LAUNCHERS[0], "utf8"), fs.readFileSync(LAUNCHERS[1], "utf8"));
 });
 
 for (const launcher of LAUNCHERS) {
   const name = path.basename(path.dirname(path.dirname(launcher)));
-  test(`[TC-DESKTOP-02][BE-UT] ${name} launcher finds Volta node on a trimmed PATH`, () => {
+  test(`[TC-DESKTOP-02][BE-UT] ${name} launcher finds Volta node on a trimmed PATH`, { skip: SKIP_POSIX }, () => {
     const home = tmp();
     try {
       fakeNode(path.join(home, ".volta/bin"), "volta");
@@ -45,7 +49,7 @@ for (const launcher of LAUNCHERS) {
     }
   });
 
-  test(`[TC-DESKTOP-03][BE-UT] ${name} launcher honors AGENT_BRIDGE_NODE and picks newest nvm`, () => {
+  test(`[TC-DESKTOP-03][BE-UT] ${name} launcher honors AGENT_BRIDGE_NODE and picks newest nvm`, { skip: SKIP_POSIX }, () => {
     const home = tmp();
     try {
       fakeNode(path.join(home, ".nvm/versions/node/v18.2.0/bin"), "nvm18");
@@ -60,7 +64,7 @@ for (const launcher of LAUNCHERS) {
     }
   });
 
-  test(`[TC-DESKTOP-04][BE-UT] ${name} launcher errors cleanly when node is missing`, () => {
+  test(`[TC-DESKTOP-04][BE-UT] ${name} launcher errors cleanly when node is missing`, { skip: SKIP_POSIX }, () => {
     const home = tmp();
     try {
       const r = run(launcher, home, { AGENT_BRIDGE_NODE_SEARCH: "/nonexistent" });
@@ -76,7 +80,7 @@ test("[TC-DESKTOP-05][BE-UT] hook and MCP configs no longer run bare node", () =
   for (const f of ["plugins/agy/hooks.json", "plugins/agy/hooks/hooks.json", "plugins/cc-for-agy/hooks.json", "plugins/cc-for-agy/mcp_config.json"]) {
     const text = fs.readFileSync(path.join(ROOT, f), "utf8");
     assert.doesNotMatch(text, /(^|[\s"])node [^-]/, f);
-    assert.match(text, /run-node\.sh/, f);
+    assert.match(text, /run-node\.(sh|cmd)/, f);
   }
 });
 
@@ -88,7 +92,7 @@ test("[TC-DESKTOP-06][BE-UT] Desktop bundle resolver picks the newest semver", (
       fs.mkdirSync(path.dirname(bin), { recursive: true });
       fs.writeFileSync(bin, "");
     }
-    assert.match(findDesktopClaudeBinary(base), /2\.10\.1\/bbb\//);
+    assert.match(findDesktopClaudeBinary(base), /2\.10\.1[\\/]bbb[\\/]/);
     assert.equal(findDesktopClaudeBinary(path.join(base, "missing")), null);
     // CLAUDE_BIN still wins.
     assert.equal(resolveClaudeBinary({ CLAUDE_BIN: "/x/claude" }, { desktopDir: base }), "/x/claude");

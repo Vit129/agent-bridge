@@ -58,6 +58,14 @@ The Antigravity CLI must be installed and authenticated before using this plugin
    agy auth
    ```
 
+## Platform support
+
+| Surface | macOS | Linux | Windows |
+| --- | --- | --- | --- |
+| **CLI plugins** (`agy`, `cc`, Codex) | Supported | Supported (verified in CI) | Partial: hooks & `claude` binary resolution verified in CI; MCP server (`mcp_config.json`) requires `sh` (Git Bash) |
+| **Desktop apps** | Supported (Claude Desktop Code tab, Antigravity desktop app) | Not supported | Not supported |
+| **Agent Usage dashboard + menu bar** | Supported (dashboard, menu bar app, LaunchAgents) | Not supported | Not supported |
+
 ## Desktop apps
 
 Supported:

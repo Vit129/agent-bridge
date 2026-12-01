@@ -134,7 +134,7 @@ function runCompanion(env, repo, args) {
   });
 }
 
-test("[TC-HND-09][BE-IT] handoff command: fails red, fixes up via --continue, reports PASS", () => {
+test("[TC-HND-09][BE-IT] handoff command: fails red, fixes up via --continue, reports PASS", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, () => {
   const { root, repo, bin } = makeRepo();
   const env = { ...process.env, AI_QUOTA_DIR: root, PATH: `${bin}${path.delimiter}${process.env.PATH}`, CLAUDE_PLUGIN_DATA: path.join(root, "data") };
   try {
@@ -147,7 +147,7 @@ test("[TC-HND-09][BE-IT] handoff command: fails red, fixes up via --continue, re
   }
 });
 
-test("[TC-HND-10][BE-IT] handoff command: refuses on main and on a dirty tree", () => {
+test("[TC-HND-10][BE-IT] handoff command: refuses on main and on a dirty tree", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, () => {
   const { root, repo, bin, git } = makeRepo();
   const env = { ...process.env, AI_QUOTA_DIR: root, PATH: `${bin}${path.delimiter}${process.env.PATH}`, CLAUDE_PLUGIN_DATA: path.join(root, "data") };
   try {

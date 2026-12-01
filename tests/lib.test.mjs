@@ -102,7 +102,7 @@ test("[TC-LIB-08][BE-IT] state: listJobs marks and persists a running job whose 
   });
 });
 
-test("[TC-LIB-09][BE-IT] runCommand: signal termination is a failure and names the signal", () => {
+test("[TC-LIB-09][BE-IT] runCommand: signal termination is a failure and names the signal", { skip: process.platform === "win32" ? "POSIX signal termination" : false }, () => {
   const result = runCommand("sh", ["-c", "kill -TERM $$"]);
   assert.equal(result.status, 1);
   assert.equal(result.signal, "SIGTERM");
@@ -160,7 +160,7 @@ test("[TS-1002] [BE-IT] CLI rejects deprecated sandbox before launching a task o
 });
 
 
-test("[TS-1003] [BE-IT] asynchronous task and synchronous stop-review launch pass permission arguments to agy", async () => {
+test("[TS-1003] [BE-IT] asynchronous task and synchronous stop-review launch pass permission arguments to agy", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, async () => {
   const tmpBase = path.resolve(".tmp");
   fs.mkdirSync(tmpBase, { recursive: true });
   const root = fs.mkdtempSync(path.join(tmpBase, "agy-stub-"));
