@@ -1,0 +1,40 @@
+plugins/agy/hooks/hooks.json
+  s_aad06609e3d19d::t_a7f202448fc73d 9,30,41
+plugins/agy/scripts/run-node.sh
+  s_aad06609e3d19d::t_a7f202448fc73d 1-33,45-47
+  s_aad06609e3d19d::t_fd6582e9df1435 34-44
+plugins/cc-for-agy/mcp_config.json
+  s_aad06609e3d19d::t_a7f202448fc73d 7
+plugins/cc-for-agy/scripts/run-node.sh
+  s_aad06609e3d19d::t_a7f202448fc73d 1-33,45-47
+  s_aad06609e3d19d::t_fd6582e9df1435 34-44
+plugins/cc-for-agy/scripts/lib/claude.mjs
+  s_aad06609e3d19d::t_ee5203c20b6a5d 48-87,97-104
+plugins/cc-for-agy/hooks.json
+  s_aad06609e3d19d::t_a7f202448fc73d 6,13
+plugins/agy/hooks.json
+  s_aad06609e3d19d::t_a7f202448fc73d 9,20
+plugins/cc-for-agy/scripts/claude-companion.mjs
+  s_aad06609e3d19d::t_d16b4e9fb8e2cc 8
+  s_aad06609e3d19d::t_ee5203c20b6a5d 410-411,419-420
+plugins/agy/scripts/features/info.mjs
+  s_aad06609e3d19d::t_d16b4e9fb8e2cc 22-28,101-102,131-132
+tests/desktop-hosts.test.mjs
+  s_aad06609e3d19d::t_d16b4e9fb8e2cc 1-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2b51bed1edbdd93e74febc7dfe6d73a683e17ad9",
+  "prompts": {},
+  "sessions": {
+    "s_aad06609e3d19d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ddee9cf3-4fc6-4f0e-ad25-8a8382f0a919",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
