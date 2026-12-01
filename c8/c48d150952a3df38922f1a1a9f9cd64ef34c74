@@ -1,0 +1,37 @@
+plugins/agy/scripts/lib/split-plan.mjs
+  s_e399fc29762b56::t_1a8803d263d759 120-131,134-135,138,141,143,149,151,153-177,180,182,184-185
+  s_e399fc29762b56::t_8f583809b94144 13-20
+plugins/agy/skills/agy-companion-reference/SKILL.md
+  s_e399fc29762b56::t_8ae5b8d9784bb3 22
+CONTEXT.md
+  s_e399fc29762b56::t_8ae5b8d9784bb3 23
+tests/split-plan.test.mjs
+  s_e399fc29762b56::t_90142e65cf35c4 8,102-133
+  s_e399fc29762b56::t_cbbee62de6fc54 134
+plugins/cc-for-agy/scripts/claude-companion.mjs
+  s_e399fc29762b56::t_8ae5b8d9784bb3 712
+plugins/agy/scripts/features/task.mjs
+  s_e399fc29762b56::t_8f583809b94144 11,127-128,144
+plugins/agy/scripts/agy-companion.mjs
+  s_e399fc29762b56::t_8ae5b8d9784bb3 28
+plugins/cc-for-agy/scripts/lib/split-plan.mjs
+  s_e399fc29762b56::t_8f583809b94144 13-20,120-131,134-135,138,141,143,149,151,153-177,180,182,184-185
+plugins/cc-for-agy/scripts/split-commands.mjs
+  s_e399fc29762b56::t_8f583809b94144 9,92-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c8c48d150952a3df38922f1a1a9f9cd64ef34c74",
+  "prompts": {},
+  "sessions": {
+    "s_e399fc29762b56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b82b741-2cb2-49d2-bd8e-49e0199dd9b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
