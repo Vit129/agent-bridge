@@ -3,6 +3,11 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.6.4] - 2026-12-01
+
+### Fixed
+- Name Auto-Route fields by what they do, including Per provider ([`eb45e57`](https://github.com/Vit129/agent-bridge/commit/eb45e5796156a7d63fe7039646990b92e8b46c84))
+
 ## [2.6.3] - 2026-12-01
 
 ### Added
