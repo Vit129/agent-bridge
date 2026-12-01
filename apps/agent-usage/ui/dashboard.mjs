@@ -83,6 +83,7 @@ function renderRow(row) {
 function renderQuota(data) {
   settings = data.settings;
   claudeCreditAccounts = data.claudeFullResetAccounts ?? [];
+  document.querySelector('.app-version').textContent = data.version ? `v${data.version}` : '';
   const view = quotaViewModel(data);
   renderAccountInventory(data.accounts ?? {});
   document.querySelector('.plan-columns').hidden = !view.hasProviders;
