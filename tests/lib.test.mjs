@@ -255,6 +255,38 @@ test("[TC-LIB-18][BE-IT] claude-companion route --sessions sizes a job from agy 
   }
 });
 
+test("[TC-LIB-19][BE-IT] a running agy job is visible to the other plugin through the shared registry and clears on finish", async () => {
+  const { upsertJob } = await import("../plugins/agy/scripts/lib/state.mjs");
+  const { runningLoad } = await import("../plugins/agy/scripts/lib/running-load.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-shared-running-"));
+  const saved = { data: process.env.CLAUDE_PLUGIN_DATA, usage: process.env.AGENT_USAGE_STATE_DIR };
+  process.env.CLAUDE_PLUGIN_DATA = path.join(dir, "agy-data");
+  process.env.AGENT_USAGE_STATE_DIR = path.join(dir, "usage");
+  try {
+    const workspace = path.join(dir, "workspace");
+    fs.mkdirSync(workspace, { recursive: true });
+    const other = path.join(dir, "cc-data-state-empty");
+    fs.mkdirSync(other, { recursive: true });
+
+    upsertJob(workspace, { id: "task-shared", kind: "task", status: "running", sessions: 3, costPerSession: 5 });
+    assert.equal(runningLoad({ root: other, env: { AGENT_USAGE_STATE_DIR: process.env.AGENT_USAGE_STATE_DIR } }), 15, "other plugin counts the job");
+
+    upsertJob(workspace, { id: "task-shared", status: "done" });
+    assert.equal(runningLoad({ root: other, env: { AGENT_USAGE_STATE_DIR: process.env.AGENT_USAGE_STATE_DIR } }), 0, "finished job releases its load");
+
+    const stale = path.join(dir, "usage", "running-jobs");
+    fs.mkdirSync(stale, { recursive: true });
+    fs.writeFileSync(path.join(stale, "task-old.json"), JSON.stringify({ id: "task-old", provider: "agy", sessions: 9, costPerSession: 5, registeredAt: new Date(Date.now() - 7 * 3600_000).toISOString() }));
+    assert.equal(runningLoad({ root: other, env: { AGENT_USAGE_STATE_DIR: process.env.AGENT_USAGE_STATE_DIR } }), 0, "entries older than six hours are ignored");
+  } finally {
+    for (const [key, value] of [["CLAUDE_PLUGIN_DATA", saved.data], ["AGENT_USAGE_STATE_DIR", saved.usage]]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("[TC-LIB-15][BE-UT] detectHost: Claude Code shells set CLAUDECODE, anything else is Codex", () => {
   assert.equal(detectHost({ CLAUDECODE: "1" }), "claude");
   assert.equal(detectHost({}), "codex");

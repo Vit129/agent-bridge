@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { syncRunningJob } from "./running-jobs.mjs";
 import { resolveWorkspaceRoot } from "./workspace.mjs";
 
 const STATE_VERSION = 1;
@@ -145,23 +146,28 @@ export function generateJobId(prefix = "job") {
 }
 
 export function upsertJob(cwd, jobPatch) {
-  return updateState(cwd, (state) => {
+  let merged = null;
+  const result = updateState(cwd, (state) => {
     const timestamp = nowIso();
     const existingIndex = state.jobs.findIndex((job) => job.id === jobPatch.id);
     if (existingIndex === -1) {
-      state.jobs.unshift({
+      merged = {
         createdAt: timestamp,
         updatedAt: timestamp,
         ...jobPatch
-      });
+      };
+      state.jobs.unshift(merged);
       return;
     }
-    state.jobs[existingIndex] = {
+    merged = {
       ...state.jobs[existingIndex],
       ...jobPatch,
       updatedAt: timestamp
     };
+    state.jobs[existingIndex] = merged;
   });
+  if (merged) syncRunningJob(merged);
+  return result;
 }
 
 export function listJobs(cwd) {
