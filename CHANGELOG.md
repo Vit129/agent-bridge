@@ -3,6 +3,22 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.6.3] - 2026-12-01
+
+### Added
+- Split plans of any number of tasks, sent to Claude or agy from either side ([`9fff5d9`](https://github.com/Vit129/agent-bridge/commit/9fff5d96ef75d4131af176daf3672b1a9abced5d))
+- Reserve Claude's running load and track Claude split tasks as jobs ([`8821d29`](https://github.com/Vit129/agent-bridge/commit/8821d2919368e7b85460caae989f15a4be4806e5))
+- Job check reserves Claude's running load as well as agy's ([`d060ffe`](https://github.com/Vit129/agent-bridge/commit/d060ffecf1b31684be0134f32777c072ad2b163b))
+- Send independent split tasks at once with --parallel <n> ([`c8c48d1`](https://github.com/Vit129/agent-bridge/commit/c8c48d150952a3df38922f1a1a9f9cd64ef34c74))
+
+### Documentation
+- Describe automatic pull of a clean git clone at session start ([`33b2a88`](https://github.com/Vit129/agent-bridge/commit/33b2a88b7c85f6ff6446d8b79d5a21672ce9fb51))
+
+### Fixed
+- Keep running-jobs.mjs in the cc-for-agy sync so Claude tasks register as claude ([`26f237c`](https://github.com/Vit129/agent-bridge/commit/26f237c5d91d7ccb53926d07ff403f3aeb725658))
+- Split tasks carry their own model and effort, and agy tasks skip permission prompts ([`23d8412`](https://github.com/Vit129/agent-bridge/commit/23d841206c723febcdc9c2f20faa9b892fc2a6b6))
+- Keep split plans from both plugins in one folder per workspace ([`e30c256`](https://github.com/Vit129/agent-bridge/commit/e30c2563f52c3bb73c151af89876b0b56c316a8d))
+
 ## [2.6.2] - 2026-12-01
 
 ### Added
