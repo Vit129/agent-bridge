@@ -1,0 +1,54 @@
+plugins/agy/scripts/features/route.mjs
+  s_581db59343cee9::t_2b0508d4279dd5 2,74,91-100,103
+  s_581db59343cee9::t_f03c9b2519652b 54,68
+apps/agent-usage/ui/strings.mjs
+  s_581db59343cee9::t_f2b7190430fefa 103
+  s_581db59343cee9::t_9e3a374beac8a4 11
+  s_581db59343cee9::t_d5d4667cf5e0c6 156-162
+plugins/cc-for-agy/scripts/lib/quota-route.mjs
+  s_581db59343cee9::t_f0615a8800918c 100-125
+  s_581db59343cee9::t_96a849e3bd6b5f 99
+apps/agent-usage/job-check.mjs
+  s_581db59343cee9::t_11e17368437e7f 1-2,5-8,10-26
+  s_581db59343cee9::t_0ac08caca0db54 3-4,9
+tests/agent-usage.test.mjs
+  s_581db59343cee9::t_10ba45ae0037d7 11-12,514-525
+  s_581db59343cee9::t_43fd343c170597 526-527
+apps/agent-usage/ui/styles.css
+  s_581db59343cee9::t_4c4a7055401ab8 222-224
+apps/agent-usage/server.mjs
+  s_581db59343cee9::t_45423f9e682583 11,322-333
+plugins/agy/scripts/lib/quota-route.mjs
+  s_581db59343cee9::t_f78901e3315f8e 100-125
+  s_581db59343cee9::t_f7910a00b4b9e8 99
+plugins/agy/agents/agy-rescue.md
+  s_581db59343cee9::t_8d850257dccea1 41
+plugins/agy/scripts/agy-companion.mjs
+  s_581db59343cee9::t_4f5b7ca0ae5ed7 32
+apps/agent-usage/ui/index.html
+  s_581db59343cee9::t_e6dfa8743f2704 242-251
+tests/quota-route.test.mjs
+  s_581db59343cee9::t_c5653187b40607 8,112-122,124-141
+apps/agent-usage/ui/dashboard.mjs
+  s_581db59343cee9::t_4c883d76027593 17-38
+plugins/agy/cc/skills/agy-cli-runtime/SKILL.md
+  s_581db59343cee9::t_20eb61c5fecbdd 31-32
+tests/tests-web/dashboard.ui.spec.mjs
+  s_581db59343cee9::t_3fb2893ece20d0 41-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "90a181f22e2f527b7b717221dc00330496f57dcb",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "claude-haiku-5.5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
