@@ -1,347 +1,309 @@
 # Changelog
 
-All notable changes to agy-plugin-cc are documented here. The format is based on
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agy-plugin-cc follows
+All notable changes to agent-bridge are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased]
-
-## [2.5.0] - 2026-12-01
+## [2.5.1] - 2026-12-01
 
 ### Added
-- Native Windows support for plugin hooks via byte-identical polyglot `run-node.cmd` launchers in `plugins/agy/scripts/` and `plugins/cc-for-agy/scripts/` (discovering Node from `AGENT_BRIDGE_NODE`, `PATH`, Volta, nvm-windows, fnm, and Program Files, while delegating to `run-node.sh` on POSIX).
-- Windows candidate paths in `resolveClaudeBinary` (`claude.exe`/`claude.cmd` on `PATH`, `%USERPROFILE%\.local\bin`, `%npm_config_prefix%`, `%APPDATA%\npm`).
-- Cross-platform desktop notifications (`notifyDesktop`) in Agent Usage server supporting Windows Toast (`powershell.exe`) and Linux (`notify-send`) alongside macOS (`osascript`).
-- `windows-latest` CI job in `.github/workflows/check.yml`, cross-platform `scripts/check.mjs` / `scripts/test.mjs`, and a **Platform support** table in `README.md`.
+- Show version in Agent Usage header ([`527909c`](https://github.com/Vit129/agent-bridge/commit/527909c1e98168bc69a550771ddb15d98e9b102e))
+- Add native Windows support for plugin hooks and Claude resolution ([`cdab6c5`](https://github.com/Vit129/agent-bridge/commit/cdab6c53219f2e00ac784b1c2c2c888b42027162))
+- Add cross-platform desktop notifications (Windows Toast, Linux notify-send) ([`9190f22`](https://github.com/Vit129/agent-bridge/commit/9190f22c8be9bd27924280cabd373b304e152ecb))
+- Make Auto-Route thresholds user-configurable ([`2b48e26`](https://github.com/Vit129/agent-bridge/commit/2b48e2602ecaa85f065941bf39c1974b6f0090ff))
+- Per-window Auto-Route thresholds, desktop sign-in detection ([`48a4ce1`](https://github.com/Vit129/agent-bridge/commit/48a4ce1cf00fd934598a71a02f5b98ef8e3e6350))
+
+### Fixed
+- Make npm run check cross-platform via scripts/check.mjs ([`cc1b4fe`](https://github.com/Vit129/agent-bridge/commit/cc1b4fe37c7bf10de21e461f376e93c890eb8bfd))
+- Use fileURLToPath(import.meta.url) for Windows path resolution ([`15271cc`](https://github.com/Vit129/agent-bridge/commit/15271cc384c6826be0ccdba8ee6c2b15c19a3f49))
+- Make npm test cross-platform via scripts/test.mjs ([`c3da1df`](https://github.com/Vit129/agent-bridge/commit/c3da1df86b1242ab15d2b44d61d399351a5e651e))
+- Handle Windows paths, CRLF, and POSIX-only test skips ([`41eae2d`](https://github.com/Vit129/agent-bridge/commit/41eae2d5a67add6b42d83574488807c664e749d1))
+- Resolve Windows short paths and remaining path separator assertions ([`fc8b12e`](https://github.com/Vit129/agent-bridge/commit/fc8b12ece85a63105acdc29dd882f1d1b161604d))
 
 ## [2.4.0] - 2026-12-01
 
-### Changed
-- Auto-Route checks 5h first: it recommends the other side when the destination's 5h is at or below Critical, when its 7d is at or below a 10% weekly floor, or when 7d is at or below Critical and 5h is below Low; the other side only needs 5h above Low. Reasons name the deciding window.
-- Auto-Route is advisory: a diversion prints the recommendation, numbers and a hand-off brief (first open task of the AODD progress file) and the agent asks the user; `--route off` proceeds and is recorded as an `overridden` entry in `usage.jsonl`.
-
 ### Fixed
-- Agent Usage counts Antigravity desktop app transcripts (`~/.gemini/antigravity/brain`) in token usage and active-provider detection, alongside the CLI, without double-counting a shared conversation.
+- Count Antigravity desktop app transcripts in Agent Usage ([`a5eeaa3`](https://github.com/Vit129/agent-bridge/commit/a5eeaa3e26885d6d08d3dbd2370907f6d7d972bd))
+- Auto-Route checks 5h first, is advisory, and uses fixed thresholds ([`49770a3`](https://github.com/Vit129/agent-bridge/commit/49770a318d228968886414f8ef3c91cda9691517))
+- Show fixed Auto-Route thresholds read-only and word the hook message for the user ([`6735f37`](https://github.com/Vit129/agent-bridge/commit/6735f379075795cfaf22f83ac5470e42b76304d2))
 
 ## [2.3.6] - 2026-12-01
 
 ### Added
-- Hooks, MCP and commands start through the `run-node.sh` node launcher, and the plugin detects Claude Desktop and Antigravity app hosts, resolving the bundled `claude`. `doctor` reports the surface and `nodePath`.
-- README section for Desktop apps.
+- Run hooks and MCP through a node launcher and detect Desktop hosts ([`2b51bed`](https://github.com/Vit129/agent-bridge/commit/2b51bed1edbdd93e74febc7dfe6d73a683e17ad9))
+- Name the Antigravity plugin cc so it installs as cc@agent-bridge ([`e7277e6`](https://github.com/Vit129/agent-bridge/commit/e7277e60dc77fa498c4f154b91ac654b9ad2c4fd))
 
-### Changed
-- The Antigravity plugin is renamed from `agent-bridge` to `cc` (`cc@agent-bridge`), parallel to the `agy` plugin on Claude Code and Codex. Its manifest moves to `plugins/cc-for-agy/.antigravity-plugin/plugin.json` (the location `agy plugin validate` documents; `.agy-plugin/` is not read by agy). Skills are renamed `claude-ask`, `claude-handoff`, `claude-status`, `claude-transfer` to `ask`, `handoff`, `status`, `transfer`. The `ask_claude` MCP tool and the `claude` MCP server name are unchanged.
-
-### Migration
-- In agy, run `agy plugin uninstall agent-bridge`, then `agy plugin install cc@agent-bridge` (or `agy plugin install <repo>/plugins/cc-for-agy`).
+### Fixed
+- Route plugin markdown node calls through run-node.sh ([`b5fd8df`](https://github.com/Vit129/agent-bridge/commit/b5fd8df025f6ea6a1a7b7d8dda30a9e746cfa43b))
 
 ## [2.3.5] - 2026-11-30
 
 ### Fixed
-- The Claude trust dialog is detected when it is laid out with cursor moves (TC-AGU-104); the check is extracted to `trust_required`.
-- Jobs in progress are kept through pruning, so an active agy or cc-for-agy job is never dropped from state.
-- Quota reads no longer block on slow CLI probes: a live read waits 2.5 s for a probe, then answers from the last sample, with one probe per account at a time.
-- The agy and Claude probe timeouts are 30 s.
+- Keep active jobs through pruning and stop slow quota probes blocking reads ([`fcc7c16`](https://github.com/Vit129/agent-bridge/commit/fcc7c16d19a0b4b49a96a4575c90e51410fffa6b))
 
 ## [2.3.4] - 2026-11-29
 
-### Changed
-- Settings → General shows Monitored providers before Menu bar title instead of under Advanced.
-- The menu bar percentage below Warning or Critical is orange or red text instead of a filled pill.
-
 ### Fixed
-- A provider with monitoring off no longer shows a popover tab or a menu bar title entry, and its title checkbox is disabled.
-- A slow or failed menu bar refresh keeps the last quota snapshot instead of showing a dash.
+- Check each hex value in the architecture guard, not whole lines ([`a1817a1`](https://github.com/Vit129/agent-bridge/commit/a1817a1403980bb12fd96bced2133e93a5d9231d))
+- Hide unmonitored providers from the popover tabs and menu bar title ([`e993f49`](https://github.com/Vit129/agent-bridge/commit/e993f496d4da408d7255837aa137ab82e704b782))
+- Color the status percentage instead of a pill so it reads at menu bar size ([`e0ae659`](https://github.com/Vit129/agent-bridge/commit/e0ae6590422d97b3e858b57663964c9b71db919c))
+- Keep the last snapshot when a menu bar refresh fails so the title stays readable ([`abd38fd`](https://github.com/Vit129/agent-bridge/commit/abd38fd495f1539369cc1ab42be909ddc9cc5255))
 
 ## [2.3.3] - 2026-11-29
 
 ### Fixed
-- The hex-colour architecture guard checks every hex value by position (allowed only inside the `styles.css` `:root` blocks), so a raw hex on a line with a `var()` or anchor is no longer skipped.
-- The Claude Code installer refreshes the marketplace, updates existing installations, and reports a failure if the installed plugin version differs from the repository version.
+- Refresh and verify the Claude Code plugin during setup ([`d55f67f`](https://github.com/Vit129/agent-bridge/commit/d55f67ffed50ac21b31f66d9223b8148167fdcdd))
 
 ## [2.3.2] - 2026-11-29
 
-### Changed
-- `npm run package:cc-for-agy` builds a byte-identical zip from the same source (pure-JS zip writer: fixed mtime, sorted entries, fixed modes, no extra attributes, same bytes on macOS and Linux, checked in CI; `SOURCE_DATE_EPOCH` is honored). Entries are stored without compression, so the sha256 does not depend on the Node/zlib version; the zip is larger. A lost release zip can be rebuilt from its tag with the same sha256.
-
-### Release notes
-- Upload the zip to the GitHub release before removing the release worktree; the marketplace sha256 points at that asset. If it is lost, check out the tag and run `npm run package:cc-for-agy`; the sha256 matches.
+### Fixed
+- Point v2.3.1 marketplace sha256 at the uploaded zip ([`b5239e1`](https://github.com/Vit129/agent-bridge/commit/b5239e16e08999ccc008da7511266df61612fddf))
+- Build the cc-for-agy zip reproducibly so a lost release asset can be rebuilt from its tag ([`48791bd`](https://github.com/Vit129/agent-bridge/commit/48791bde537eb92bc2efafea8f4ffcd65c46d2b7))
+- Pure-JS reproducible zip, cross-OS sha check in CI, architecture notes ([`753f9ef`](https://github.com/Vit129/agent-bridge/commit/753f9ef0e577ac7cb2cf84eb94408f9286e66f1e))
+- Store-only cc-for-agy zip so its sha256 is independent of Node/zlib ([`9be1e73`](https://github.com/Vit129/agent-bridge/commit/9be1e73775f38c1dd4c855bdeebf076644d2f9e6))
 
 ## [2.3.1] - 2026-11-28
 
 ### Fixed
-- The installer reads `codex plugin list` with a 64 MB buffer; the 3 MB listing made the Codex target report `ENOBUFS` although the plugin had installed.
-- The Agent Usage settings dialog clears its `#settings` hash in the same task as the close click, so it no longer lingers when the `close` event is delayed.
+- Installer ENOBUFS on codex plugin list and settings hash race ([`74f7981`](https://github.com/Vit129/agent-bridge/commit/74f79819daf3cb0a80c61e6cb76d7b8c8f51d33b))
 
 ## [2.3.0] - 2026-11-28
 
 ### Added
-- Agent Usage has a Settings button and a `#settings` deep link.
-- Playwright QA suite for the dashboard, run in a new web CI job, plus an architecture guard and tags on every test (`[BE|FE-BL|UT|IT]`).
+- Add Settings button to the menu bar panel with a #settings deep link ([`6f46d94`](https://github.com/Vit129/agent-bridge/commit/6f46d941a5d2bc6bf09866d3ca6656a568400851))
 
 ### Changed
-- Agent Usage provider tabs show icons only by default (PR #61).
-- Agent Usage view-model logic is separated from rendering; UI strings and font tokens are centralized.
-- The installer always upgrades Codex and verifies the installed version afterwards.
-- The unversioned LaunchAgent sets its PATH explicitly.
+- Move quota rules into a pure view-model, fix viewer time zone, add strings module ([`c56d283`](https://github.com/Vit129/agent-bridge/commit/c56d283223b4625155a8c1adab274e4cbc41f1ff))
+
+### Documentation
+- Add Layers table to ARCHITECTURE.md and a Playwright CI job ([`96f6b8a`](https://github.com/Vit129/agent-bridge/commit/96f6b8ae06e73ef712c3ab8644eca2dcd5af7b75))
 
 ### Fixed
-- Agent Usage timezone handling for reset times (PR #62).
-- Test runs isolate launchctl state so they do not touch the live LaunchAgents.
-- Duplicate test ids are resolved.
+- Icon-only tabs by default ([`f24aa63`](https://github.com/Vit129/agent-bridge/commit/f24aa63c970db70e5b9e3bc1946cb8484273d12b))
+- Inject launchctl, refuse a temporary HOME, and keep versioned dirs out of the LaunchAgent PATH ([`8393018`](https://github.com/Vit129/agent-bridge/commit/83930183f5298611a73eea6a2614f2c277b87d2c))
+- Always upgrade the Codex marketplace and verify the installed plugin version ([`631f8be`](https://github.com/Vit129/agent-bridge/commit/631f8bea1a8b265b95f662e5167867d748ea7b2c))
+- Address review findings (hex guard, POM locator, unused param) ([`5527a91`](https://github.com/Vit129/agent-bridge/commit/5527a91351474670880e7d9fda72a69277c9a5ba))
 
 ## [2.2.0] - 2026-11-28
 
 ### Added
-- The macOS setup installs and starts the Agent Usage dashboard, menu bar and reset-check services. The uninstall command removes the app, launcher and services.
-- Notifications settings link to Claude usage when a Full reset expiry is missing.
-- Agent Usage provider tabs can show icons only or icons with labels; right-click the tabs to choose.
+- Draw provider icons from SVG geometry instead of extracting CodexBar ([`44a46a4`](https://github.com/Vit129/agent-bridge/commit/44a46a48a6b4214142a7d0a4f058d8d1bad53bb4))
+- One-command Agent Usage setup with portable LaunchAgents and macOS CI ([`e73845c`](https://github.com/Vit129/agent-bridge/commit/e73845cbc1f84ce29d4c6331a2d72cb20c53925d))
 
-### Changed
-- Agent Usage ships vector provider marks for the menu bar and dashboard.
-- Agent Usage provider tab underlines show the remaining quota of the lowest session window, or the monthly window when there is no session window.
-- The Agent Usage overview tab shows each window's reset time.
+### Documentation
+- Quick start, uninstall and changelog for onboarding ([`3b6adfe`](https://github.com/Vit129/agent-bridge/commit/3b6adfee060a55f33406c89f7e97f44ae825508c))
 
 ### Fixed
-- Agent Usage prevents linked worktree installs and startup unless explicitly allowed.
+- Tab underlines show remaining quota; icon-only tab option ([`4a9e740`](https://github.com/Vit129/agent-bridge/commit/4a9e74006a16fc1e7cacb3f05c6273c7dd2bca13))
+- Show each window's reset time on the overview tab ([`3973fcf`](https://github.com/Vit129/agent-bridge/commit/3973fcf25ac38405c5c3818ef5e176946e8880e6))
+- Keep the global launcher and LaunchAgents off linked worktrees and versioned node paths ([`5dd5431`](https://github.com/Vit129/agent-bridge/commit/5dd5431cda6e242a98dfc6f5571dcb8408bc4039))
 
 ## [2.1.0] - 2026-11-28
 
 ### Added
-- Agent Usage tracks Claude Code Full reset expiries per account, reads the local CLI status cache, and reminds users before an unused credit expires.
-
-### Changed
-- The Agent Usage menu bar title shows the session and longest quota window for selected active providers, with threshold badges and local reset times.
-- The Agent Usage popover adds an overview and provider tabs with quota bars, pace markers, projected exhaustion and weekly capacity.
-- Agent Usage Settings groups refresh, notifications, accounts and Auto-Route into four responsive sections.
+- Show quota reset in menu bar title ([`63dba8e`](https://github.com/Vit129/agent-bridge/commit/63dba8eec3053f9bb80d14191483393aebf5da5c))
+- Show quota pace in a tabbed menu panel ([`9b5bd5c`](https://github.com/Vit129/agent-bridge/commit/9b5bd5cdd48206eb7c86ab314107b8c9e7e572cd))
+- Track Claude full reset credits ([`cd9bc85`](https://github.com/Vit129/agent-bridge/commit/cd9bc8595b5db08bf557707b3da5fffb5a422933))
+- Simplify settings and add quota status badges ([`47b2ef0`](https://github.com/Vit129/agent-bridge/commit/47b2ef0392d71384b69b8a8fa5fd0b80e78024b9))
 
 ## [2.0.0] - 2026-11-28
 
-### Breaking changes
-
-The repository, marketplaces and root npm package are now `Vit129/agent-bridge`, `agent-bridge` and `@vit129/agent-bridge`. Claude Code and Codex install `agy@agent-bridge`. Antigravity installs `agent-bridge` from `plugins/cc-for-agy` or the published marketplace.
-
-**Claude Code**
-
-```bash
-claude plugin uninstall agy@agy-plugin-cc
-claude plugin marketplace remove agy-plugin-cc
-claude plugin marketplace add Vit129/agent-bridge
-claude plugin install agy@agent-bridge
-```
-
-**Codex**
-
-```bash
-codex plugin remove agy@agy-plugin-cc
-codex plugin marketplace remove agy-plugin-cc
-codex plugin marketplace add Vit129/agent-bridge
-codex plugin add agy@agent-bridge
-```
-
-**Antigravity**
-
-```bash
-agy plugin uninstall cc-plugin-agy
-agy plugin install agent-bridge@https://raw.githubusercontent.com/Vit129/agent-bridge/main/.agy-plugin/marketplace.json
-```
-
-For a local install, run `agy plugin install ./plugins/cc-for-agy` from the renamed checkout instead. Restart each host after reinstalling. For an existing clone whose `origin` points to the old GitHub URL, run `git remote set-url origin https://github.com/Vit129/agent-bridge.git`. If you move the clone and use Agent Usage, regenerate its launcher with `node apps/agent-usage/cli.mjs install-launcher`.
+### Added
+- Rename plugin marketplaces to Agent Bridge for v2.0.0 ([`f7c0012`](https://github.com/Vit129/agent-bridge/commit/f7c00121e1507be2546f96a6daf8ef47bf55d444)) ⚠️ BREAKING
 
 ## [1.9.2] - 2026-11-28
 
 ### Fixed
-- `cc-for-agy` reports Claude's exit code and stderr when Claude closes stdin before the prompt can be delivered, avoiding an unhandled `EPIPE` crash.
-- The Claude stub in `TC-QAR-03` drains stdin, eliminating the test's pipe race on Ubuntu CI ([#51](https://github.com/Vit129/agy-plugin-cc/pull/51)).
+- Report Claude prompt pipe failures ([`27b0e20`](https://github.com/Vit129/agent-bridge/commit/27b0e20781ebb78d5c6bb25899485d1d376c283f))
 
 ## [1.9.1] - 2026-11-28
 
 ### Fixed
-- The dashboard server started by `agent-usage ensure-running` uses the stable node path, not the versioned Homebrew Cellar binary, so it survives node upgrades.
-- The README and architecture notes no longer reference the `terminal-startup.zsh` file, which the repository does not contain.
+- Server started by ensure-running uses the stable node path ([`6fa2de9`](https://github.com/Vit129/agent-bridge/commit/6fa2de936be2aaf378685a0aa26367e3fae20f61))
 
 ## [1.9.0] - 2026-11-28
 
 ### Added
-- Agent Usage detects local account identities and opens Terminal to sign in to additional Claude Code, Codex, and Copilot accounts.
-- The dashboard and menu bar highlight recently active providers based on local transcript writes.
-- The cc-plugin-agy companion is merged into `plugins/cc-for-agy`, with its release packaged as `cc-for-agy`.
-- An interactive multi-select installer (`npm run setup`) installs the plugin for Claude Code, Codex, and agy.
+- Discover accounts and active providers ([`de84bbd`](https://github.com/Vit129/agent-bridge/commit/de84bbdc65a1394e5ddb5c6e9d003715f06e450d))
+- Add account sign-in to dashboard settings ([`ab36e15`](https://github.com/Vit129/agent-bridge/commit/ab36e1524189e5a5ec743fc8d3b2a789c4944dfd))
+- Merge cc-plugin-agy into plugins/cc-for-agy ([`bf1adc0`](https://github.com/Vit129/agent-bridge/commit/bf1adc00349df0d1a021d3e677b1a9f46453407e))
+- Add interactive multi-select installer for Claude Code, Codex, and agy ([`642db0b`](https://github.com/Vit129/agent-bridge/commit/642db0bce9ab8cd2059733c78998f004894b9079))
+
+### Documentation
+- Describe managed accounts and menu bar checks ([`362e343`](https://github.com/Vit129/agent-bridge/commit/362e343a7bae0680bc11ae7fcc5fb65171006d5d))
 
 ### Fixed
-- The macOS menu groups quota windows under readable provider and account headings and uses provider marks in the status title.
-- `agent-usage install-launcher` writes `~/.local/bin/agent-usage` with a stable node path instead of the versioned Homebrew Cellar path.
+- Render readable menu groups and active provider marks ([`ed66fc6`](https://github.com/Vit129/agent-bridge/commit/ed66fc60cd4ec82fd331138b61f915a25279e180))
+- Write the launcher with a stable node path ([`a1b9e23`](https://github.com/Vit129/agent-bridge/commit/a1b9e2330f9d4d1e7b60250ad08be0f85ad5bc70))
 
 ## [1.8.1] - 2026-11-28
 
 ### Fixed
-- Agent Usage keeps the known reset credits when a re-probe fails instead of dropping them.
-- Malformed reset credits no longer break the menu bar app.
+- Keep last good Codex reset credits when a re-probe fails ([`d84134f`](https://github.com/Vit129/agent-bridge/commit/d84134fc51f26a60b3b1b8c9f9eef6b9981e227c))
+- Validate reset credits and decode them leniently in the menu bar ([`98889a1`](https://github.com/Vit129/agent-bridge/commit/98889a169203f37b5bd120fceac3141edc384c47))
 
 ## [1.8.0] - 2026-11-28
 
 ### Added
-- Agent Usage tracks named Claude Code, GitHub Copilot, and Codex profiles with separate quota rows, model usage, and alerts.
-- Agent Usage shows available Codex reset-credit expiries and reminds the user at 24 hours and 2 hours.
-- An optional native macOS menu bar app shows Agent Usage quota, routes, and expiry times.
+- Named accounts per provider ([`448b965`](https://github.com/Vit129/agent-bridge/commit/448b965e041d47c889330c248615bdcba139f336))
+- Codex reset-credit expiry reminders and account settings UI ([`c38220d`](https://github.com/Vit129/agent-bridge/commit/c38220d11b10874fcf94f663711ea84b79c42b11))
+- Native macOS menu bar app ([`1842efb`](https://github.com/Vit129/agent-bridge/commit/1842efb4680ac7240530668e2fc1d091834ab118))
+
+### Documentation
+- Accounts, reset credits and menu bar ([`fc7667d`](https://github.com/Vit129/agent-bridge/commit/fc7667d0b254b53f0cf1a4b3fdb0b368eed72511))
 
 ## [1.7.0] - 2026-11-28
 
 ### Added
-- Native multi-provider quota monitoring for Claude, agy, Copilot and Codex, replacing the CodexBar dependency
-- Cache-first quota probing so the dashboard and routing read recent results before re-probing
-- Auto-Route (`--route auto|off`) diverts delegations to the other side when one side is critical
-- Route display and richer notifications showing quota numbers, reset time and the chosen route
-- Local Agent Usage dashboard for Claude Code and Antigravity quota, desktop alerts, and model usage
-
-### Fixed
-- Claude `/usage` parse errors are now surfaced instead of silently ignored
+- Add local quota dashboard ([`b9dd0c2`](https://github.com/Vit129/agent-bridge/commit/b9dd0c2c3e0b434f9d4c24a26ccee25ede0b65d9))
+- Complete native quota monitoring ([`3b5c7d1`](https://github.com/Vit129/agent-bridge/commit/3b5c7d1b30f27339c0a9733e0e2513e1b755a026))
+- Divert critical delegations using cached quota ([`2c26749`](https://github.com/Vit129/agent-bridge/commit/2c26749cdcc9ec8a90b3241b1a59211af22b5a44))
+- Notifications show quota, reset time and route ([`4186ae0`](https://github.com/Vit129/agent-bridge/commit/4186ae03e09ffa016b5b77d193f94f8901a92a9d))
 
 ## [1.6.6] - 2026-11-27
 
 ### Added
-- Auto-select agy model by task size when unspecified ([`d403bee`](https://github.com/Vit129/agy-plugin-cc/commit/d403bee91d01fab3b8d7c973d7721eaf60775ce7))
+- Auto-select agy model by task size when unspecified ([`d403bee`](https://github.com/Vit129/agent-bridge/commit/d403bee91d01fab3b8d7c973d7721eaf60775ce7))
 
 ### Documentation
-- Remove codex-plugin-cc derivation notes from README and NOTICE ([`d328df1`](https://github.com/Vit129/agy-plugin-cc/commit/d328df18fa35569c1210a88af754d7a489a3f656))
+- Remove codex-plugin-cc derivation notes from README and NOTICE ([`d328df1`](https://github.com/Vit129/agent-bridge/commit/d328df18fa35569c1210a88af754d7a489a3f656))
 
 ## [1.6.5] - 2026-11-27
 
 ### Added
-- Add shared quota state, route command, and cooldown tracking ([`f55bb7e`](https://github.com/Vit129/agy-plugin-cc/commit/f55bb7e1d7a8e8b74fbf5b2c98b328f094c6e3cb))
+- Add shared quota state, route command, and cooldown tracking ([`f55bb7e`](https://github.com/Vit129/agent-bridge/commit/f55bb7e1d7a8e8b74fbf5b2c98b328f094c6e3cb))
 
 ### Fixed
-- Stage the plugin manifests in release commits so hosts see the new version ([`f70ac24`](https://github.com/Vit129/agy-plugin-cc/commit/f70ac24b9f4cd9149eee151d316fab7604e56944))
+- Stage the plugin manifests in release commits so hosts see the new version ([`f70ac24`](https://github.com/Vit129/agent-bridge/commit/f70ac24b9f4cd9149eee151d316fab7604e56944))
 
 ## [1.6.4] - 2026-11-24
 
 ### Added
-- Show each tool agy starts as job progress via stream-json ([`31ab9ca`](https://github.com/Vit129/agy-plugin-cc/commit/31ab9cab99dc66d9f82542e6842ceb81a69ca23d))
+- Show each tool agy starts as job progress via stream-json ([`31ab9ca`](https://github.com/Vit129/agent-bridge/commit/31ab9cab99dc66d9f82542e6842ceb81a69ca23d))
 
 ### Documentation
-- Add Codex install and migration steps ([`7e0e79d`](https://github.com/Vit129/agy-plugin-cc/commit/7e0e79d04aa0a01d290251260e68ce93fc8f5c60))
-- Complete install, update and uninstall steps for both hosts ([`3bbb3e9`](https://github.com/Vit129/agy-plugin-cc/commit/3bbb3e99854ce36b84c16393a13258c229ecec91))
-- Order architecture and changelog sections ([`cbc89dd`](https://github.com/Vit129/agy-plugin-cc/commit/cbc89dd082e580857bc95678c2d967fb6f6280b6))
+- Add Codex install and migration steps ([`7e0e79d`](https://github.com/Vit129/agent-bridge/commit/7e0e79d04aa0a01d290251260e68ce93fc8f5c60))
+- Complete install, update and uninstall steps for both hosts ([`3bbb3e9`](https://github.com/Vit129/agent-bridge/commit/3bbb3e99854ce36b84c16393a13258c229ecec91))
+- Order architecture and changelog sections ([`cbc89dd`](https://github.com/Vit129/agent-bridge/commit/cbc89dd082e580857bc95678c2d967fb6f6280b6))
 
 ## [1.6.3] - 2026-11-24
 
 ### Added
-- Install into Codex from this repo, replacing agy-plugin-codex ([`b0fb188`](https://github.com/Vit129/agy-plugin-cc/commit/b0fb1881c29ae97f68a5f8a1242975da1fb36a4c))
+- Install into Codex from this repo, replacing agy-plugin-codex ([`b0fb188`](https://github.com/Vit129/agent-bridge/commit/b0fb1881c29ae97f68a5f8a1242975da1fb36a4c))
 
 ### Changed
-- One skills source for both hosts (skills/ shared, cc/ and codex/ per host) ([`36fda4e`](https://github.com/Vit129/agy-plugin-cc/commit/36fda4e647b90ceefc19a472a8f3855e2bce0462))
+- One skills source for both hosts (skills/ shared, cc/ and codex/ per host) ([`36fda4e`](https://github.com/Vit129/agent-bridge/commit/36fda4e647b90ceefc19a472a8f3855e2bce0462))
 
 ### Documentation
-- Describe the two-host plugin, feature modules and shared skills ([`3c94d7c`](https://github.com/Vit129/agy-plugin-cc/commit/3c94d7c6475d78519ff15945e37921f67580f1f8))
+- Describe the two-host plugin, feature modules and shared skills ([`3c94d7c`](https://github.com/Vit129/agent-bridge/commit/3c94d7c6475d78519ff15945e37921f67580f1f8))
 
 ## [1.6.2] - 2026-11-24
 
 ### Fixed
-- Add the 1.6.2 changelog section git-cliff skipped ([`71cfb3f`](https://github.com/Vit129/agy-plugin-cc/commit/71cfb3f97e756cfacbffcd2ef0bd6287b621c589))
+- Add the 1.6.2 changelog section git-cliff skipped ([`71cfb3f`](https://github.com/Vit129/agent-bridge/commit/71cfb3f97e756cfacbffcd2ef0bd6287b621c589))
 
 ## [1.6.1] - 2026-11-24
 
 ### Changed
-- Split agy-companion.mjs into feature modules ([`98d0797`](https://github.com/Vit129/agy-plugin-cc/commit/98d0797f4afa115c04e74f13a72d37db3a086b5c))
+- Split agy-companion.mjs into feature modules ([`98d0797`](https://github.com/Vit129/agent-bridge/commit/98d0797f4afa115c04e74f13a72d37db3a086b5c))
 
 ## [1.6.0] - 2026-11-24
 
 ### Added
-- Cheaper agy runs and leaner replies (--tier, output digest, --deep review, doc-to-md, media) ([`a5634dc`](https://github.com/Vit129/agy-plugin-cc/commit/a5634dcb0ac25a08f256a99ef11086b9b2a61216))
-- Hand whole test-gated tasks to agy and transfer a session to agy ([`ff720c0`](https://github.com/Vit129/agy-plugin-cc/commit/ff720c0bf4a52e63530802a569b9b7375e12f56f))
-- Record agy token usage per job so delegation cost can be measured ([`1bf0568`](https://github.com/Vit129/agy-plugin-cc/commit/1bf0568d3e476716f61c2dc60a6f1cefc178eec1))
-- Add /agy:image, /agy:research, /agy:scrape and /agy:design-review ([`c86df2b`](https://github.com/Vit129/agy-plugin-cc/commit/c86df2b0eac568a9ab5146791675be0d323b8380))
+- Cheaper agy runs and leaner replies (--tier, output digest, --deep review, doc-to-md, media) ([`a5634dc`](https://github.com/Vit129/agent-bridge/commit/a5634dcb0ac25a08f256a99ef11086b9b2a61216))
+- Hand whole test-gated tasks to agy and transfer a session to agy ([`ff720c0`](https://github.com/Vit129/agent-bridge/commit/ff720c0bf4a52e63530802a569b9b7375e12f56f))
+- Record agy token usage per job so delegation cost can be measured ([`1bf0568`](https://github.com/Vit129/agent-bridge/commit/1bf0568d3e476716f61c2dc60a6f1cefc178eec1))
+- Add /agy:image, /agy:research, /agy:scrape and /agy:design-review ([`c86df2b`](https://github.com/Vit129/agent-bridge/commit/c86df2b0eac568a9ab5146791675be0d323b8380))
 
 ### Changed
-- Drop /agy:media, the watch plugin already covers audio and video ([`c97a1a9`](https://github.com/Vit129/agy-plugin-cc/commit/c97a1a945296678fe94532fefae4b5f55bf0953a))
+- Drop /agy:media, the watch plugin already covers audio and video ([`c97a1a9`](https://github.com/Vit129/agent-bridge/commit/c97a1a945296678fe94532fefae4b5f55bf0953a))
 
 ### Documentation
-- Restore section separator ([`44c6922`](https://github.com/Vit129/agy-plugin-cc/commit/44c692264142203b18fb88b74de3262d5bb2ab44))
+- Restore section separator ([`44c6922`](https://github.com/Vit129/agent-bridge/commit/44c692264142203b18fb88b74de3262d5bb2ab44))
 
 ### Fixed
-- Add the missing 1.5.3 changelog section so release:check passes ([`aaada60`](https://github.com/Vit129/agy-plugin-cc/commit/aaada60c4eca627c50ef8558bc8b79a70bc947ba))
+- Add the missing 1.5.3 changelog section so release:check passes ([`aaada60`](https://github.com/Vit129/agent-bridge/commit/aaada60c4eca627c50ef8558bc8b79a70bc947ba))
 
 ## [1.5.3] - 2026-11-22
 
 ### Fixed
-- Report signal-killed commands as failures ([`298b2f9`](https://github.com/Vit129/agy-plugin-cc/commit/298b2f9332f2d52e1cb806f96e06826863430329))
-- Reconcile stale running jobs when listing ([`343687c`](https://github.com/Vit129/agy-plugin-cc/commit/343687caba6d782356bc932f51127514b4181967))
-- Retain stderr from successful agy runs ([`43a2b93`](https://github.com/Vit129/agy-plugin-cc/commit/43a2b931359a0eae47f8809ea29e761a08d33968))
-- Surface foreground failure diagnostics ([`105f74e`](https://github.com/Vit129/agy-plugin-cc/commit/105f74eea00907ff2c1caa8545de9926fbe36a65))
+- Report signal-killed commands as failures ([`298b2f9`](https://github.com/Vit129/agent-bridge/commit/298b2f9332f2d52e1cb806f96e06826863430329))
+- Reconcile stale running jobs when listing ([`343687c`](https://github.com/Vit129/agent-bridge/commit/343687caba6d782356bc932f51127514b4181967))
+- Retain stderr from successful agy runs ([`43a2b93`](https://github.com/Vit129/agent-bridge/commit/43a2b931359a0eae47f8809ea29e761a08d33968))
+- Surface foreground failure diagnostics ([`105f74e`](https://github.com/Vit129/agent-bridge/commit/105f74eea00907ff2c1caa8545de9926fbe36a65))
 
 ## [1.5.2] - 2026-11-22
 
 ### Documentation
-- Add ARCHITECTURE.md per universal architecture rule ([`cd67fa7`](https://github.com/Vit129/agy-plugin-cc/commit/cd67fa73e3408fca6d48fba41893ea90bfddc6a2))
-- Adopt AGENTS.md as canonical instruction file ([`191422c`](https://github.com/Vit129/agy-plugin-cc/commit/191422cd8b06164ddfc9b678620141b8d77c97d5))
-- Update agent-memory location to central agent-memory-private ([`4a7c6a5`](https://github.com/Vit129/agy-plugin-cc/commit/4a7c6a5896406430f685cd9a479bd91b806cd1d7))
-- Relicense to Apache-2.0 and credit codex-plugin-cc ([`15b9ce2`](https://github.com/Vit129/agy-plugin-cc/commit/15b9ce224e26d4a7929c202d726ae3f1839745e1))
-- Credit Claude as co-developer and contributor ([`94b6566`](https://github.com/Vit129/agy-plugin-cc/commit/94b65665f4c570287ab8addf11d825b6d474af01))
-- Install and update through the marketplace ([`c823e9d`](https://github.com/Vit129/agy-plugin-cc/commit/c823e9ddcfe03255637d10182d3dc38f75872cf2))
-- Unofficial notice, changelog in CHANGELOG.md only ([`f911023`](https://github.com/Vit129/agy-plugin-cc/commit/f911023886d6c4db347d70c68206de9d153a251e))
-- Add cross-link to agy-plugin-codex ([`829fd9c`](https://github.com/Vit129/agy-plugin-cc/commit/829fd9cda7731897333944eba2af3a65a2ee1aa8))
-- Update copyright notice with co-authors ([`45b6a9e`](https://github.com/Vit129/agy-plugin-cc/commit/45b6a9e1db672706dec101f728141e8216278dab))
-- Add docs/ index per project structure standard ([#16](https://github.com/Vit129/agy-plugin-cc/pull/16)) ([`10a9897`](https://github.com/Vit129/agy-plugin-cc/commit/10a98972312ac60c576ab49f2532d8b5af21aa6e))
-- Point agent memory path to unified-memory-vault ([#20](https://github.com/Vit129/agy-plugin-cc/pull/20)) ([`45ed22e`](https://github.com/Vit129/agy-plugin-cc/commit/45ed22e843f7d542f896cbdc6708852760616be8))
+- Add ARCHITECTURE.md per universal architecture rule ([`cd67fa7`](https://github.com/Vit129/agent-bridge/commit/cd67fa73e3408fca6d48fba41893ea90bfddc6a2))
+- Adopt AGENTS.md as canonical instruction file ([`191422c`](https://github.com/Vit129/agent-bridge/commit/191422cd8b06164ddfc9b678620141b8d77c97d5))
+- Update agent-memory location to central agent-memory-private ([`4a7c6a5`](https://github.com/Vit129/agent-bridge/commit/4a7c6a5896406430f685cd9a479bd91b806cd1d7))
+- Relicense to Apache-2.0 and credit codex-plugin-cc ([`15b9ce2`](https://github.com/Vit129/agent-bridge/commit/15b9ce224e26d4a7929c202d726ae3f1839745e1))
+- Credit Claude as co-developer and contributor ([`94b6566`](https://github.com/Vit129/agent-bridge/commit/94b65665f4c570287ab8addf11d825b6d474af01))
+- Install and update through the marketplace ([`c823e9d`](https://github.com/Vit129/agent-bridge/commit/c823e9ddcfe03255637d10182d3dc38f75872cf2))
+- Unofficial notice, changelog in CHANGELOG.md only ([`f911023`](https://github.com/Vit129/agent-bridge/commit/f911023886d6c4db347d70c68206de9d153a251e))
+- Add cross-link to agy-plugin-codex ([`829fd9c`](https://github.com/Vit129/agent-bridge/commit/829fd9cda7731897333944eba2af3a65a2ee1aa8))
+- Update copyright notice with co-authors ([`45b6a9e`](https://github.com/Vit129/agent-bridge/commit/45b6a9e1db672706dec101f728141e8216278dab))
+- Add docs/ index per project structure standard ([#16](https://github.com/Vit129/agent-bridge/pull/16)) ([`10a9897`](https://github.com/Vit129/agent-bridge/commit/10a98972312ac60c576ab49f2532d8b5af21aa6e))
+- Point agent memory path to unified-memory-vault ([#20](https://github.com/Vit129/agent-bridge/pull/20)) ([`45ed22e`](https://github.com/Vit129/agent-bridge/commit/45ed22e843f7d542f896cbdc6708852760616be8))
 
 ### Fixed
-- Prefer Homebrew for the agy install hint and resolve agy off PATH ([`d2351d8`](https://github.com/Vit129/agy-plugin-cc/commit/d2351d81ad96babf0374e2f2031fc315c2e51b2b))
-- Recommend the vendor installer, not the Homebrew cask ([`7c26a7b`](https://github.com/Vit129/agy-plugin-cc/commit/7c26a7bfd6d397774ff2b3fc2074ea6c6d6fa7cd))
-- Run delegated agy outside sandbox ([#17](https://github.com/Vit129/agy-plugin-cc/pull/17)) ([`d77b861`](https://github.com/Vit129/agy-plugin-cc/commit/d77b861d9a6038eef1135797c45ef991db627778))
-- Agy failures are reported, signal exits count as failures, background runs record their exit ([`740b3ea`](https://github.com/Vit129/agy-plugin-cc/commit/740b3ead51475019962e17fdae1dc80a070b3527))
+- Prefer Homebrew for the agy install hint and resolve agy off PATH ([`d2351d8`](https://github.com/Vit129/agent-bridge/commit/d2351d81ad96babf0374e2f2031fc315c2e51b2b))
+- Recommend the vendor installer, not the Homebrew cask ([`7c26a7b`](https://github.com/Vit129/agent-bridge/commit/7c26a7bfd6d397774ff2b3fc2074ea6c6d6fa7cd))
+- Run delegated agy outside sandbox ([#17](https://github.com/Vit129/agent-bridge/pull/17)) ([`d77b861`](https://github.com/Vit129/agent-bridge/commit/d77b861d9a6038eef1135797c45ef991db627778))
+- Agy failures are reported, signal exits count as failures, background runs record their exit ([`740b3ea`](https://github.com/Vit129/agent-bridge/commit/740b3ead51475019962e17fdae1dc80a070b3527))
 
 ## [1.5.1] - 2026-09-15
 
 ### Fixed
-- Add research/audit exception to scope-narrowly rule ([`74cb615`](https://github.com/Vit129/agy-plugin-cc/commit/74cb6151030340d64e0accd33f959e7f4a00a0d7))
+- Add research/audit exception to scope-narrowly rule ([`74cb615`](https://github.com/Vit129/agent-bridge/commit/74cb6151030340d64e0accd33f959e7f4a00a0d7))
 
 ## [1.5.0] - 2026-08-23
 
 ### Added
-- Add npm start as standard release entry point ([`3c3ddc4`](https://github.com/Vit129/agy-plugin-cc/commit/3c3ddc4548710b908b0ecdec58652c77ddf3a1e7))
-- Add --model/--effort passthrough to agy rescue/task/review, fix model-id parsing ([`887ca5b`](https://github.com/Vit129/agy-plugin-cc/commit/887ca5b58018da932b0a5125a0adb8ee008d726e))
+- Add npm start as standard release entry point ([`3c3ddc4`](https://github.com/Vit129/agent-bridge/commit/3c3ddc4548710b908b0ecdec58652c77ddf3a1e7))
+- Add --model/--effort passthrough to agy rescue/task/review, fix model-id parsing ([`887ca5b`](https://github.com/Vit129/agent-bridge/commit/887ca5b58018da932b0a5125a0adb8ee008d726e))
 
 ### Documentation
-- Note agent-memory is gitignored + centrally backed up (claude-memory-private) ([`8679179`](https://github.com/Vit129/agy-plugin-cc/commit/8679179f727f8793b6b61cde7bf6fbe2850d33d7))
-- Agent-memory-private rename (was claude-memory-private) ([`375a3d1`](https://github.com/Vit129/agy-plugin-cc/commit/375a3d1d8dee49cf67475f815060dc404e69447b))
+- Note agent-memory is gitignored + centrally backed up (claude-memory-private) ([`8679179`](https://github.com/Vit129/agent-bridge/commit/8679179f727f8793b6b61cde7bf6fbe2850d33d7))
+- Agent-memory-private rename (was claude-memory-private) ([`375a3d1`](https://github.com/Vit129/agent-bridge/commit/375a3d1d8dee49cf67475f815060dc404e69447b))
 
 ## [1.4.0] - 2026-07-22
 
 ### Added
-- Add Claude Code context layer (CLAUDE.md, .ai/, agent-memory/) ([`1fedaa8`](https://github.com/Vit129/agy-plugin-cc/commit/1fedaa885aeda9fb77ac3ac8ae40c54ff53ee0b2))
-- Hands-off plugin auto-update via SessionStart hook ([`0db8e60`](https://github.com/Vit129/agy-plugin-cc/commit/0db8e605cfb79d4f83a2b1e64665b7d286f94bf3))
-- Add agy doctor/models commands and extend task/review passthrough ([`a4bd31f`](https://github.com/Vit129/agy-plugin-cc/commit/a4bd31f462ffc233912024f13afd43e41d30d643))
-- Add --project/--new-project/--dangerously-skip-permissions passthrough and changelog command ([`4efdb57`](https://github.com/Vit129/agy-plugin-cc/commit/4efdb57ecfe7fedddcfa3feea9c78db552aadbda))
-- Check for newer git-clone version at session start, confirm before pull ([#3](https://github.com/Vit129/agy-plugin-cc/pull/3)) ([`4e9f59c`](https://github.com/Vit129/agy-plugin-cc/commit/4e9f59ce54ac058f957382cafcd7824617d83925))
-- Add --model/--effort validation, --dry-run quota preview, agents/changelog commands to agy plugin ([`34cc2a5`](https://github.com/Vit129/agy-plugin-cc/commit/34cc2a5205c8100780e5a8ff7a94431432d45d1b))
+- Add Claude Code context layer (CLAUDE.md, .ai/, agent-memory/) ([`1fedaa8`](https://github.com/Vit129/agent-bridge/commit/1fedaa885aeda9fb77ac3ac8ae40c54ff53ee0b2))
+- Hands-off plugin auto-update via SessionStart hook ([`0db8e60`](https://github.com/Vit129/agent-bridge/commit/0db8e605cfb79d4f83a2b1e64665b7d286f94bf3))
+- Add agy doctor/models commands and extend task/review passthrough ([`a4bd31f`](https://github.com/Vit129/agent-bridge/commit/a4bd31f462ffc233912024f13afd43e41d30d643))
+- Add --project/--new-project/--dangerously-skip-permissions passthrough and changelog command ([`4efdb57`](https://github.com/Vit129/agent-bridge/commit/4efdb57ecfe7fedddcfa3feea9c78db552aadbda))
+- Check for newer git-clone version at session start, confirm before pull ([#3](https://github.com/Vit129/agent-bridge/pull/3)) ([`4e9f59c`](https://github.com/Vit129/agent-bridge/commit/4e9f59ce54ac058f957382cafcd7824617d83925))
+- Add --model/--effort validation, --dry-run quota preview, agents/changelog commands to agy plugin ([`34cc2a5`](https://github.com/Vit129/agent-bridge/commit/34cc2a5205c8100780e5a8ff7a94431432d45d1b))
 
 ### Documentation
-- Add Antigravity keywords and variations for search ([`0b6b863`](https://github.com/Vit129/agy-plugin-cc/commit/0b6b8638c4ce3fff68acd77b61f2108588a14578))
-- Add Antigravity search variations to README title and intro ([`60a627a`](https://github.com/Vit129/agy-plugin-cc/commit/60a627aa684bde817b8f0b9bb15354c34e98af6b))
-- Add v1.2.0 changelog entry to README ([`e9108f6`](https://github.com/Vit129/agy-plugin-cc/commit/e9108f66bf6d2e8abbf1b5d5f3bdd2a5c5d46fdf))
-- Remove Differences from codex-plugin-cc section ([`1db229f`](https://github.com/Vit129/agy-plugin-cc/commit/1db229fe77bc5bbea6d650953f81a0dca6e64cc2))
-- Add MIT LICENSE, SECURITY.md, and license section in README ([`9c1c9dc`](https://github.com/Vit129/agy-plugin-cc/commit/9c1c9dcb3def5ff1f5a16230cfccef8948934500))
-- Caveman-compress CLAUDE.md to cut input tokens ([`04a5ce7`](https://github.com/Vit129/agy-plugin-cc/commit/04a5ce786af053eed90925375eaa2c1a32e774c5))
+- Add Antigravity keywords and variations for search ([`0b6b863`](https://github.com/Vit129/agent-bridge/commit/0b6b8638c4ce3fff68acd77b61f2108588a14578))
+- Add Antigravity search variations to README title and intro ([`60a627a`](https://github.com/Vit129/agent-bridge/commit/60a627aa684bde817b8f0b9bb15354c34e98af6b))
+- Add v1.2.0 changelog entry to README ([`e9108f6`](https://github.com/Vit129/agent-bridge/commit/e9108f66bf6d2e8abbf1b5d5f3bdd2a5c5d46fdf))
+- Remove Differences from codex-plugin-cc section ([`1db229f`](https://github.com/Vit129/agent-bridge/commit/1db229fe77bc5bbea6d650953f81a0dca6e64cc2))
+- Add MIT LICENSE, SECURITY.md, and license section in README ([`9c1c9dc`](https://github.com/Vit129/agent-bridge/commit/9c1c9dcb3def5ff1f5a16230cfccef8948934500))
+- Caveman-compress CLAUDE.md to cut input tokens ([`04a5ce7`](https://github.com/Vit129/agent-bridge/commit/04a5ce786af053eed90925375eaa2c1a32e774c5))
 
 ## [1.1.0] - 2026-05-28
 
 ### Added
-- Upgrade agy plugin to v2.0.0 — full feature parity with codex-plugin-cc ([`c9d9c3b`](https://github.com/Vit129/agy-plugin-cc/commit/c9d9c3b09413ddb6820ebf0031c4fa7e26a2147c))
+- Upgrade agy plugin to v2.0.0 — full feature parity with codex-plugin-cc ([`c9d9c3b`](https://github.com/Vit129/agent-bridge/commit/c9d9c3b09413ddb6820ebf0031c4fa7e26a2147c))
 
 ### Documentation
-- Update README for v1.1.0 — full command reference and architecture ([`72496f4`](https://github.com/Vit129/agy-plugin-cc/commit/72496f4e8f23a5ea2d66b854bd226e526e190905))
-- Add v1.1.0 changelog and release notes to README ([`32bc5bc`](https://github.com/Vit129/agy-plugin-cc/commit/32bc5bc605ebe9114d4d249a86de128e4c031cd0))
+- Update README for v1.1.0 — full command reference and architecture ([`72496f4`](https://github.com/Vit129/agent-bridge/commit/72496f4e8f23a5ea2d66b854bd226e526e190905))
+- Add v1.1.0 changelog and release notes to README ([`32bc5bc`](https://github.com/Vit129/agent-bridge/commit/32bc5bc605ebe9114d4d249a86de128e4c031cd0))
 
 ## [1.0.0] - 2026-05-27
 
 ### Added
-- Agy Claude Code plugin with rescue subagent, companion script, and skills ([`8569a2e`](https://github.com/Vit129/agy-plugin-cc/commit/8569a2ee5565b3469243c4cb516ca25e3adf2589))
+- Agy Claude Code plugin with rescue subagent, companion script, and skills ([`8569a2e`](https://github.com/Vit129/agent-bridge/commit/8569a2ee5565b3469243c4cb516ca25e3adf2589))
 
 ### Documentation
-- Rewrite README for public release — correct install command, all 3 commands documented ([`e48ea01`](https://github.com/Vit129/agy-plugin-cc/commit/e48ea01aed7e52b0cf8127fd5e569f2446ab7594))
-- Fix agy CLI install commands — curl script, not npm package ([`da11d59`](https://github.com/Vit129/agy-plugin-cc/commit/da11d59bd5d6468477a455548a8ed07b01153343))
-- Improve /agy:agy example to reflect general code use case ([`e851d3d`](https://github.com/Vit129/agy-plugin-cc/commit/e851d3d572187e4c6a633f63a7d9c4003f8427c5))
+- Rewrite README for public release — correct install command, all 3 commands documented ([`e48ea01`](https://github.com/Vit129/agent-bridge/commit/e48ea01aed7e52b0cf8127fd5e569f2446ab7594))
+- Fix agy CLI install commands — curl script, not npm package ([`da11d59`](https://github.com/Vit129/agent-bridge/commit/da11d59bd5d6468477a455548a8ed07b01153343))
+- Improve /agy:agy example to reflect general code use case ([`e851d3d`](https://github.com/Vit129/agent-bridge/commit/e851d3d572187e4c6a633f63a7d9c4003f8427c5))
 
 ### Fixed
-- Use agy:agy-rescue subagent type (not cc-agy-plugin:agy-rescue) ([`986d9ed`](https://github.com/Vit129/agy-plugin-cc/commit/986d9ed423595ebccf22671e00d96f75eb1dfd16))
+- Use agy:agy-rescue subagent type (not cc-agy-plugin:agy-rescue) ([`986d9ed`](https://github.com/Vit129/agent-bridge/commit/986d9ed423595ebccf22671e00d96f75eb1dfd16))
 
