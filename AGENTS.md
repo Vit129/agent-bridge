@@ -38,6 +38,16 @@ Any work this project: invoke skill by domain, don't wait for keyword:
 | Any new feature / code implementation | `aidlc` |
 | Code review | `review-personas` |
 
+## Reinstall plugins after a change
+
+Both hosts run an installed copy, not this checkout: Claude Code from `~/.claude/plugins/cache/agent-bridge/agy/<version>`, agy from `~/.gemini/config/plugins/cc`. After a change under `plugins/` lands on `main` (and after every release), run from the main checkout:
+
+```bash
+make plugins   # = npm run setup -- --claude --agy
+```
+
+It refreshes the `agent-bridge` marketplace, updates `agy@agent-bridge` and checks its version against `package.json`, then reinstalls `cc` into agy from `plugins/cc-for-agy`. Add `--codex` when Codex is used. Restart Claude Code (and agy) to load the new copy. `scripts/release.sh` runs it at the end.
+
 ## Tests
 
 `npm test` — `node:test` over `tests/*.test.mjs` (arg parsing and state store; no dependencies). `npm run check` is the syntax check.

@@ -1,4 +1,4 @@
-.PHONY: start preview test build release-check
+.PHONY: start preview test build release-check plugins
 
 start: preview
 
@@ -13,3 +13,7 @@ build:
 
 release-check:
 	npm run release:check
+
+# Reinstall the plugin copies Claude Code and agy run (see AGENTS.md).
+plugins:
+	npm run setup -- --claude --agy

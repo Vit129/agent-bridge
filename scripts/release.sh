@@ -98,3 +98,10 @@ if pids="$(pgrep -f 'apps/agent-usage/cli.mjs serve')"; then
     echo "Dashboard server did not come back at v$NEW_VERSION; check launchd or run: node apps/agent-usage/cli.mjs serve" >&2
   fi
 fi
+
+# The hosts run installed copies, not this checkout: reinstall so the release is what runs.
+if node scripts/install.mjs --claude --agy; then
+  echo "Plugins reinstalled at v$NEW_VERSION; restart Claude Code and agy to load them"
+else
+  echo "Plugin reinstall failed; run: make plugins" >&2
+fi
