@@ -1,0 +1,64 @@
+plugins/agy/scripts/features/route.mjs
+  s_581db59343cee9::t_c76f78e276f24d 87
+  s_581db59343cee9::t_60c97167af6eb7 2,27
+apps/agent-usage/ui/index.html
+  s_581db59343cee9::t_1ca811ccfb467b 188-205
+tests/cc-for-agy-quota-route.test.mjs
+  s_581db59343cee9::t_13793d7799c198 46
+  s_581db59343cee9::t_3b8a69a1150304 24,36
+  s_581db59343cee9::t_c492f0433e83d0 8
+apps/agent-usage/quota.mjs
+  s_581db59343cee9::t_70d4dba5b399ee 2,7,13
+  s_581db59343cee9::t_14889286436569 44
+README.md
+  s_581db59343cee9::t_7ca8f3dca33da3 260
+plugins/cc-for-agy/README.md
+  s_581db59343cee9::t_7bbb31d936838c 17
+plugins/cc-for-agy/scripts/lib/quota-route.mjs
+  s_581db59343cee9::t_9964ae53488a9c 78,90-91,97,105
+  s_581db59343cee9::t_712b29da8f4f09 5,7-42
+tests/tests-web/dashboard.ui.spec.mjs
+  s_581db59343cee9::t_da450af576ddd8 2
+  s_581db59343cee9::t_611a6641e65f5e 77,81-82
+  s_581db59343cee9::t_131627dfbe5f57 18-20,22-27
+  s_581db59343cee9::t_76d6f02607d801 21
+apps/agent-usage/ui/dashboard.mjs
+  s_581db59343cee9::t_cdcd24345cf934 154
+  s_581db59343cee9::t_e879973f39ee01 11
+  s_581db59343cee9::t_672724dafbfbb5 328-332,409-425
+plugins/cc-for-agy/scripts/lib/delegation-route.mjs
+  s_581db59343cee9::t_b2e530ae2d4878 1,11
+apps/agent-usage/ui/strings.mjs
+  s_581db59343cee9::t_9a879246b3ead0 53
+apps/agent-usage/server.mjs
+  s_581db59343cee9::t_2d7fb8fb2231b9 7,207
+tests/quota-route.test.mjs
+  s_581db59343cee9::t_73a934c572f86a 73
+  s_581db59343cee9::t_7315859a48dad6 74-93
+  s_581db59343cee9::t_d07b06727312ee 8,23
+  s_581db59343cee9::t_aab78628ade0ba 35
+  s_581db59343cee9::t_cfbd3a8b410fc9 45
+plugins/agy/scripts/lib/quota-route.mjs
+  s_581db59343cee9::t_5c976002dc9de3 78,90-91,97,105
+  s_581db59343cee9::t_829787e0ba76bf 5,7-42
+apps/agent-usage/README.md
+  s_581db59343cee9::t_e9ff74a1fea1f2 12
+CONTEXT.md
+  s_581db59343cee9::t_41d5ada698ac47 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2b48e2602ecaa85f065941bf39c1974b6f0090ff",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "claude-haiku-5.5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
