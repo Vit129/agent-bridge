@@ -97,6 +97,33 @@ function criticalWindow({ five, week }, { fiveHour, sevenDay }) {
 }
 
 // Also shipped by the companion plugin for the other host. Keep the policy identical.
+// Per-job check: would this job's sessions, at `costPerSession` % each, keep a provider above its Critical limits?
+// Both windows take the same load, matching the cost model in quota.mjs estimateCapacity.
+export function assessJob({ claude, agy }, {
+  requested = "agy", agyPool = "gemini", sessions = 1, costPerSession = 5,
+  thresholds = resolveRouteThresholds(undefined)
+} = {}) {
+  const quota = { claude: fiveHourFirst(claude?.pools?.default), agy: fiveHourFirst(agy?.pools?.[agyPool]) };
+  const alternate = requested === "agy" ? "claude" : "agy";
+  const load = sessions * costPerSession;
+  const check = (provider, share) => {
+    const current = quota[provider];
+    if (!current) return { provider, fits: false, reason: "no fresh 5h/7d quota" };
+    const { fiveHour, sevenDay } = thresholds[provider];
+    const five = current.five - share;
+    const week = current.week - share;
+    return { provider, fits: five > fiveHour.critical && week > sevenDay.critical, five, week };
+  };
+  const own = check(requested, load);
+  if (own.fits) return { decision: "stay", target: requested, checks: [own] };
+  const other = check(alternate, load);
+  if (other.fits) return { decision: "alternate", target: alternate, checks: [own, other] };
+  const halves = [check(requested, load / 2), check(alternate, load / 2)];
+  if (halves.every(half => half.fits)) return { decision: "split", target: null, checks: halves };
+  return { decision: "none", target: null, checks: [own, other] };
+}
+
+// Also shipped by the companion plugin for the other host. Keep the policy identical.
 export function chooseRoute({ claude, agy }, {
   requested = "agy", agyPool = "gemini", thresholds = resolveRouteThresholds(undefined),
   enabled = true

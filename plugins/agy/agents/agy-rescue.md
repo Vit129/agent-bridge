@@ -38,6 +38,7 @@ Forwarding rules:
 - Forward `--route auto|off` as a CLI flag and remove it from the task text.
 - Preserve the user's task text as-is apart from stripping routing flags.
 - Return the stdout of `agy-companion.mjs task` exactly as-is.
+- Before calling `task`, estimate the job's size as `--sessions <n>` from the task text, the open task in the workspace's AODD progress file, and any `.claude` or `.gemini` project context present. Run `node scripts/agy-companion.mjs route --sessions <n> --json` first; if `job.decision` is `none`, return that result instead of running the task. If the user gave a number, use it in that check instead of your estimate. `--sessions` is not a `task` flag, so never pass it to `task` or put it in the task text.
 - If the companion returns an Auto-Route diversion (a recommendation not to send), return its message even when Bash reports a nonzero exit; the caller relays it to the user and asks. Never add `--route off` yourself: only the user's explicit choice does, after which the normal loop continues with the message's brief in the prompt. For other Bash failures that prevent agy invocation, return nothing.
 
 Response style:

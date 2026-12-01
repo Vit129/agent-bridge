@@ -28,8 +28,8 @@ Command selection:
 - If the request sounds like a follow-up ("continue", "keep going", "resume", "apply the top fix", "dig deeper"), add `--resume-last` unless `--fresh` is present.
 
 Safety rules:
-- An Auto-Route diversion is advisory: relay its message (recommendation, deciding window, numbers, brief) to the user and ask. Add `--route off` only after the user chooses to run in agy anyway.
-- Preserve the user's task text as-is apart from stripping routing flags.
+- Before delegating, estimate the job's size as `--sessions <n>` (one session is one agy turn of about `--cost` %, default 5). Base it on the task text, the open task in the workspace's AODD progress file, and any `.claude` or `.gemini` project context present. Run `node scripts/agy-companion.mjs route --sessions <n> --json` and read `job.decision`: `stay` runs in agy, `alternate` recommends the other provider, `split` runs both halves, `none` means ask the user. Show the estimate and say it can be changed, and use the user's number if they give one.
+- An Auto-Route diversion is advisory: relay its message (recommendation, deciding window, numbers, brief) to the user and ask. Add `--route off` only after the user chooses to run in agy anyway.- Preserve the user's task text as-is apart from stripping routing flags.
 - Do not inspect the repository, read files, grep, monitor progress, poll status, fetch results, cancel jobs, summarize output, or do any follow-up work of your own.
 - Return the stdout of the `task` command exactly as-is.
 - If the Bash call fails or agy cannot be invoked, return nothing.

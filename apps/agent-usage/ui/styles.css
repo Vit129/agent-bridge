@@ -219,6 +219,9 @@ h2 { font-size: var(--text-title); letter-spacing: -.038em; line-height: 1.2; }
 .route-provider-group, .route-window { margin-top: 10px; }
 .route-provider-group > h5 { margin: 0 0 4px; color: var(--ink); font-size: var(--text-body); font-weight: 700; }
 .route-window h6 { margin: 0 11px 6px; color: var(--muted); font-size: var(--text-body); font-weight: 650; }
+.route-job { margin: 10px 11px 0; }
+.route-job h4 { margin: 0 0 6px; color: var(--ink); font-size: var(--text-body); font-weight: 700; }
+.route-job ul { margin: 6px 0 0; padding-left: 18px; }
 .route-window > .settings-fields { padding: 0 11px 9px; }
 .route-provider-group .route-window h6 { margin-left: 0; }
 .route-provider-group .route-window > .settings-fields { padding: 0; }

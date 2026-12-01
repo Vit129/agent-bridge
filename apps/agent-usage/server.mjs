@@ -8,6 +8,7 @@ import { chooseRoute, isRouteOffPersisted, resolveRouteThresholds } from '../../
 import { readAllQuota, writeNativeQuota } from '../../plugins/agy/scripts/lib/quota-state.mjs';
 import { accountEnvironment, accountHomeVariables, accountsForProvider, cliHome, normalizeAccounts } from './accounts.mjs';
 import { discoverAccounts } from './account-identity.mjs';
+import { jobCheck } from './job-check.mjs';
 import { addClaudeFullReset, claudeFullResetAccounts, normalizeClaudeFullResets } from './claude-reset-credit.mjs';
 import { createManagedHome, isManagedId, isManagedProvider, managedHomes, openAgySignIn, openTerminalLogin, removeManagedHome } from './managed-accounts.mjs';
 import { buildMenuModel } from './menu-model.mjs';
@@ -318,6 +319,18 @@ export async function startServer({ port = defaultPort, env = process.env, notif
         const days = Number(url.searchParams.get('days') ?? 7);
         if (![7, 30].includes(days)) { sendJSON(response, 400, { error: 'Expected 7 or 30 days.' }); return; }
         sendJSON(response, 200, { days, models: await getModels(days) });
+      } else if (request.method === 'GET' && url.pathname === '/api/route/job') {
+        const sessions = Number(url.searchParams.get('sessions') ?? 1);
+        const costPerSession = Number(url.searchParams.get('cost') ?? settings.cost);
+        const from = url.searchParams.get('from') ?? 'agy';
+        if (!Number.isFinite(sessions) || sessions <= 0 || sessions > 100
+          || !Number.isFinite(costPerSession) || costPerSession <= 0 || costPerSession > 100
+          || !['agy', 'claude'].includes(from)) {
+          sendJSON(response, 400, { error: 'Expected sessions and cost between 1 and 100, and from agy or claude.' });
+          return;
+        }
+        const shared = readAllQuota({ env, nowSec: Math.floor(now() / 1000) });
+        sendJSON(response, 200, jobCheck(shared, { sessions, costPerSession, from, thresholds: resolveRouteThresholds(settings.routeThresholds) }));
       } else if (request.method === 'PUT' && url.pathname === '/api/settings') {
         const candidate = await parseSettings(request);
         if (!candidate) { sendJSON(response, 400, { error: 'Invalid quota settings.' }); return; }
