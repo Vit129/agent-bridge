@@ -4,13 +4,17 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agy-plugin-cc follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.3.6] - 2026-12-01
+
+### Added
+- Hooks, MCP and commands start through the `run-node.sh` node launcher, and the plugin detects Claude Desktop and Antigravity app hosts, resolving the bundled `claude`. `doctor` reports the surface and `nodePath`.
+- README section for Desktop apps.
 
 ### Changed
 - The Antigravity plugin is renamed from `agent-bridge` to `cc` (`cc@agent-bridge`), parallel to the `agy` plugin on Claude Code and Codex. Its manifest moves to `plugins/cc-for-agy/.antigravity-plugin/plugin.json` (the location `agy plugin validate` documents; `.agy-plugin/` is not read by agy). Skills are renamed `claude-ask`, `claude-handoff`, `claude-status`, `claude-transfer` to `ask`, `handoff`, `status`, `transfer`. The `ask_claude` MCP tool and the `claude` MCP server name are unchanged.
 
 ### Migration
-- In agy, run `agy plugin uninstall agent-bridge`, then `agy plugin install cc@agent-bridge` (or `agy plugin install <repo>/plugins/cc-for-agy`). The marketplace entry points at the previous release zip until the next release is packaged.
+- In agy, run `agy plugin uninstall agent-bridge`, then `agy plugin install cc@agent-bridge` (or `agy plugin install <repo>/plugins/cc-for-agy`).
 
 ## [2.3.5] - 2026-11-30
 
