@@ -1,15 +1,35 @@
 import { decideRoute, readAllQuota, resolveAgyPool } from "../lib/quota-state.mjs";
-import { chooseRoute, isRouteOffPersisted, loadRouteThresholds, parseRouteMode } from "../lib/quota-route.mjs";
+import { chooseRoute, isRouteOffPersisted, parseRouteMode } from "../lib/quota-route.mjs";
+import { briefText, findProgressBrief, recommendationMessage } from "../lib/route-brief.mjs";
 import { resolveStateDir } from "../lib/state.mjs";
 import { appendUsageLog } from "../lib/usage.mjs";
 import { outputResult, parseCommandInput } from "./shared.mjs";
 
+function appendLedger(workspaceRoot, event) {
+  try {
+    appendUsageLog(resolveStateDir(workspaceRoot), { at: new Date().toISOString(), ...event });
+  } catch (error) {
+    process.stderr.write(`Quota diversion ledger: ${error.code ?? error.name}\n`);
+  }
+}
+
+// --route off on a job the rule would divert: it still runs, the ledger keeps the reason and the
+// caller gets the same brief a diversion would carry.
+function recordOverride(workspaceRoot, kind, decision) {
+  appendLedger(workspaceRoot, { kind, status: "overridden", requested: "agy", ...decision });
+  process.stderr.write(`Auto-Route override: running in agy although the rule recommends ${decision.target}. ${decision.reason} ${briefText(findProgressBrief(workspaceRoot))}\n`);
+}
+
 export function applyAgyRoute(workspaceRoot, kind, options, model) {
   const mode = parseRouteMode(options.route);
-  if (mode === "off" || options["dry-run"] || !process.env.CLAUDECODE || isRouteOffPersisted()) return false;
+  if (options["dry-run"] || !process.env.CLAUDECODE || isRouteOffPersisted()) return false;
   const quota = readAllQuota();
-  const settings = { ...loadRouteThresholds(), agyPool: resolveAgyPool(model) };
+  const settings = { agyPool: resolveAgyPool(model) };
   const decision = chooseRoute(quota, { ...settings, requested: "agy" });
+  if (mode === "off") {
+    if (decision.target !== "agy") recordOverride(workspaceRoot, kind, decision);
+    return false;
+  }
   if (decision.target === "agy") {
     const recommendation = chooseRoute(quota, { ...settings, requested: "claude" });
     if (recommendation.target === "agy") {
@@ -19,12 +39,8 @@ export function applyAgyRoute(workspaceRoot, kind, options, model) {
   }
 
   const event = { kind, status: "diverted", requested: "agy", ...decision };
-  try {
-    appendUsageLog(resolveStateDir(workspaceRoot), { at: new Date().toISOString(), ...event });
-  } catch (error) {
-    process.stderr.write(`Quota diversion ledger: ${error.code ?? error.name}\n`);
-  }
-  const message = `Auto-route diverted to Claude. Run this job in Claude. ${decision.reason}`;
+  appendLedger(workspaceRoot, event);
+  const message = recommendationMessage("Auto-route diverted", "agy", decision, findProgressBrief(workspaceRoot));
   outputResult(options.json ? { ...event, message } : `${message}\n`, options.json);
   process.exitCode = 1;
   return true;
@@ -68,7 +84,7 @@ export function handleRoute(argv) {
   });
   const quota = readAllQuota();
   const recommendation = chooseRoute(quota, {
-    ...loadRouteThresholds(), requested: "claude", agyPool: resolveAgyPool(options.model), enabled: !isRouteOffPersisted()
+    requested: "claude", agyPool: resolveAgyPool(options.model), enabled: !isRouteOffPersisted()
   });
   const payload = { ...decision, quota, recommendation };
 

@@ -12,25 +12,62 @@ const quota = (claude, agy) => ({
   claude: { pools: { default: { "5h": live(90), "7d": claude } } },
   agy: { pools: { gemini: { "5h": agy, "7d": live(90) } } }
 });
+// Per-window builder: values are remaining % (or a quota object for a stale window).
+const win = value => (typeof value === "number" ? live(value) : value);
+const windows = ({ c5 = 90, c7 = 90, a5 = 90, a7 = 90 }) => ({
+  claude: { pools: { default: { "5h": win(c5), "7d": win(c7) } } },
+  agy: { pools: { gemini: { "5h": win(a5), "7d": win(a7) } } }
+});
 
 test("[TC-QAR-01][BE-UT] diverts a critical destination only to a fresh provider above low", () => {
   const settings = { critical: 20, low: 40 };
   assert.deepEqual(chooseRoute(quota(live(41), live(20)), settings), {
     target: "claude",
-    reason: "agy 5h quota is critical (20% remaining)."
+    reason: "agy 5h quota is critical (20% remaining).",
+    detail: { five: 20, week: 90, critical: 20, low: 40, weeklyFloor: 10 }
   });
-  assert.equal(chooseRoute(quota(live(40), live(20)), settings).target, "agy");
+  assert.equal(chooseRoute(windows({ c5: 40, a5: 20 }), settings).target, "agy");
   assert.equal(chooseRoute(quota(live(20), live(21)), settings).target, "agy");
-  assert.equal(chooseRoute(quota(live(20), live(80)), { ...settings, requested: "claude" }).target, "agy");
+  assert.equal(chooseRoute(windows({ c5: 20, a5: 80 }), { ...settings, requested: "claude" }).target, "agy");
 });
 
 test("[TC-QAR-02][BE-UT] keeps the destination with unavailable, stale, reset or critical alternate quota", () => {
   const settings = { critical: 20, low: 40 };
-  for (const alternate of [undefined, { state: "aging", effectiveRemainingPct: 100 }, { state: "reset_assumed", effectiveRemainingPct: 100 }, live(20)]) {
+  for (const alternate of [undefined, { state: "aging", effectiveRemainingPct: 100 }, { state: "reset_assumed", effectiveRemainingPct: 100 }]) {
     assert.equal(chooseRoute(quota(alternate, live(0)), settings).target, "agy");
   }
   assert.equal(chooseRoute(quota(live(90), { state: "reset_assumed", effectiveRemainingPct: 100 }), settings).target, "agy");
   assert.equal(chooseRoute(quota(live(0), live(0)), { ...settings, requested: "claude" }).target, "claude");
+  assert.equal(chooseRoute(windows({ c5: 20, a5: 0 }), settings).target, "agy");
+});
+
+test("[TC-QAR-09][BE-UT] checks 5h first and lets 7d divert only when 5h is also below Low" , () => {
+  const settings = { critical: 40, low: 60 };
+  const expectStay = (parts, reason) => {
+    const route = chooseRoute(windows(parts), settings);
+    assert.equal(route.target, "agy");
+    if (reason) assert.match(route.reason, reason);
+  };
+  assert.deepEqual(chooseRoute(windows({ a5: 40 }), settings), {
+    target: "claude", reason: "agy 5h quota is critical (40% remaining).",
+    detail: { five: 40, week: 90, critical: 40, low: 60, weeklyFloor: 10 }
+  });
+  expectStay({ a5: 93, a7: 31 }, /not critical/);
+  expectStay({ a5: 60, a7: 11 }, /not critical/);
+  assert.deepEqual(chooseRoute(windows({ a5: 59, a7: 40 }), settings), {
+    target: "claude", reason: "agy 7d quota is critical (40% remaining) and 5h is below Low (59% remaining).",
+    detail: { five: 59, week: 40, critical: 40, low: 60, weeklyFloor: 10 }
+  });
+  expectStay({}, /not critical/);
+  assert.equal(chooseRoute(windows({ a5: 100, a7: 5 }), settings).reason, "agy 7d quota is at the weekly floor (5% remaining, floor 10%).");
+  assert.equal(chooseRoute(windows({ a5: 100, a7: 5 }), settings).target, "claude");
+  expectStay({ a5: 100, a7: 95 }, /not critical/);
+  assert.match(chooseRoute(windows({ a5: 0, a7: 5 }), settings).reason, /^agy 5h quota is critical/);
+  expectStay({ a5: 100, a7: 5, c5: 60 }, /claude 5h quota is not above Low/);
+  expectStay({ a5: 20, c5: 60 }, /claude 5h quota is not above Low/);
+  assert.equal(chooseRoute(windows({ a5: 20, c5: 90, c7: 5 }), settings).target, "claude", "alternate 7d does not block a diversion");
+  expectStay({ a5: 20, a7: { state: "aging", effectiveRemainingPct: 100 } }, /fresh/);
+  expectStay({ a5: 20, c7: { state: "reset_assumed", effectiveRemainingPct: 100 } }, /fresh/);
 });
 
 test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors an explicit override", t => {
@@ -52,7 +89,6 @@ test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors
       captured_at: now, pools: { [pool]: { "5h": window, "7d": window } }
     }));
   };
-  fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ critical: 12, low: 65 }));
   writeQuota("agy", "gemini", 12);
   writeQuota("claude", "default", 90);
   const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: dir, env, encoding: "utf8" });
@@ -64,7 +100,7 @@ test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors
     const event = JSON.parse(result.stdout);
     assert.equal(event.status, "diverted");
     assert.equal(event.target, "claude");
-    assert.match(event.message, /Run this job in Claude.*12% remaining/);
+    assert.match(event.message, /Recommend: run this job in Claude instead of agy.*not started.*12% remaining.*agy 5h 12%, 7d 12% \(Critical 30%, Low 60%, weekly floor 10%\).*--route off.*ask which/);
   }
   const rescue = run("task", "--route-check", "--json", "Test rescue");
   assert.equal(rescue.status, 1, rescue.stderr);
@@ -92,4 +128,41 @@ test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors
   const recommendation = run("task", "Test recommendation");
   assert.equal(recommendation.status, 0);
   assert.match(recommendation.stderr, /recommends delegating to agy.*claude 5h/);
+});
+
+test("[TC-QAR-11][BE-IT] a diversion recommends with the brief, and --route off overrides with a ledger note", t => {
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-route-brief-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const memory = path.join(dir, "memory");
+  const progress = path.join(memory, "plans", "feature-x", "ai-sdlc-task-progress.md");
+  fs.mkdirSync(path.dirname(progress), { recursive: true });
+  fs.writeFileSync(progress, "- [x] Done task\n- [ ] Wire the recommendation\n- [ ] Later\n");
+  const data = path.join(dir, "data");
+  const script = fileURLToPath(new URL("../plugins/agy/scripts/agy-companion.mjs", import.meta.url));
+  const env = {
+    ...process.env, CLAUDECODE: "1", CLAUDE_PLUGIN_DATA: data, AI_QUOTA_DIR: dir, AGENT_USAGE_STATE_DIR: dir,
+    AGENT_MEMORY_ROOT: memory, PATH: dir + path.delimiter + process.env.PATH
+  };
+  fs.writeFileSync(path.join(dir, "agy"), '#!/bin/sh\nprintf "%s\\n" ok\n', { mode: 0o755 });
+  const now = Math.floor(Date.now() / 1000);
+  for (const [provider, pool, remaining] of [["agy", "gemini", 12], ["claude", "default", 90]]) {
+    const window = { remaining_pct: remaining, resets_at: now + 600 };
+    fs.writeFileSync(path.join(dir, provider + ".json"), JSON.stringify({ captured_at: now, pools: { [pool]: { "5h": window, "7d": window } } }));
+  }
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: dir, env, encoding: "utf8" });
+
+  const advised = run("task", "--background", "--json", "Test delegation");
+  assert.equal(advised.status, 1, advised.stderr);
+  const event = JSON.parse(advised.stdout);
+  assert.equal(event.status, "diverted");
+  assert.match(event.message, new RegExp(`Brief: read ${progress.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*first open task: Wire the recommendation`));
+
+  const overridden = run("task", "--route", "off", "Test override");
+  assert.equal(overridden.status, 0, overridden.stderr);
+  assert.match(overridden.stderr, /Auto-Route override.*Wire the recommendation/);
+  const [workspace] = fs.readdirSync(path.join(data, "state"));
+  const ledger = fs.readFileSync(path.join(data, "state", workspace, "usage.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
+  assert.deepEqual(ledger.map(({ status, requested, target }) => [status, requested, target]).slice(0, 2), [
+    ["diverted", "agy", "claude"], ["overridden", "agy", "claude"]
+  ]);
 });
