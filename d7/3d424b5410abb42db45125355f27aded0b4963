@@ -1,0 +1,19 @@
+.agy-plugin/marketplace.json
+  s_e399fc29762b56::t_6efb8e2fdcf59d 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d73d424b5410abb42db45125355f27aded0b4963",
+  "prompts": {},
+  "sessions": {
+    "s_e399fc29762b56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b82b741-2cb2-49d2-bd8e-49e0199dd9b3",
+        "model": "unknown"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
