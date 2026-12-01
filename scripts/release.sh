@@ -83,3 +83,18 @@ if [[ $? -ne 0 ]]; then
 fi
 
 echo "Released $TAG"
+
+# Restart the local Agent Usage server so it serves the released version; launchd relaunches it after the kill.
+if pids="$(pgrep -f 'apps/agent-usage/cli.mjs serve')"; then
+  kill $pids
+  for _ in $(seq 1 30); do
+    served="$(curl -fs "http://127.0.0.1:43127/api/quota" 2>/dev/null | node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).version' 2>/dev/null || true)"
+    [[ "$served" == "$NEW_VERSION" ]] && break
+    sleep 1
+  done
+  if [[ "$served" == "$NEW_VERSION" ]]; then
+    echo "Dashboard server restarted at v$NEW_VERSION"
+  else
+    echo "Dashboard server did not come back at v$NEW_VERSION; check launchd or run: node apps/agent-usage/cli.mjs serve" >&2
+  fi
+fi
