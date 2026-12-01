@@ -1,0 +1,27 @@
+PRODUCT.md
+  s_e399fc29762b56::t_05317df5673107 16
+plugins/agy/codex/skills/agy/SKILL.md
+  s_e399fc29762b56::t_05317df5673107 100,102
+plugins/agy/scripts/lib/git-update-check.mjs
+  s_e399fc29762b56::t_05317df5673107 69
+plugins/agy/commands/update.md
+  s_e399fc29762b56::t_05317df5673107 2,18
+README.md
+  s_e399fc29762b56::t_05317df5673107 287
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "33b2a88b7c85f6ff6446d8b79d5a21672ce9fb51",
+  "prompts": {},
+  "sessions": {
+    "s_e399fc29762b56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b82b741-2cb2-49d2-bd8e-49e0199dd9b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
