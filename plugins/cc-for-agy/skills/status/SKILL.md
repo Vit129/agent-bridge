@@ -1,5 +1,5 @@
 ---
-name: claude-status
+name: status
 description: Check shared 5h/7d quota status, route recommendations, and background job results/cancellations across Claude Code and agy.
 ---
 

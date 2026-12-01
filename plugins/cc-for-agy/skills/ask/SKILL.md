@@ -1,5 +1,5 @@
 ---
-name: claude-ask
+name: ask
 description: Delegate a cold code review, adversarial review, multi-turn analysis, or background task from agy to Claude Code CLI (`ask_claude` / `claude-companion.mjs`).
 ---
 

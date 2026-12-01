@@ -1,5 +1,5 @@
 ---
-name: claude-transfer
+name: transfer
 description: Transfer the current agy session's context to an interactive Claude Code terminal session by writing `.tmp/claude-transfer-<timestamp>.md`.
 ---
 

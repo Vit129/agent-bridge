@@ -19,7 +19,7 @@ export function updateReleaseVersion(root, version) {
     ".agy-plugin/marketplace.json",
     "plugins/agy/.claude-plugin/plugin.json",
     "plugins/agy/.codex-plugin/plugin.json",
-    "plugins/cc-for-agy/plugin.json",
+    "plugins/cc-for-agy/.antigravity-plugin/plugin.json",
     "plugins/cc-for-agy/package.json",
   ].filter((relative) => fs.existsSync(path.join(root, relative)));
   for (const relative of semverFiles) {

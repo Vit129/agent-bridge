@@ -1,5 +1,5 @@
 ---
-name: claude-handoff
+name: handoff
 description: Hand a test-covered implementation task to Claude Code CLI with automatic verification, bounded fixup rounds, and SHA-256 test-file tamper detection.
 ---
 
