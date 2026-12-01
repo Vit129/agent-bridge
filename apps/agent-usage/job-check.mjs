@@ -11,16 +11,17 @@ function usedWindows(pool) {
   return { fiveHour: used('5h'), sevenDay: used('7d') };
 }
 
-export function jobCheck(shared, { sessions, costPerSession, from = 'agy', thresholds }) {
+export function jobCheck(shared, { sessions, costPerSession, from = 'agy', thresholds, reserved = 0 }) {
   const agyPool = shared.agy?.activePool || 'gemini';
   return {
     sessions,
     costPerSession,
     from,
+    reserved,
     usage: {
       claude: usedWindows(shared.claude?.pools?.default),
       agy: usedWindows(shared.agy?.pools?.[agyPool]),
     },
-    job: assessJob(shared, { requested: from, agyPool, sessions, costPerSession, thresholds }),
+    job: assessJob(shared, { requested: from, agyPool, sessions, costPerSession, reserved, thresholds }),
   };
 }

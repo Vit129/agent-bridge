@@ -525,6 +525,30 @@ test('[TC-AGU-115][BE-UT] jobCheck reports used percent per provider and the per
   assert.equal(stale.usage.agy.fiveHour, null, 'a stale window reports no usage instead of a guess');
 });
 
+test('[TC-AGU-117][BE-IT] /api/route/job reserves the load of jobs already running', async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-job-reserved-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const jobData = path.join(directory, 'plugin-data');
+  const workspace = path.join(jobData, 'state', 'ws-a');
+  await mkdir(workspace, { recursive: true });
+  await writeFile(path.join(workspace, 'state.json'), JSON.stringify({ jobs: [
+    { kind: 'task', status: 'running', sessions: 2, costPerSession: 5 },
+    { kind: 'task', status: 'done', sessions: 1, costPerSession: 5 },
+  ] }));
+  const server = await startServer({
+    port: 0, env: { AI_QUOTA_DIR: directory, AGENT_USAGE_STATE_DIR: directory, CLAUDE_PLUGIN_DATA: jobData },
+    now: () => 1_800_000_000_000, probeQuota: async () => null,
+  });
+  try {
+    const payload = await (await fetch(`http://127.0.0.1:${server.address().port}/api/route/job?sessions=1`)).json();
+    assert.equal(payload.reserved, 10, 'running task load is reserved; the done job is not');
+    assert.equal(payload.sessions, 1);
+  } finally {
+    server.close();
+    server.closeAllConnections?.();
+  }
+});
+
 test('[TC-AGU-107][BE-IT] /api/quota reports the package version for the dashboard header', async t => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-version-'));
   t.after(() => rm(directory, { recursive: true, force: true }));

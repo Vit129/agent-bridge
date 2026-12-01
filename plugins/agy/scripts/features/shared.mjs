@@ -264,15 +264,19 @@ export function createTrackedProgress(job, options = {}) {
   };
 }
 
-export function buildTaskJob(workspaceRoot, taskMetadata) {
-  return createCompanionJob({
-    prefix: "task",
-    kind: "task",
-    title: taskMetadata.title,
-    workspaceRoot,
-    jobClass: "task",
-    summary: taskMetadata.summary
-  });
+export function buildTaskJob(workspaceRoot, taskMetadata, sizing = {}) {
+  return {
+    ...createCompanionJob({
+      prefix: "task",
+      kind: "task",
+      title: taskMetadata.title,
+      workspaceRoot,
+      jobClass: "task",
+      summary: taskMetadata.summary
+    }),
+    sessions: sizing.sessions ?? 1,
+    costPerSession: sizing.costPerSession ?? 5
+  };
 }
 
 export async function runForegroundCommand(job, runner, options = {}) {

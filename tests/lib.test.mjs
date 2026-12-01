@@ -12,6 +12,7 @@ import { parseArgs, splitRawArgumentString } from "../plugins/agy/scripts/lib/ar
 
 const PLUGIN_DATA_ENV = "CLAUDE_PLUGIN_DATA";
 const state = await import("../plugins/agy/scripts/lib/state.mjs");
+const { runningLoad } = await import("../plugins/agy/scripts/lib/running-load.mjs");
 
 const config = {
   valueOptions: ["model", "tag"],
@@ -124,6 +125,35 @@ test("[TC-LIB-16][BE-IT][Edge] state: pruning to 50 jobs never drops a queued jo
     assert.equal(jobs.length, 50);
     assert.ok(jobs.some((job) => job.id === "job-active"));
   });
+});
+
+test("[TC-LIB-17][BE-UT] runningLoad sums only running and queued task jobs across workspaces", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "agy-running-load-"));
+  try {
+    const writeState = (slug, jobs) => {
+      const dir = path.join(root, slug);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, "state.json"), JSON.stringify({ jobs }));
+    };
+    writeState("ws-a", [
+      { kind: "task", status: "running", sessions: 2, costPerSession: 5 },
+      { kind: "task", status: "done", sessions: 4, costPerSession: 5 },
+      { kind: "review", status: "running", sessions: 9, costPerSession: 5 }
+    ]);
+    writeState("ws-b", [
+      { kind: "task", status: "queued" },
+      { kind: "task", status: "running", sessions: 3, costPerSession: 2 }
+    ]);
+    const corrupt = path.join(root, "ws-corrupt");
+    fs.mkdirSync(corrupt, { recursive: true });
+    fs.writeFileSync(path.join(corrupt, "state.json"), "{not json");
+
+    assert.equal(runningLoad({ root }), 21, "10 + 5 (missing fields) + 6; done and non-task jobs excluded");
+    assert.equal(runningLoad({ root: path.join(root, "missing") }), 0, "an unreadable root yields no reservation");
+    assert.equal(runningLoad({ env: { CLAUDE_PLUGIN_DATA: path.join(root, "plugindata") } }), 0, "env selects the state root");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("[TC-LIB-11][BE-IT] state: a corrupt state file falls back to defaults", () => {

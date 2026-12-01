@@ -100,7 +100,7 @@ function criticalWindow({ five, week }, { fiveHour, sevenDay }) {
 // Per-job check: would this job's sessions, at `costPerSession` % each, keep a provider above its Critical limits?
 // Both windows take the same load, matching the cost model in quota.mjs estimateCapacity.
 export function assessJob({ claude, agy }, {
-  requested = "agy", agyPool = "gemini", sessions = 1, costPerSession = 5,
+  requested = "agy", agyPool = "gemini", sessions = 1, costPerSession = 5, reserved = 0,
   thresholds = resolveRouteThresholds(undefined)
 } = {}) {
   const quota = { claude: fiveHourFirst(claude?.pools?.default), agy: fiveHourFirst(agy?.pools?.[agyPool]) };
@@ -110,8 +110,10 @@ export function assessJob({ claude, agy }, {
     const current = quota[provider];
     if (!current) return { provider, fits: false, reason: "no fresh 5h/7d quota" };
     const { fiveHour, sevenDay } = thresholds[provider];
-    const five = current.five - share;
-    const week = current.week - share;
+    // Already-running agy jobs consume agy headroom only; the claude side is untouched.
+    const taken = share + (provider === "agy" ? reserved : 0);
+    const five = current.five - taken;
+    const week = current.week - taken;
     return { provider, fits: five > fiveHour.critical && week > sevenDay.critical, five, week };
   };
   const own = check(requested, load);
