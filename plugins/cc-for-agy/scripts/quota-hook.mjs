@@ -20,7 +20,7 @@ export function handlePreInvocation(payload = {}, options = {}) {
   if (decision.target === "claude") return {};
 
   const cwd = payload.workspacePaths?.[0] || process.cwd();
-  const { message } = recordDiversion(cwd, "hook:PreInvocation", "claude", decision, env);
+  const { message } = recordDiversion(cwd, "hook:PreInvocation", "claude", decision, env, true);
   return {
     terminationBehavior: "terminate",
     injectSteps: [{ errorMessage: { userMessage: message } }]

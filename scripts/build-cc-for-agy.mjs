@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const SHARED_LIB_FILES = ["quota-route.mjs", "quota-state.mjs"];
+export const SHARED_LIB_FILES = ["quota-route.mjs", "quota-state.mjs", "route-brief.mjs"];
 
 export function syncSharedLibs(root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")) {
   const srcDir = path.join(root, "plugins/agy/scripts/lib");

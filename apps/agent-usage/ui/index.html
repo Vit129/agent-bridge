@@ -185,10 +185,7 @@
           <header><h3>Auto-Route</h3><p class="plan-caption">Route work based on available quota.</p></header>
           <div class="setting-group">
             <label class="setting-row"><span>Auto-Route<small>Use the latest quota from both providers.</small></span><input class="switch" data-setting-toggle="autoRoute" type="checkbox" role="switch" aria-label="Auto-Route" data-testid="chk_autoRoute_monitorPage"></label>
-            <div class="settings-fields">
-              <label>Critical (%)<input data-setting-mirror="critical" type="number" min="0" max="98" step="1" required data-testid="txt_routeCriticalThreshold_monitorPage"></label>
-              <label>Low (%)<input data-setting-mirror="low" type="number" min="1" max="99" step="1" required data-testid="txt_routeLowThreshold_monitorPage"></label>
-            </div>
+            <p class="plan-caption" data-testid="lbl_routeFixedThresholds_monitorPage">Critical 30%, Low 60%, weekly floor 10%. Routing uses fixed thresholds; alert levels above don't change it.</p>
           </div>
           <div class="route-state">
             <h4>Current route state</h4>

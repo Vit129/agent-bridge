@@ -40,7 +40,7 @@
 
 The setup plan delegates launcher and LaunchAgent installation to the Agent Usage CLI and menu bar build. LaunchAgents are rendered with the current clone, home and label prefix. The server and menu bar start at login, and the reset agent checks persisted schedule times. The startup and install entrypoints inspect Git worktree metadata before starting or changing persistent state. The browser renders the shared provider path data directly, and the menu bar build embeds the same data for AppKit template rendering.
 
-The companions use the same pure Auto-Route policy with fresh cached 5h/7d values and Agent Usage thresholds. Claude-side routing runs before agy discovery or job creation. The dashboard reads both directions from the shared cache and updates the shared `route-off` marker. The CLI probe reports Claude panel parsing failures as explicit row errors and logs changes to the failure reason.
+The companions use the same pure Auto-Route policy with fresh cached 5h/7d values and fixed routing thresholds, independent of the dashboard alert settings. Claude-side routing runs before agy discovery or job creation. The dashboard reads both directions from the shared cache and updates the shared `route-off` marker. The CLI probe reports Claude panel parsing failures as explicit row errors and logs changes to the failure reason.
 
 Named profiles scope native samples, transcript reads, and alerts by provider and account. The account inventory reads each provider's local identity file. Terminal sign-in creates private CLI homes under the state directory and a marker identifies homes Agent Usage can remove. Signed-in managed homes join the monitored profiles automatically. The inherited CLI environment feeds the shared Auto-Route cache.
 

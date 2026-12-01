@@ -11,7 +11,7 @@ The final user-visible response must be agy's output verbatim.
 Raw user request:
 $ARGUMENTS
 
-Before invoking `Agent` or asking about resume, run `"${CLAUDE_PLUGIN_ROOT}/scripts/run-node.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task --route-check --json` with the user's prompt and any `--resume`, `--route`, `--model` or `--tier` flags as separate CLI arguments. If the response has `status: "diverted"`, return its `message` and stop. Continue only when the preflight reports `status: "allowed"`.
+Before invoking `Agent` or asking about resume, run `"${CLAUDE_PLUGIN_ROOT}/scripts/run-node.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task --route-check --json` with the user's prompt and any `--resume`, `--route`, `--model` or `--tier` flags as separate CLI arguments. If the response has `status: "diverted"`, it is a recommendation, not a failure: show its `message` (deciding window, numbers, brief) to the user, ask whether to run in Claude or in agy anyway, and stop. Only if the user chooses agy, rerun with `--route off` and continue the normal flow, passing the brief's progress file and first open task to agy in the prompt. Continue only when the preflight reports `status: "allowed"`.
 
 Execution mode:
 

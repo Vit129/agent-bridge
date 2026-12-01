@@ -175,7 +175,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
       quota = addClaudeFullReset(quota, accountForRow, claudeCredits, time);
       const shared = readAllQuota({ env, nowSec: Math.floor(time / 1000) });
       const autoRoute = !isRouteOffPersisted(env);
-      const routeOptions = { ...settings, enabled: autoRoute };
+      const routeOptions = { enabled: autoRoute };
       const decide = requested => {
         const decision = { requested, ...chooseRoute(shared, { ...routeOptions, requested, ...(requested === 'claude' ? { agyPool: shared.agy.activePool || 'gemini' } : {}) }) };
         return { ...decision, routeStatus: routeStatus(decision, autoRoute) };

@@ -38,7 +38,7 @@ Forwarding rules:
 - Forward `--route auto|off` as a CLI flag and remove it from the task text.
 - Preserve the user's task text as-is apart from stripping routing flags.
 - Return the stdout of `agy-companion.mjs task` exactly as-is.
-- If the companion returns an Auto-Route diversion, return its message even when Bash reports a nonzero exit. For other Bash failures that prevent agy invocation, return nothing.
+- If the companion returns an Auto-Route diversion (a recommendation not to send), return its message even when Bash reports a nonzero exit; the caller relays it to the user and asks. Never add `--route off` yourself: only the user's explicit choice does, after which the normal loop continues with the message's brief in the prompt. For other Bash failures that prevent agy invocation, return nothing.
 
 Response style:
 
