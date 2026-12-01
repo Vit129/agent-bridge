@@ -99,7 +99,7 @@ export function handleRoute(argv) {
     if (options.from !== undefined && options.from !== "agy" && options.from !== "claude") {
       throw new Error("--from must be agy or claude.");
     }
-    const reserved = runningLoad();
+    const reserved = { agy: runningLoad(), claude: runningLoad({ provider: "claude" }) };
     payload.reserved = reserved;
     payload.job = assessJob(quota, {
       requested: options.from === "claude" ? "claude" : "agy", agyPool: resolveAgyPool(options.model), sessions, costPerSession, reserved, thresholds: readRouteThresholds(),

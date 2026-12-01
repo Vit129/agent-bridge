@@ -284,7 +284,7 @@ agy does the browsing or generation and writes the result under `docs/agy/`; Cla
 |---|---|
 | `/agy:doctor` | Checks the plugin manifest, host (Claude Code or Codex), agy binary and models |
 | `/agy:models`, `/agy:agents`, `/agy:changelog` | Pass through `agy models`, `agy agents`, `agy changelog` |
-| `/agy:update [--pull\|--dismiss]` | For git-clone installs: shows whether a newer version is on GitHub and pulls it after you confirm |
+| `/agy:update [--pull\|--dismiss]` | For git-clone installs: session start pulls a clean clone automatically (`AGENT_BRIDGE_AUTO_UPDATE=0` turns it off); this command checks and pulls by hand, after you confirm |
 
 ---
 

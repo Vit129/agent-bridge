@@ -26,7 +26,7 @@ export function syncRunningJob(job, { env = process.env, now = Date.now() } = {}
   const sessions = Number.isFinite(job.sessions) && job.sessions > 0 ? job.sessions : 1;
   const costPerSession = Number.isFinite(job.costPerSession) && job.costPerSession > 0 ? job.costPerSession : DEFAULT_COST_PER_SESSION;
   fs.mkdirSync(registryDir(env), { recursive: true, mode: 0o700 });
-  fs.writeFileSync(fileFor(env, job.id), JSON.stringify({ id: job.id, provider: "agy", sessions, costPerSession, registeredAt: new Date(now).toISOString() }), { mode: 0o600 });
+  fs.writeFileSync(fileFor(env, job.id), JSON.stringify({ id: job.id, provider: job.provider === "claude" ? "claude" : "agy", sessions, costPerSession, registeredAt: new Date(now).toISOString() }), { mode: 0o600 });
 }
 
 // Live entries from every plugin, ignoring files older than MAX_AGE_MS so a crashed job cannot hold load forever.

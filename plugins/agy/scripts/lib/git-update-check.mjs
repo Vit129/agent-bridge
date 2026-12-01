@@ -7,7 +7,7 @@ import { isWorkingTreeDirty } from "./git.mjs";
 import { runCommand } from "./process.mjs";
 
 // Bump alongside version.json at the repo root whenever a feature ships.
-export const CURRENT_VERSION = 31;
+export const CURRENT_VERSION = 33;
 
 const REPO = "Vit129/agent-bridge";
 const VERSION_URL = `https://raw.githubusercontent.com/${REPO}/main/version.json`;
@@ -66,7 +66,7 @@ function writeDismissedVersion(version) {
 // Checks the git-clone install path for a newer version.json on GitHub and,
 // when found, either reports it (dirty tree) or hands the caller enough to
 // ask the user for confirmation before pulling (clean tree). Never pulls
-// itself unless auto-update is enabled — see commands/update.md (Claude) or codex/skills/agy/SKILL.md (Codex) for the confirm-then-pull step.
+// itself; the session-start hook pulls through applyGitCloneUpdate unless AGENT_BRIDGE_AUTO_UPDATE=0 — see commands/update.md (Claude) or codex/skills/agy/SKILL.md (Codex) for the confirm-then-pull step.
 export async function checkGitCloneUpdate(startDir) {
   const gitRoot = findGitRoot(startDir);
   if (!gitRoot) {

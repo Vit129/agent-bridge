@@ -10,8 +10,10 @@ The users are developers running Claude Code or Codex with Antigravity installed
 
 - Delegation: one-shot tasks, rescue, background jobs, resume, `--tier` model levels, test-gated hand-offs, session transfer to agy.
 - Quota Auto-Route: divert critical delegations to a provider with fresh headroom and record the decision.
+- Sized delegation: before sending, check a job's estimated size against Claude and agy usage; when it does not fit on one side, propose a split plan of any number of tasks (agent estimate, the user's numbers, or a plan the user edits), then send each confirmed task to Claude or agy. Either Claude Code/Codex or agy can be the sender.
 - Review: review and adversarial review of the current diff, `--deep`, and an optional stop-time review gate.
 - Web and media through agy: image generation, cited web research, page scraping, screenshot-based design review, document-to-Markdown.
+- Git-clone installs update themselves at session start when the clone has no local changes (`AGENT_BRIDGE_AUTO_UPDATE=0` turns it off); `/agy:update` checks and pulls by hand.
 - On macOS, users can install and start Agent Usage from the clone with the setup command and remove the installed app and login services with the uninstall command.
 - Measurement uses per-job token counts and a `usage.jsonl` ledger. Agent Usage displays quota and model usage by account and reminds users before Claude Code Full reset and Codex reset credits expire. The dashboard detects local sign-ins and can open Terminal to sign in to additional accounts. The macOS menu bar shows active providers and their remaining quota alongside routes and credit expiry.
 

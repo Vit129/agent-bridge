@@ -11,6 +11,7 @@ function usedWindows(pool) {
   return { fiveHour: used('5h'), sevenDay: used('7d') };
 }
 
+// reserved: { agy, claude } percent already running on each side (a number means agy only).
 export function jobCheck(shared, { sessions, costPerSession, from = 'agy', thresholds, reserved = 0 }) {
   const agyPool = shared.agy?.activePool || 'gemini';
   return {

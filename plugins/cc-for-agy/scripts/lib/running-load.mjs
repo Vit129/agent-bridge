@@ -14,10 +14,11 @@ function jobLoad(job) {
   return sessions * cost;
 }
 
-// Total agy load (percent) reserved by task jobs already running or queued. Counts every workspace's
+// Total load (percent) on `provider` reserved by task jobs already running or queued. A job without a
+// provider is an agy job (recorded before split plans could send to Claude). Counts every workspace's
 // state.json under `root` and the shared registry, which both plugins can read, deduplicated by job id.
 // Jobs recorded before sizing existed count as one session at the default cost.
-export function runningLoad({ root, env = process.env, now = Date.now() } = {}) {
+export function runningLoad({ root, env = process.env, now = Date.now(), provider = "agy" } = {}) {
   const loads = new Map();
   const stateRoot = root ?? resolveStateRoot(env);
   let entries = [];
@@ -31,7 +32,7 @@ export function runningLoad({ root, env = process.env, now = Date.now() } = {}) 
     try {
       const state = JSON.parse(fs.readFileSync(path.join(stateRoot, entry.name, "state.json"), "utf8"));
       for (const job of state.jobs ?? []) {
-        if (job.kind !== "task") continue;
+        if (job.kind !== "task" || (job.provider ?? "agy") !== provider) continue;
         if (job.status !== "running" && job.status !== "queued") continue;
         loads.set(job.id ?? `${entry.name}:${loads.size}`, jobLoad(job));
       }
@@ -40,7 +41,7 @@ export function runningLoad({ root, env = process.env, now = Date.now() } = {}) 
     }
   }
   for (const entry of sharedRunningEntries({ env, now })) {
-    if (!loads.has(entry.id)) loads.set(entry.id, jobLoad(entry));
+    if ((entry.provider ?? "agy") === provider && !loads.has(entry.id)) loads.set(entry.id, jobLoad(entry));
   }
   return [...loads.values()].reduce((total, load) => total + load, 0);
 }

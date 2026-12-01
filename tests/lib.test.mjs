@@ -9,6 +9,7 @@ import { buildAgyArgs, runAgyTask, runAgyTaskSync } from "../plugins/agy/scripts
 import { runCommand } from "../plugins/agy/scripts/lib/process.mjs";
 
 import { parseArgs, splitRawArgumentString } from "../plugins/agy/scripts/lib/args.mjs";
+import { fileURLToPath } from "node:url";
 
 const PLUGIN_DATA_ENV = "CLAUDE_PLUGIN_DATA";
 const state = await import("../plugins/agy/scripts/lib/state.mjs");
@@ -148,9 +149,11 @@ test("[TC-LIB-17][BE-UT] runningLoad sums only running and queued task jobs acro
     fs.mkdirSync(corrupt, { recursive: true });
     fs.writeFileSync(path.join(corrupt, "state.json"), "{not json");
 
-    assert.equal(runningLoad({ root }), 21, "10 + 5 (missing fields) + 6; done and non-task jobs excluded");
-    assert.equal(runningLoad({ root: path.join(root, "missing") }), 0, "an unreadable root yields no reservation");
-    assert.equal(runningLoad({ env: { CLAUDE_PLUGIN_DATA: path.join(root, "plugindata") } }), 0, "env selects the state root");
+    // An empty registry dir of its own: the machine-wide one holds jobs other test files run at the same time.
+    const env = { AGENT_USAGE_STATE_DIR: path.join(root, "registry") };
+    assert.equal(runningLoad({ root, env }), 21, "10 + 5 (missing fields) + 6; done and non-task jobs excluded");
+    assert.equal(runningLoad({ root: path.join(root, "missing"), env }), 0, "an unreadable root yields no reservation");
+    assert.equal(runningLoad({ env: { ...env, CLAUDE_PLUGIN_DATA: path.join(root, "plugindata") } }), 0, "env selects the state root");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -235,8 +238,8 @@ const { detectHost } = await import("../plugins/agy/scripts/features/info.mjs");
 test("[TC-LIB-18][BE-IT] claude-companion route --sessions sizes a job from agy and counts agy jobs already running", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-job-route-"));
   try {
-    const script = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../plugins/cc-for-agy/scripts/claude-companion.mjs");
-    const env = { ...process.env, AI_QUOTA_DIR: dir, CLAUDE_PLUGIN_DATA: path.join(dir, "data") };
+    const script = fileURLToPath(new URL("../plugins/cc-for-agy/scripts/claude-companion.mjs", import.meta.url));
+    const env = { ...process.env, AI_QUOTA_DIR: dir, AGENT_USAGE_STATE_DIR: dir, CLAUDE_PLUGIN_DATA: path.join(dir, "data") };
     const now = Math.floor(Date.now() / 1000);
     const window = remaining => ({ remaining_pct: remaining, resets_at: now + 600 });
     fs.writeFileSync(path.join(dir, "agy.json"), JSON.stringify({ captured_at: now, pools: { gemini: { "5h": window(40), "7d": window(90) } } }));

@@ -5,7 +5,7 @@ description: Hand a test-covered implementation task to Claude Code CLI with aut
 
 # Claude Test-Verified Handoff
 
-Run on a feature branch with a clean git working tree. Before sending, check that Claude has room for the job: estimate `--sessions <n>` (one session is about `--cost` %, default 5) from the task text and the workspace's open AODD task, then run `"${PLUGIN_ROOT}/scripts/run-node.sh" "${PLUGIN_ROOT}/scripts/claude-companion.mjs" route --sessions <n> --from agy --json` and read `job.decision`. `stay` runs in Claude, `alternate` recommends agy, `split` means propose a two-part plan for the user to confirm, and `none` means ask the user first. Use the user's number if they give one.
+Run on a feature branch with a clean git working tree. Before sending, check that Claude has room for the job: estimate `--sessions <n>` (one session is about `--cost` %, default 5) from the task text and the workspace's open AODD task, then run `"${PLUGIN_ROOT}/scripts/run-node.sh" "${PLUGIN_ROOT}/scripts/claude-companion.mjs" route --sessions <n> --from claude --json` and read `job.decision`. `stay` runs in Claude, `alternate` recommends agy, `split` means do not send the whole job: propose a plan with `"${PLUGIN_ROOT}/scripts/run-node.sh" "${PLUGIN_ROOT}/scripts/claude-companion.mjs" plan --from claude --sessions <n> [--parts <k> | --tasks-file <json>] --json`, show the tasks and the proposal file, let the user edit it (text, sessions, provider), and send only after the user confirms with `split <proposal-file> --confirm`, and `none` means ask the user first. Use the user's number if they give one.
 
 ```bash
 "${PLUGIN_ROOT}/scripts/run-node.sh" "${PLUGIN_ROOT}/scripts/claude-companion.mjs" handoff \

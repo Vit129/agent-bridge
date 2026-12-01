@@ -331,7 +331,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
           return;
         }
         const shared = readAllQuota({ env, nowSec: Math.floor(now() / 1000) });
-        sendJSON(response, 200, jobCheck(shared, { sessions, costPerSession, from, reserved: runningLoad({ env }), thresholds: resolveRouteThresholds(settings.routeThresholds) }));
+        sendJSON(response, 200, jobCheck(shared, { sessions, costPerSession, from, reserved: { agy: runningLoad({ env }), claude: runningLoad({ env, provider: 'claude' }) }, thresholds: resolveRouteThresholds(settings.routeThresholds) }));
       } else if (request.method === 'PUT' && url.pathname === '/api/settings') {
         const candidate = await parseSettings(request);
         if (!candidate) { sendJSON(response, 400, { error: 'Invalid quota settings.' }); return; }
