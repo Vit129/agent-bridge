@@ -534,6 +534,7 @@ test('[TC-AGU-117][BE-IT] /api/route/job reserves the load of jobs already runni
   await writeFile(path.join(workspace, 'state.json'), JSON.stringify({ jobs: [
     { kind: 'task', status: 'running', sessions: 2, costPerSession: 5 },
     { kind: 'task', status: 'done', sessions: 1, costPerSession: 5 },
+    { kind: 'task', status: 'running', provider: 'claude', sessions: 3, costPerSession: 5 },
   ] }));
   const server = await startServer({
     port: 0, env: { AI_QUOTA_DIR: directory, AGENT_USAGE_STATE_DIR: directory, CLAUDE_PLUGIN_DATA: jobData },
@@ -541,7 +542,7 @@ test('[TC-AGU-117][BE-IT] /api/route/job reserves the load of jobs already runni
   });
   try {
     const payload = await (await fetch(`http://127.0.0.1:${server.address().port}/api/route/job?sessions=1`)).json();
-    assert.equal(payload.reserved, 10, 'running task load is reserved; the done job is not');
+    assert.deepEqual(payload.reserved, { agy: 10, claude: 15 }, 'running task load is reserved per provider; the done job is not');
     assert.equal(payload.sessions, 1);
   } finally {
     server.close();
