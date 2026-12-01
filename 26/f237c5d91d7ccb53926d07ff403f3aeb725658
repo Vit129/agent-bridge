@@ -1,0 +1,21 @@
+plugins/cc-for-agy/scripts/lib/running-jobs.mjs
+  s_e399fc29762b56::t_9a9a2b4f0d0a88 29
+scripts/build-cc-for-agy.mjs
+  s_e399fc29762b56::t_1f64a838d36c5b 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "26f237c5d91d7ccb53926d07ff403f3aeb725658",
+  "prompts": {},
+  "sessions": {
+    "s_e399fc29762b56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b82b741-2cb2-49d2-bd8e-49e0199dd9b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
