@@ -1,0 +1,73 @@
+plugins/agy/cc/skills/agy-cli-runtime/SKILL.md
+  s_bcb6c2361567b1::t_2e6650228c27a1 31-32
+plugins/agy/scripts/agy-companion.mjs
+  s_bcb6c2361567b1::t_46156b61d83ee0 96-98
+  s_bcb6c2361567b1::t_f72f94974145bf 12,28-29
+plugins/cc-for-agy/scripts/lib/quota-route.mjs
+  s_bcb6c2361567b1::t_0471696523645e 99-113,122-125,135-165
+  s_bcb6c2361567b1::t_a359775b71e99d 166
+tests/architecture-guard.test.mjs
+  s_581db59343cee9::t_e8d52052c6eded 136-147
+plugins/cc-for-agy/skills/ask/SKILL.md
+  s_581db59343cee9::t_7fd3947579583d 10-11
+plugins/agy/scripts/features/route.mjs
+  s_581db59343cee9::t_ed09d8743fc9c9 76,105
+  s_581db59343cee9::t_49c49132a848a9 99-101
+plugins/cc-for-agy/skills/handoff/SKILL.md
+  s_581db59343cee9::t_7fd3947579583d 8-9
+plugins/cc-for-agy/scripts/lib/running-load.mjs
+  s_581db59343cee9::t_0f8b70db4b44ed 1-42
+plugins/agy/scripts/lib/quota-route.mjs
+  s_bcb6c2361567b1::t_04e056198f4288 136-166
+  s_bcb6c2361567b1::t_85ab7accfdf275 99-113,122-125
+  s_bcb6c2361567b1::t_c53b03fba23925 135
+plugins/agy/skills/agy-companion-reference/SKILL.md
+  s_bcb6c2361567b1::t_b2f3613c1dae40 20-22
+plugins/agy/scripts/features/task.mjs
+  s_bcb6c2361567b1::t_f8909ce539b968 176-180
+  s_bcb6c2361567b1::t_7587723c616c1f 13,15
+  s_bcb6c2361567b1::t_f838356a0d1cac 81-147,150,164-165
+  s_bcb6c2361567b1::t_5358ee736f9f10 7-9,11-12
+plugins/cc-for-agy/scripts/claude-companion.mjs
+  s_581db59343cee9::t_c5734255ec7502 16-18,391,408-432,702
+tests/quota-route.test.mjs
+  s_bcb6c2361567b1::t_d21d8b4d9df589 8
+  s_bcb6c2361567b1::t_d96e361dc64b9e 269-326
+tests/agent-usage.test.mjs
+  s_581db59343cee9::t_0120f8622dd686 552-570
+plugins/agy/codex/skills/agy-cli-runtime/SKILL.md
+  s_bcb6c2361567b1::t_fe98200ada05ad 34
+tests/lib.test.mjs
+  s_581db59343cee9::t_d217fdd1909261 235-257
+plugins/agy/agents/agy-rescue.md
+  s_bcb6c2361567b1::t_26526d0752e188 43
+plugins/agy/scripts/features/plan.mjs
+  s_bcb6c2361567b1::t_a9535f9bf7ae6e 1-42,49-50,52-67,69-72,74-107
+  s_581db59343cee9::t_ed09d8743fc9c9 43-48,51,68,73
+plugins/cc-for-agy/scripts/lib/state.mjs
+  s_581db59343cee9::t_0f8b70db4b44ed 11-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d57a2a9db9c03de3e98a80f870bf1f8742262a06",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "claude-haiku-5.5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    },
+    "s_bcb6c2361567b1": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "a8a33958-ed08-43c9-9f77-d77b5dd9f575",
+        "model": "deepseek"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
