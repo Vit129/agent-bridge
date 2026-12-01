@@ -7,7 +7,7 @@ import { terminateProcessTree } from "./lib/process.mjs";
 import { loadState, resolveStateFile, saveState } from "./lib/state.mjs";
 import { SESSION_ID_ENV } from "./lib/tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "./lib/workspace.mjs";
-import { checkGitCloneUpdate, formatUpdateNotice } from "./lib/git-update-check.mjs";
+import { applyGitCloneUpdate, autoUpdateEnabled, checkGitCloneUpdate, formatUpdateNotice } from "./lib/git-update-check.mjs";
 
 const PLUGIN_DATA_ENV = "CLAUDE_PLUGIN_DATA";
 
@@ -74,9 +74,16 @@ async function reportGitCloneUpdate(cwd) {
   // repo directly instead of installing via the marketplace, so a fetch failure or non-git checkout is silently a no-op.
   try {
     const report = await checkGitCloneUpdate(cwd);
-    const notice = formatUpdateNotice(report);
-    if (notice) {
-      console.log(notice);
+    if (autoUpdateEnabled() && report.updateAvailable && !report.dirty && !report.dismissed) {
+      const applied = applyGitCloneUpdate(report);
+      console.log(applied.applied
+        ? `agent-bridge updated v${applied.from} -> v${applied.to}. Restart Claude Code or Codex to load it.`
+        : `agent-bridge auto-update skipped (${applied.reason}${applied.detail ? `: ${applied.detail}` : ""}).`);
+    } else {
+      const notice = formatUpdateNotice(report);
+      if (notice) {
+        console.log(notice);
+      }
     }
   } catch (error) {
     process.stderr.write(

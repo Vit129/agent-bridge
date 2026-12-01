@@ -66,7 +66,7 @@ function writeDismissedVersion(version) {
 // Checks the git-clone install path for a newer version.json on GitHub and,
 // when found, either reports it (dirty tree) or hands the caller enough to
 // ask the user for confirmation before pulling (clean tree). Never pulls
-// itself — see commands/update.md (Claude) or codex/skills/agy/SKILL.md (Codex) for the confirm-then-pull step.
+// itself unless auto-update is enabled — see commands/update.md (Claude) or codex/skills/agy/SKILL.md (Codex) for the confirm-then-pull step.
 export async function checkGitCloneUpdate(startDir) {
   const gitRoot = findGitRoot(startDir);
   if (!gitRoot) {
@@ -108,6 +108,25 @@ export async function checkGitCloneUpdate(startDir) {
     dismissed: false,
     dirty
   };
+}
+
+// Auto-update is on unless AGENT_BRIDGE_AUTO_UPDATE=0. It only fast-forwards a clean clone, never with local edits.
+export function autoUpdateEnabled(env = process.env) {
+  return env.AGENT_BRIDGE_AUTO_UPDATE !== "0";
+}
+
+export function applyGitCloneUpdate(report, { run = runCommand } = {}) {
+  if (!report.checked || !report.updateAvailable || report.dismissed) {
+    return { applied: false, reason: "no-update" };
+  }
+  if (report.dirty) {
+    return { applied: false, reason: "dirty-tree" };
+  }
+  const result = run("git", ["pull", "--ff-only"], { cwd: report.gitRoot });
+  if (result.error || result.status !== 0) {
+    return { applied: false, reason: "pull-failed", detail: (result.stderr || result.error?.message || "").trim() };
+  }
+  return { applied: true, from: report.currentVersion, to: report.remoteVersion };
 }
 
 export function dismissUpdate(version) {
