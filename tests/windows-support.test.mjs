@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { resolveClaudeBinary } from "../plugins/cc-for-agy/scripts/lib/claude.mjs";
+import { notifyDesktop } from "../apps/agent-usage/server.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CMD_LAUNCHERS = [
@@ -283,4 +284,30 @@ test("[TC-WIN-06][BE-UT] run-node.cmd declares all required Windows node discove
       assert.ok(text.includes(token), `${launcher} missing ${token}`);
     }
   }
+});
+
+test("[TC-WIN-07][BE-UT] notifyDesktop dispatches to osascript on macOS, Toast via powershell on Windows, and notify-send on Linux", async () => {
+  const calls = [];
+  const fakeRunner = async (cmd, args, opts) => {
+    calls.push({ cmd, args, opts });
+  };
+
+  await notifyDesktop({ provider: "Claude", short: "5h", remaining: 18, level: "critical", sound: true }, { platform: "darwin", runner: fakeRunner });
+  assert.equal(calls[0].cmd, "/usr/bin/osascript");
+  assert.match(calls[0].args[1], /sound name "Glass"/);
+  assert.equal(calls[0].args[2], "Claude 5h: 18% remaining (critical)");
+
+  await notifyDesktop({ message: "Test toast", sound: false }, { platform: "win32", runner: fakeRunner, env: {} });
+  assert.equal(calls[1].cmd, "powershell.exe");
+  assert.equal(calls[1].opts.env.AGENT_USAGE_NOTIFY_MSG, "Test toast");
+  assert.match(calls[1].args[3], /silent/);
+
+  await notifyDesktop({ message: "Test linux" }, { platform: "linux", runner: fakeRunner });
+  assert.equal(calls[2].cmd, "notify-send");
+  assert.deepEqual(calls[2].args, ["Agent Usage", "Test linux"]);
+
+  await assert.rejects(
+    () => notifyDesktop({ message: "x" }, { platform: "aix", runner: fakeRunner }),
+    /not supported on aix/
+  );
 });
