@@ -1,0 +1,21 @@
+apps/agent-usage/server.mjs
+  s_76298e3caa9768::t_5321d8f1d32cea 34-66,127
+tests/windows-support.test.mjs
+  s_76298e3caa9768::t_d6a63497d8971b 9,288-313
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9190f22c8be9bd27924280cabd373b304e152ecb",
+  "prompts": {},
+  "sessions": {
+    "s_76298e3caa9768": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f461495-a3ce-4c51-99c8-12ec1d8f236f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
