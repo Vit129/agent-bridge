@@ -1,0 +1,73 @@
+plugins/agy/scripts/features/task.mjs
+  s_e399fc29762b56::t_bc5e064da99e97 17,103
+  s_e399fc29762b56::t_512199a905ca09 7-11,83-84,87,89,91-102,104-106,108,110-119,121-125
+plugins/agy/scripts/lib/split-plan.mjs
+  s_e399fc29762b56::t_d8d6eafa721193 1-162
+plugins/agy/cc/skills/agy-cli-runtime/SKILL.md
+  s_e399fc29762b56::t_08d5a2100d7353 32
+plugins/cc-for-agy/skills/ask/SKILL.md
+  s_e399fc29762b56::t_08d5a2100d7353 10
+CONTEXT.md
+  s_e399fc29762b56::t_00996bc557c362 21-24
+plugins/agy/skills/agy-companion-reference/SKILL.md
+  s_e399fc29762b56::t_08d5a2100d7353 21-22
+PRODUCT.md
+  s_e399fc29762b56::t_00996bc557c362 13
+plugins/cc-for-agy/skills/handoff/SKILL.md
+  s_e399fc29762b56::t_08d5a2100d7353 8
+plugins/agy/scripts/lib/quota-route.mjs
+  s_e399fc29762b56::t_9ad6a47f7b316e 136-142,147-156,160-163,165-174
+plugins/agy/scripts/features/plan.mjs
+  s_e399fc29762b56::t_b32069bebc7078 4,6,8,10,13,22,26-28,33,35-36,38,40,45-46,48
+  s_e399fc29762b56::t_a4b2fb0f98ec17 37
+plugins/cc-for-agy/scripts/lib/process.mjs
+  s_e399fc29762b56::t_648e32aaa81e2b 1-137
+tests/split-plan.test.mjs
+  s_e399fc29762b56::t_32ac5521676a83 1-77
+plugins/cc-for-agy/scripts/lib/split-plan.mjs
+  s_e399fc29762b56::t_648e32aaa81e2b 1-162
+plugins/agy/agents/agy-rescue.md
+  s_e399fc29762b56::t_d8449426d9252e 43
+plugins/cc-for-agy/scripts/lib/agy.mjs
+  s_e399fc29762b56::t_648e32aaa81e2b 1-344
+plugins/agy/scripts/lib/claude.mjs
+  s_e399fc29762b56::t_648e32aaa81e2b 1-310
+plugins/cc-for-agy/scripts/split-commands.mjs
+  s_e399fc29762b56::t_3bdbdd188a7366 69
+  s_e399fc29762b56::t_ae40f90de465b7 1-68,70-82
+plugins/cc-for-agy/scripts/claude-companion.mjs
+  s_e399fc29762b56::t_3bdbdd188a7366 20,44-45,678-683,711-712
+tests/cc-for-agy-quota-route.test.mjs
+  s_e399fc29762b56::t_32ac5521676a83 10,130,133,135
+plugins/agy/codex/skills/agy-cli-runtime/SKILL.md
+  s_e399fc29762b56::t_d8449426d9252e 34
+plugins/cc-for-agy/scripts/lib/quota-route.mjs
+  s_e399fc29762b56::t_648e32aaa81e2b 136-142,147-156,160-163,165-174
+ARCHITECTURE.md
+  s_e399fc29762b56::t_00996bc557c362 44
+tests/quota-route.test.mjs
+  s_e399fc29762b56::t_53bdde0d201451 271,273,278
+  s_e399fc29762b56::t_bcc5531676807b 8,270,272,274-275,277,280-282,284-285,288-289,292-295,316,325-330
+plugins/cc-for-agy/scripts/lib/usage.mjs
+  s_e399fc29762b56::t_648e32aaa81e2b 1-124
+scripts/build-cc-for-agy.mjs
+  s_e399fc29762b56::t_648e32aaa81e2b 5-9,12-14,16-24
+plugins/agy/scripts/agy-companion.mjs
+  s_e399fc29762b56::t_6c4d75a3acbbad 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9fff5d96ef75d4131af176daf3672b1a9abced5d",
+  "prompts": {},
+  "sessions": {
+    "s_e399fc29762b56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b82b741-2cb2-49d2-bd8e-49e0199dd9b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
