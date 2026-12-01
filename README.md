@@ -58,6 +58,23 @@ The Antigravity CLI must be installed and authenticated before using this plugin
    agy auth
    ```
 
+## Desktop apps
+
+Supported:
+
+- **Claude Desktop, Code tab.** It uses the same Claude Code plugin as the terminal.
+- **Antigravity desktop app.** It uses the same agy plugin, installed in `~/.gemini/config/plugins`.
+
+Not supported: Claude Desktop's chat (non-Code) tab, and the Windows and Linux desktop apps.
+
+Desktop apps start plugins with a minimal `PATH`, so hooks and MCP servers run through `scripts/run-node.sh`. The launcher finds node in this order: `AGENT_BRIDGE_NODE` (if set), `node` on `PATH`, Volta, Homebrew, `~/.local/bin`, nvm and fnm. Set `AGENT_BRIDGE_NODE` to a node binary path to force one.
+
+The cc-for-agy plugin uses the `claude` CLI. If none is installed, it falls back to the `claude` binary bundled with Claude Desktop. Set `CLAUDE_BIN` to override.
+
+Run `/agy:doctor` (agy plugin) or `claude-companion.mjs doctor` (cc-for-agy) to see the detected surface (`desktop` or `cli`) and the node path.
+
+If you installed agent-bridge 2.3.3 in agy, update the agy plugin to 2.3.5 with the install command from [Antigravity (agy)](#antigravity-agy) below.
+
 ## Installation
 
 ### Claude Code

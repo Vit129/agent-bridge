@@ -7,7 +7,7 @@ allowed-tools: Bash(node:*)
 Run a one-shot agy task via the companion:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task "$ARGUMENTS"
+"${CLAUDE_PLUGIN_ROOT}/scripts/run-node.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task "$ARGUMENTS"
 ```
 
 Return the command stdout verbatim to the user. Do not paraphrase, summarize, or add commentary.

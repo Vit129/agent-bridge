@@ -7,7 +7,7 @@ description: Hand a test-covered implementation task to Claude Code CLI with aut
 
 Run on a feature branch with a clean git working tree:
 ```bash
-node "${PLUGIN_ROOT}/scripts/claude-companion.mjs" handoff \
+"${PLUGIN_ROOT}/scripts/run-node.sh" "${PLUGIN_ROOT}/scripts/claude-companion.mjs" handoff \
   --tests tests/example.test.mjs \
   --verify "npm test" \
   --fixups 1 \

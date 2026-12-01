@@ -15,7 +15,7 @@ Steps:
 2. The companion refuses to start on `main`/`master` or with uncommitted changes. If either applies, tell the user and stop; do not create branches or stash on your own.
 3. Run in the background unless the user passed `--wait`:
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" handoff --background $ARGUMENTS
+"${CLAUDE_PLUGIN_ROOT}/scripts/run-node.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" handoff --background $ARGUMENTS
 ```
    Then tell the user: "agy hand-off started in the background. Check `/agy:status` for progress." Use `/agy:result <id>` to collect it.
 4. While it runs, do not read the diff or edit files in the repository.
