@@ -6,6 +6,8 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-01
+
 ### Changed
 - Auto-Route checks 5h first: it recommends the other side when the destination's 5h is at or below Critical, when its 7d is at or below a 10% weekly floor, or when 7d is at or below Critical and 5h is below Low; the other side only needs 5h above Low. Reasons name the deciding window.
 - Auto-Route is advisory: a diversion prints the recommendation, numbers and a hand-off brief (first open task of the AODD progress file) and the agent asks the user; `--route off` proceeds and is recorded as an `overridden` entry in `usage.jsonl`.
