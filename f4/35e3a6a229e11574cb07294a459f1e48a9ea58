@@ -1,0 +1,81 @@
+tests/tests-web/dashboard.ui.spec.mjs
+  s_6a13d3452ae0f9::t_ca7a548a62437a 29-40
+tests/quota-route.test.mjs
+  s_6a13d3452ae0f9::t_399f2d42cbea10 8
+  s_6a13d3452ae0f9::t_90e8d00e2a515e 24-35
+plugins/cc-for-agy/README.md
+  s_581db59343cee9::t_8e43e4ae7fa2f6 3
+tests/architecture-guard.test.mjs
+  s_6a13d3452ae0f9::t_1416c33a9ceb66 73,79-95
+  s_581db59343cee9::t_5402fed08997cf 76
+  s_6a13d3452ae0f9::t_ad2992c85d0de9 7-8
+  s_581db59343cee9::t_feff0f392c462e 71-72,74-75,77-78,96-97
+apps/agent-usage/ui/styles.css
+  s_581db59343cee9::t_9c5df87355b332 121,123
+  s_581db59343cee9::t_223a88a1989590 122
+apps/agent-usage/ui/strings.mjs
+  s_581db59343cee9::t_261b7902a76f8d 145
+  s_6a13d3452ae0f9::t_e846d6cbca643d 12-100
+  s_581db59343cee9::t_9031f27c24b263 146
+  s_6a13d3452ae0f9::t_a0588000a2a80e 154-155
+  s_581db59343cee9::t_8a0bef43323dc9 3
+  s_581db59343cee9::t_f3a196a1af0c6d 11,101-103
+plugins/cc-for-agy/scripts/lib/quota-route.mjs
+  s_6a13d3452ae0f9::t_a9c27e3a914d0d 38-50
+apps/agent-usage/README.md
+  s_581db59343cee9::t_a65a2387a859b6 41
+  s_581db59343cee9::t_0bcfe8547ba39c 46
+.agy-plugin/marketplace.json
+  s_581db59343cee9::t_8e43e4ae7fa2f6 9,15
+apps/agent-usage/ui/route-thresholds.mjs
+  s_6a13d3452ae0f9::t_0d76b44238c33f 1-21
+plugins/cc-for-agy/.antigravity-plugin/plugin.json
+  s_581db59343cee9::t_8e43e4ae7fa2f6 3
+apps/agent-usage/server.mjs
+  s_6a13d3452ae0f9::t_31cb9ad648cdc6 32
+plugins/cc-for-agy/package.json
+  s_581db59343cee9::t_8e43e4ae7fa2f6 3
+apps/agent-usage/ui/dashboard.mjs
+  s_581db59343cee9::t_0babdd21d67770 12
+  s_6a13d3452ae0f9::t_a3acdb745c31d5 2
+  s_6a13d3452ae0f9::t_a5f17192ff1ad1 14-15
+  s_581db59343cee9::t_d12f2e8deae8a8 422
+  s_581db59343cee9::t_f49f924942101e 86
+  s_581db59343cee9::t_1a12287f0ad4a8 3,13
+  s_6a13d3452ae0f9::t_eb1781b8369327 421,424-427
+apps/agent-usage/ui/index.html
+  s_6a13d3452ae0f9::t_38464b26c53722 7,13,15,22,24-25,30,34-35,37,40,42,44,49-52,57,63,67,71-72,78,80-84,88-89,91-96,99,101-104,108,110-111,116,118,123-125,127,130-132,137,141-142,146-147,151-152,156-157,162-163,165-166,168,171-172,174,177-178,180,185,187-188,204-205,207,224,243,251-253,259-260
+  s_581db59343cee9::t_99bf4a9e01e09e 120-121,190,192-193,197,199-200
+  s_581db59343cee9::t_6a0e676fc76839 209,212,216,218-219
+  s_581db59343cee9::t_283aa376822f1d 211,226,228-229,233,235-236
+plugins/agy/scripts/lib/quota-route.mjs
+  s_6a13d3452ae0f9::t_358c9c968e26a5 38-50
+tests/pages/dashboardPage.mjs
+  s_6a13d3452ae0f9::t_0b1c09695212c9 18
+plugins/cc-for-agy/scripts/ask-claude-mcp.mjs
+  s_581db59343cee9::t_8e43e4ae7fa2f6 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f435e3a6a229e11574cb07294a459f1e48a9ea58",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "claude-haiku-5.5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    },
+    "s_6a13d3452ae0f9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "42b8a8ee-facc-45d9-b581-a5e089a4ee26",
+        "model": "deepseek"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
