@@ -185,7 +185,24 @@
           <header><h3>Auto-Route</h3><p class="plan-caption">Route work based on available quota.</p></header>
           <div class="setting-group">
             <label class="setting-row"><span>Auto-Route<small>Use the latest quota from both providers.</small></span><input class="switch" data-setting-toggle="autoRoute" type="checkbox" role="switch" aria-label="Auto-Route" data-testid="chk_autoRoute_monitorPage"></label>
-            <p class="plan-caption" data-testid="lbl_routeFixedThresholds_monitorPage">Critical 30%, Low 60%, weekly floor 10%. Routing uses fixed thresholds; alert levels above don't change it.</p>
+            <p class="plan-caption">Percent remaining. Routing ignores the alert levels above. Weekly floor must be below Critical, and Critical below Low.</p>
+            <div class="settings-fields">
+              <label>Critical (%)<input data-route-threshold="critical" type="number" min="0" max="100" step="1" required data-testid="txt_routeCritical_monitorPage"></label>
+              <label>Low (%)<input data-route-threshold="low" type="number" min="0" max="100" step="1" required data-testid="txt_routeLow_monitorPage"></label>
+              <label>Weekly floor (%)<input data-route-threshold="weeklyFloor" type="number" min="0" max="100" step="1" required data-testid="txt_routeWeeklyFloor_monitorPage"></label>
+            </div>
+            <details class="settings-advanced">
+              <summary data-testid="btn_advancedRouteThresholds_monitorPage">Per provider</summary>
+              <p class="plan-caption">Leave a field blank to use the value above.</p>
+              <div class="settings-fields">
+                <label>Claude Code Critical (%)<input data-route-provider="claude" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeCritical_monitorPage"></label>
+                <label>Claude Code Low (%)<input data-route-provider="claude" data-route-threshold="low" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeLow_monitorPage"></label>
+                <label>Claude Code Weekly floor (%)<input data-route-provider="claude" data-route-threshold="weeklyFloor" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeWeeklyFloor_monitorPage"></label>
+                <label>Antigravity Critical (%)<input data-route-provider="agy" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyCritical_monitorPage"></label>
+                <label>Antigravity Low (%)<input data-route-provider="agy" data-route-threshold="low" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyLow_monitorPage"></label>
+                <label>Antigravity Weekly floor (%)<input data-route-provider="agy" data-route-threshold="weeklyFloor" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyWeeklyFloor_monitorPage"></label>
+              </div>
+            </details>
           </div>
           <div class="route-state">
             <h4>Current route state</h4>

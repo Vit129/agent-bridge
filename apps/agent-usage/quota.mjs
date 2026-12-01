@@ -1,15 +1,16 @@
 import { readProviderQuota } from '../../plugins/agy/scripts/lib/quota-state.mjs';
-import { defaultRouteThresholds } from '../../plugins/agy/scripts/lib/quota-route.mjs';
+import { defaultRouteThresholds, isValidRouteThresholds } from '../../plugins/agy/scripts/lib/quota-route.mjs';
 import { readState } from './state.mjs';
 import { accountsForProvider, normalizeAccounts } from './accounts.mjs';
 import { normalizeClaudeFullResets } from './claude-reset-credit.mjs';
 
-const numericDefaults = { watch: 80, critical: defaultRouteThresholds.critical, low: defaultRouteThresholds.low, cost: 5, target: 6, refreshMinutes: 4 };
+const numericDefaults = { watch: 80, critical: 30, low: 60, cost: 5, target: 6, refreshMinutes: 4 };
 const providerDefaults = Object.freeze({ claude: true, agy: true, copilot: true, codex: false });
 const titleProviderDefaults = Object.freeze({ claude: true, agy: true, copilot: true, codex: true });
 const toggleDefaults = { thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true };
 export const defaultSettings = Object.freeze({
   ...numericDefaults, ...toggleDefaults, providers: providerDefaults, titleProviders: titleProviderDefaults,
+  routeThresholds: Object.freeze({ ...defaultRouteThresholds, providers: Object.freeze({}) }),
   accounts: Object.freeze({}), claudeFullReset: Object.freeze({}),
 });
 const severity = { unknown: -1, healthy: 0, watch: 1, low: 2, critical: 3 };
@@ -40,6 +41,7 @@ export function validSettings(candidate) {
       !providerKeys.every(provider => typeof selected[provider] === 'boolean'))) return false;
   }
   if (normalizeAccounts(candidate.accounts) === null) return false;
+  if (candidate.routeThresholds !== undefined && !isValidRouteThresholds(candidate.routeThresholds)) return false;
   const { watch, low, critical, cost, target, refreshMinutes } = candidate;
   return critical < low && low < watch && cost > 0 && target > 0 && refreshMinutes >= 1 && refreshMinutes <= 60;
 }

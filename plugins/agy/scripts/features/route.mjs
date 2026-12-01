@@ -1,5 +1,5 @@
 import { decideRoute, readAllQuota, resolveAgyPool } from "../lib/quota-state.mjs";
-import { chooseRoute, isRouteOffPersisted, parseRouteMode } from "../lib/quota-route.mjs";
+import { chooseRoute, isRouteOffPersisted, parseRouteMode, readRouteThresholds } from "../lib/quota-route.mjs";
 import { briefText, findProgressBrief, recommendationMessage } from "../lib/route-brief.mjs";
 import { resolveStateDir } from "../lib/state.mjs";
 import { appendUsageLog } from "../lib/usage.mjs";
@@ -24,7 +24,7 @@ export function applyAgyRoute(workspaceRoot, kind, options, model) {
   const mode = parseRouteMode(options.route);
   if (options["dry-run"] || !process.env.CLAUDECODE || isRouteOffPersisted()) return false;
   const quota = readAllQuota();
-  const settings = { agyPool: resolveAgyPool(model) };
+  const settings = { agyPool: resolveAgyPool(model), thresholds: readRouteThresholds() };
   const decision = chooseRoute(quota, { ...settings, requested: "agy" });
   if (mode === "off") {
     if (decision.target !== "agy") recordOverride(workspaceRoot, kind, decision);
@@ -84,7 +84,7 @@ export function handleRoute(argv) {
   });
   const quota = readAllQuota();
   const recommendation = chooseRoute(quota, {
-    requested: "claude", agyPool: resolveAgyPool(options.model), enabled: !isRouteOffPersisted()
+    requested: "claude", agyPool: resolveAgyPool(options.model), enabled: !isRouteOffPersisted(), thresholds: readRouteThresholds(),
   });
   const payload = { ...decision, quota, recommendation };
 

@@ -8,6 +8,7 @@ const form = document.querySelector('#quota-settings');
 const providerSwitches = [...form.querySelectorAll('[data-monitor-provider]')];
 const titleProviders = [...form.querySelectorAll('[data-title-provider]')];
 const settingToggles = [...form.querySelectorAll('[data-setting-toggle]')];
+const routeThresholdInputs = [...form.querySelectorAll('[data-route-threshold]')];
 const accountSettings = form.querySelector('.account-settings');
 const accountGroups = [...accountSettings.querySelectorAll('[data-account-provider]')];
 const manualGroups = [...accountSettings.querySelectorAll('[data-manual-provider]')];
@@ -150,6 +151,7 @@ function renderAccountInventory(accounts) {
     group.querySelector('.account-login').textContent = profiles.length > 1
       ? format.accountMore(login, profiles.length - 1)
       : login;
+    group.querySelector('[data-sign-in]').hidden = Boolean(primary?.login);
     const manual = manualGroups.find(group => group.dataset.manualProvider === provider);
     if (!manual) continue;
     manual.querySelector('.detected-accounts').innerHTML = profiles.map(profile => {
@@ -323,6 +325,11 @@ function openSettings(tab = null) {
   syncTitleProviders();
   const toggleDefaults = { thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true };
   for (const input of settingToggles) input.checked = settings[input.dataset.settingToggle] ?? toggleDefaults[input.dataset.settingToggle];
+  for (const input of routeThresholdInputs) {
+    const { routeProvider, routeThreshold } = input.dataset;
+    const saved = routeProvider ? settings.routeThresholds?.providers?.[routeProvider] : settings.routeThresholds;
+    input.value = saved?.[routeThreshold] ?? '';
+  }
   for (const group of manualGroups) {
     group.querySelector('.account-rows').replaceChildren();
     for (const account of settings.accounts?.[group.dataset.manualProvider] ?? []) addAccount(group, account);
@@ -399,7 +406,23 @@ form.addEventListener('submit', async event => {
     return;
   }
   formError.textContent = '';
-  const claudeFullReset = {};
+  const routeThresholds = { providers: {} };
+  for (const input of routeThresholdInputs) {
+    if (input.value === '') continue;
+    const { routeProvider, routeThreshold } = input.dataset;
+    if (routeProvider) (routeThresholds.providers[routeProvider] ??= {})[routeThreshold] = Number(input.value);
+    else routeThresholds[routeThreshold] = Number(input.value);
+  }
+  const routeOrderValid = ['claude', 'agy'].every(provider => {
+    const effective = { ...routeThresholds, ...routeThresholds.providers[provider] };
+    return effective.weeklyFloor < effective.critical && effective.critical < effective.low;
+  });
+  if (!routeOrderValid) {
+    revealSettingsField(routeThresholdInputs[0]);
+    formError.textContent = text.routeThresholdOrder;
+    return;
+  }
+  values.routeThresholds = routeThresholds;
   for (const row of creditSettings.querySelectorAll('[data-credit-account]')) {
     const id = row.dataset.creditAccount;
     const field = row.querySelector('input');

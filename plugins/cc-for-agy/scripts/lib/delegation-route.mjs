@@ -1,4 +1,4 @@
-import { chooseRoute, isRouteOffPersisted, parseRouteMode } from "./quota-route.mjs";
+import { chooseRoute, isRouteOffPersisted, parseRouteMode, readRouteThresholds } from "./quota-route.mjs";
 import { briefText, findProgressBrief, recommendationMessage } from "./route-brief.mjs";
 import { readAllQuota, resolveAgyPool } from "./quota-state.mjs";
 import { appendUsageLog, nowIso } from "./state.mjs";
@@ -8,7 +8,7 @@ export const DIVERSION_PREFIX = "Auto-route diverted";
 export function autoRoute(requested, { env = process.env, nowSec, model } = {}) {
   const quota = readAllQuota({ env, nowSec });
   const agyPool = model ? resolveAgyPool(model) : quota.agy.activePool || "gemini";
-  return chooseRoute(quota, { requested, agyPool, enabled: !isRouteOffPersisted(env) });
+  return chooseRoute(quota, { requested, agyPool, enabled: !isRouteOffPersisted(env), thresholds: readRouteThresholds(env) });
 }
 
 export function recordDiversion(cwd, kind, requested, decision, env = process.env, userFacing = false) {

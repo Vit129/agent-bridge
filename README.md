@@ -257,7 +257,7 @@ Move this session's work to an interactive agy session: Claude writes `.tmp/agy-
 
 Claude Code delegations to agy use `--route auto` by default. The 5h window is checked first: when agy 5h is at or below Critical, or agy 7d is at or below the 10% weekly floor, or agy 7d is at or below Critical while 5h is below Low, and Claude 5h is above Low, task, rescue, review, and handoff do not start. They print a recommendation to run the work in Claude with the deciding window, the numbers and a hand-off brief (the first open task of the workspace's `ai-sdlc-task-progress.md`, plus `handoff.md` when present). Claude asks you; if you still want agy, the call is repeated with `--route off` and the override is recorded. Use `--route off` on the delegation to override. The companion recommends agy when Claude is critical and agy has headroom.
 
-Agent Usage shows the current decision for Claude→agy and agy→Claude in **Plan usage**. Both directions use the shared quota cache and fixed routing thresholds (Critical 30%, Low 60%, weekly floor 10%) that do not follow the Agent Usage alert settings. Missing, stale, or reset windows keep the requested target. Diversions are written to the workspace's `usage.jsonl`.
+Agent Usage shows the current decision for Claude→agy and agy→Claude in **Plan usage**. Both directions use the shared quota cache and the routing thresholds set in Settings → Auto-Route (default Critical 30%, Low 60%, weekly floor 10%), which are independent of the alert settings. Missing, stale, or reset windows keep the requested target. Diversions are written to the workspace's `usage.jsonl`.
 
 ### Usage tracking
 

@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { chooseRoute, isRouteOffPersisted } from '../../plugins/agy/scripts/lib/quota-route.mjs';
+import { chooseRoute, isRouteOffPersisted, resolveRouteThresholds } from '../../plugins/agy/scripts/lib/quota-route.mjs';
 import { readAllQuota, writeNativeQuota } from '../../plugins/agy/scripts/lib/quota-state.mjs';
 import { accountEnvironment, accountHomeVariables, accountsForProvider, cliHome, normalizeAccounts } from './accounts.mjs';
 import { discoverAccounts } from './account-identity.mjs';
@@ -204,7 +204,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
       quota = addClaudeFullReset(quota, accountForRow, claudeCredits, time);
       const shared = readAllQuota({ env, nowSec: Math.floor(time / 1000) });
       const autoRoute = !isRouteOffPersisted(env);
-      const routeOptions = { enabled: autoRoute };
+      const routeOptions = { enabled: autoRoute, thresholds: resolveRouteThresholds(settings.routeThresholds) };
       const decide = requested => {
         const decision = { requested, ...chooseRoute(shared, { ...routeOptions, requested, ...(requested === 'claude' ? { agyPool: shared.agy.activePool || 'gemini' } : {}) }) };
         return { ...decision, routeStatus: routeStatus(decision, autoRoute) };

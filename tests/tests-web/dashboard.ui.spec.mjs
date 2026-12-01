@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { claudeCreditPromptResponse, emptyQuotaResponse, quotaResponse } from '../fixtures/agent-usage/quotaData.mjs';
+import { claudeCreditPromptResponse, emptyQuotaResponse, quotaResponse, settings } from '../fixtures/agent-usage/quotaData.mjs';
 import { startFixtureServer } from '../fixtures/agent-usage/fixtureServer.mjs';
 import { DashboardPage } from '../pages/dashboardPage.mjs';
 
@@ -14,6 +14,16 @@ async function dashboard(page, hash, quota) {
   await view.open(hash);
   return view;
 }
+
+test('[TC-AGU-109][FE-IT][Success] Auto-Route shows saved route thresholds with per-provider overrides', async ({ page }) => {
+  const view = await dashboard(page, '', quotaResponse({ settings: { ...settings, routeThresholds: { critical: 25, low: 55, weeklyFloor: 8, providers: { agy: { critical: 20 } } } } }));
+  await view.openSettings();
+  await view.selectTab('route');
+  await expect(page.getByTestId('txt_routeCritical_monitorPage')).toHaveValue('25');
+  await expect(page.getByTestId('txt_routeLow_monitorPage')).toHaveValue('55');
+  await expect(page.getByTestId('txt_routeAgyCritical_monitorPage')).toHaveValue('20');
+  await expect(page.getByTestId('txt_routeClaudeCritical_monitorPage')).toHaveValue('');
+});
 
 test('[TC-AGU-108][FE-IT][Success] shows the package version after the title, visible in light and dark', async ({ page }) => {
   await dashboard(page);
@@ -64,11 +74,12 @@ test('[TC-AGU-72][FE-IT][Alternative] prompts for the Claude credit expiry when 
   await expect(view.creditPrompt).toContainText('claude.ai/settings/usage');
 });
 
-test('[TC-AGU-73][FE-IT][Success] offers a Sign in button for every provider account', async ({ page }) => {
+test('[TC-AGU-73][FE-IT][Success] offers a Sign in button only for providers without a detected sign-in', async ({ page }) => {
   const view = await dashboard(page);
   await view.openSettings();
   await view.selectTab('accounts');
-  for (const provider of ['Claude', 'Agy', 'Copilot', 'Codex']) await expect(view.signInButton(provider)).toBeVisible();
+  await expect(view.signInButton('Claude')).toBeHidden();
+  for (const provider of ['Agy', 'Copilot', 'Codex']) await expect(view.signInButton(provider)).toBeVisible();
 });
 
 test('[TC-AGU-101][FE-IT][Success] shows Monitored providers on General without Advanced, before Menu bar title', async ({ page }) => {
