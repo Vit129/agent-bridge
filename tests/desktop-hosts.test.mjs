@@ -92,7 +92,7 @@ test("[TC-DESKTOP-06][BE-UT] Desktop bundle resolver picks the newest semver", (
       fs.mkdirSync(path.dirname(bin), { recursive: true });
       fs.writeFileSync(bin, "");
     }
-    assert.match(findDesktopClaudeBinary(base), /2\.10\.1\/bbb\//);
+    assert.match(findDesktopClaudeBinary(base), /2\.10\.1[\\/]bbb[\\/]/);
     assert.equal(findDesktopClaudeBinary(path.join(base, "missing")), null);
     // CLAUDE_BIN still wins.
     assert.equal(resolveClaudeBinary({ CLAUDE_BIN: "/x/claude" }, { desktopDir: base }), "/x/claude");

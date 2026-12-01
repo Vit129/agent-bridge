@@ -15,7 +15,7 @@ import {
 } from "../scripts/install.mjs";
 
 test("[TC-INS-01][BE-UT] findOnPath and detectInstalledClis detect executable binaries on PATH", () => {
-  const env = { PATH: ["/usr/local/bin", "/opt/bin"].join(path.delimiter) };
+  const env = { PATH: ["/usr/local/bin", "/opt/bin"].join(":") };
   const files = new Map([
     ["/usr/local/bin/claude", { isFile: () => true, mode: 0o755 }],
     ["/opt/bin/agy", { isFile: () => true, mode: 0o755 }],
@@ -163,7 +163,7 @@ test("[TC-INS-04][BE-IT] runInstallPlan supports dry-run without invoking comman
     ["dry-run", "dry-run"]
   );
   assert.match(logs.join("\n"), /claude plugin marketplace add \/repo/);
-  assert.match(logs.join("\n"), /agy plugin install \/repo\/plugins\/cc-for-agy/);
+  assert.ok(logs.join("\n").includes(`agy plugin install ${path.join("/repo", "plugins", "cc-for-agy")}`));
 });
 
 test("[TC-INS-05][BE-IT] runInstallPlan uses fallback on failure and continues after target failure", () => {
@@ -192,7 +192,7 @@ test("[TC-INS-05][BE-IT] runInstallPlan uses fallback on failure and continues a
     "codex plugin marketplace add Vit129/agent-bridge",
     "codex plugin marketplace upgrade agent-bridge",
     "codex plugin add agy@agent-bridge",
-    "agy plugin install /repo/plugins/cc-for-agy"
+    `agy plugin install ${path.join("/repo", "plugins", "cc-for-agy")}`
   ]);
 
   assert.deepEqual(

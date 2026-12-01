@@ -75,7 +75,7 @@ test("[TC-WIN-03][BE-UT] Windows run-node.cmd discovers node across PATH, AGENT_
     };
 
     const runWin = (launcher, env) =>
-      spawnSync("cmd.exe", ["/c", launcher, "-e", "console.log(process.execPath + '|' + process.argv.slice(1).join(','))", "a", "b"], {
+      spawnSync(process.env.ComSpec || "C:\\Windows\\System32\\cmd.exe", ["/c", launcher, "-e", "console.log(process.execPath + '|' + process.argv.slice(1).join(','))", "a", "b"], {
         encoding: "utf8",
         env: {
           SystemRoot: process.env.SystemRoot || "C:\\Windows",
@@ -104,12 +104,12 @@ test("[TC-WIN-03][BE-UT] Windows run-node.cmd discovers node across PATH, AGENT_
 
     // 1. AGENT_BRIDGE_NODE wins
     let r = runWin(launcher, { AGENT_BRIDGE_NODE: overrideNode, PATH: pathDir });
-    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.status, 0, r.error?.message || r.stderr);
     assert.equal(r.stdout.trim().toLowerCase(), `${overrideNode}|a,b`.toLowerCase());
 
     // 2. PATH wins over fixed dirs
     r = runWin(launcher, { PATH: `${pathDir};C:\\Windows\\System32`, LOCALAPPDATA: path.join(base, "localapp") });
-    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.status, 0, r.error?.message || r.stderr);
     assert.equal(r.stdout.trim().toLowerCase(), `${pathNode}|a,b`.toLowerCase());
 
     // 3. Volta

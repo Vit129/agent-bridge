@@ -22,7 +22,7 @@ function skillsIn(dir) {
     .readdirSync(path.join(PLUGIN, dir), { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(PLUGIN, dir, entry.name, "SKILL.md")))
     .map((entry) => {
-      const text = fs.readFileSync(path.join(PLUGIN, dir, entry.name, "SKILL.md"), "utf8");
+      const text = fs.readFileSync(path.join(PLUGIN, dir, entry.name, "SKILL.md"), "utf8").replace(/\r\n/g, "\n");
       const name = text.match(/^---\n[\s\S]*?^name:\s*(\S+)/m)?.[1];
       assert.ok(name, `${dir}/${entry.name}/SKILL.md needs a name in its frontmatter`);
       assert.match(text, /^description:\s*\S/m, `${dir}/${entry.name}/SKILL.md needs a description`);
