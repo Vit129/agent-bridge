@@ -35,7 +35,7 @@ export function handlePlan(argv) {
   const tasks = readTasksInput({ tasksFile: options["tasks-file"], cwd, taskText, sessions, parts });
   const proposal = buildProposal(readAllQuota(), {
     workspaceRoot, from: parseFrom(options.from, "agy"), agyPool: resolveAgyPool(options.model),
-    tasks, costPerSession, reserved: runningLoad(), thresholds: readRouteThresholds()
+    tasks, costPerSession, reserved: { agy: runningLoad(), claude: runningLoad({ provider: "claude" }) }, thresholds: readRouteThresholds()
   });
   const proposalFile = writeProposal(resolveStateDir(workspaceRoot), proposal);
 

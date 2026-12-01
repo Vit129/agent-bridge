@@ -6,8 +6,9 @@ import { runClaudePrompt } from "./lib/claude.mjs";
 import { readAllQuota, resolveAgyPool } from "./lib/quota-state.mjs";
 import { readRouteThresholds } from "./lib/quota-route.mjs";
 import { runningLoad } from "./lib/running-load.mjs";
-import { buildProposal, parseFrom, readProposal, readTasksInput, renderPlanReport, renderSendReport, sendSplit, writeProposal } from "./lib/split-plan.mjs";
-import { appendUsageLog, resolveStateDir, resolveWorkspaceRoot } from "./lib/state.mjs";
+import { CLAUDE_TASK_TIMEOUT_MS, buildProposal, parseFrom, readProposal, readTasksInput, renderPlanReport, renderSendReport, sendSplit, writeProposal } from "./lib/split-plan.mjs";
+import { syncRunningJob } from "./lib/running-jobs.mjs";
+import { appendUsageLog, generateJobId, nowIso, resolveStateDir, resolveWorkspaceRoot, upsertJob } from "./lib/state.mjs";
 
 // The agy-side entry for split plans: the same shared policy as plugins/agy, with Claude as the default source.
 
@@ -35,7 +36,7 @@ export function handlePlan(options, positionals) {
   const tasks = readTasksInput({ tasksFile: options["tasks-file"], cwd, taskText, sessions, parts });
   const proposal = buildProposal(readAllQuota(), {
     workspaceRoot, from: parseFrom(options.from, "claude"), agyPool: resolveAgyPool(options.model),
-    tasks, costPerSession, reserved: runningLoad(), thresholds: readRouteThresholds()
+    tasks, costPerSession, reserved: { agy: runningLoad(), claude: runningLoad({ provider: "claude" }) }, thresholds: readRouteThresholds()
   });
   const proposalFile = writeProposal(resolveStateDir(workspaceRoot), proposal);
   print(options.json ? { status: "proposed", proposalFile, ...proposal } : renderPlanReport(proposal, proposalFile, "split"), options.json);
@@ -57,23 +58,36 @@ export async function handleSplit(options, positionals) {
       process.stderr.write(`Split ledger: ${error.code ?? error.name}\n`);
     }
   };
-  const runners = {
-    claude: async part => {
-      const res = await runClaudePrompt(part.text, { cwd, edit: true, timeoutMs: 0 });
-      if (res.usage) ledger({ provider: "claude", status: res.exitCode === 0 ? "completed" : "failed", usage: res.usage });
-      return { exitCode: res.exitCode, rendered: res.exitCode === 0 ? res.text : `${res.text}\n\n${res.stderr}`.trim() };
-    },
-    agy: async part => {
-      // Claude's quota check already ran for this task, so agy's own route stays off.
-      const res = await runAgyTask(cwd, part.text, { routeOff: true });
-      const text = res.stdout ?? "";
-      return { exitCode: res.exitCode, rendered: res.exitCode === 0 ? text : `${text}\n\n${res.stderr ?? ""}`.trim() };
+  // Each task is a job in `status` and an entry in the shared running registry, so other checks
+  // (either plugin, the dashboard) count its load on the right provider while it runs.
+  const tracked = async (part, provider, run) => {
+    const id = generateJobId(`split-${provider}`);
+    const sizing = { kind: "task", provider, sessions: part.sessions, costPerSession: proposal.costPerSession };
+    upsertJob(cwd, { id, ...sizing, status: "running", phase: "running", pid: process.pid, summary: part.text.slice(0, 120) });
+    syncRunningJob({ id, ...sizing, status: "running" });
+    let res;
+    try {
+      res = await run();
+    } finally {
+      syncRunningJob({ id, ...sizing, status: "done" });
     }
+    const status = res.exitCode === 0 ? "completed" : "failed";
+    upsertJob(cwd, { id, status, phase: status === "completed" ? "done" : "failed", pid: null, completedAt: nowIso(), usage: res.usage ?? null });
+    if (res.usage) ledger({ jobId: id, provider, status, ...res.usage });
+    return { exitCode: res.exitCode, rendered: res.exitCode === 0 ? res.text : `${res.text}\n\n${res.stderr ?? ""}`.trim(), jobId: id };
+  };
+  const runners = {
+    claude: part => tracked(part, "claude", () => runClaudePrompt(part.text, { cwd, edit: true, timeoutMs: CLAUDE_TASK_TIMEOUT_MS })),
+    // The quota check for this task already ran here, so agy's own route stays off.
+    agy: part => tracked(part, "agy", async () => {
+      const res = await runAgyTask(cwd, part.text, { routeOff: true });
+      return { ...res, text: res.stdout ?? "" };
+    })
   };
   const outcome = await sendSplit(proposal, {
     runners,
     readQuota: readAllQuota,
-    reservedFor: provider => (provider === "agy" ? runningLoad() : 0),
+    reservedFor: provider => runningLoad({ provider }),
     thresholds: readRouteThresholds(),
     ledger
   });

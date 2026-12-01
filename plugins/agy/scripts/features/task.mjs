@@ -8,7 +8,7 @@ import { runClaudePrompt } from "../lib/claude.mjs";
 import { readAllQuota } from "../lib/quota-state.mjs";
 import { readRouteThresholds } from "../lib/quota-route.mjs";
 import { runningLoad } from "../lib/running-load.mjs";
-import { readProposal, renderSendReport, sendSplit } from "../lib/split-plan.mjs";
+import { CLAUDE_TASK_TIMEOUT_MS, readProposal, renderSendReport, sendSplit } from "../lib/split-plan.mjs";
 import { renderTaskResult } from "../lib/render.mjs";
 import { listJobs, resolveStateDir } from "../lib/state.mjs";
 import { appendUsageLog } from "../lib/usage.mjs";
@@ -99,18 +99,30 @@ async function handleSplitSend(options, { cwd, workspaceRoot }) {
       const execution = await runTrackedJob(job, () => executeTaskRun({ cwd, prompt: part.text, agyOptions: {}, jobId: job.id, onProgress: progress }), { logFile });
       return { exitCode: execution.exitStatus, rendered: execution.rendered, jobId: job.id };
     },
+    // A tracked job with provider "claude": `status` lists it and the shared registry reserves its load.
     claude: async part => {
-      const result = await runClaudePrompt(part.text, { cwd, edit: true, timeoutMs: 0 });
-      if (result.usage) appendSplitLedger(stateDir, { kind: "task", provider: "claude", status: result.exitCode === 0 ? "completed" : "failed", usage: result.usage });
-      const failure = result.exitCode !== 0 ? `\n\n${result.stderr || result.text}`.trimEnd() : "";
-      return { exitCode: result.exitCode, rendered: `${result.text}${failure}` };
+      const taskMetadata = buildTaskRunMetadata({ prompt: part.text, resumeLast: false });
+      const job = { ...buildTaskJob(workspaceRoot, taskMetadata, { sessions: part.sessions, costPerSession: proposal.costPerSession }), provider: "claude" };
+      const { logFile } = createTrackedProgress(job, { stderr: false });
+      const execution = await runTrackedJob(job, async () => {
+        const result = await runClaudePrompt(part.text, { cwd, edit: true, timeoutMs: CLAUDE_TASK_TIMEOUT_MS });
+        const failure = result.exitCode !== 0 ? `\n\n${result.stderr || "claude failed"}` : "";
+        return {
+          exitStatus: result.exitCode,
+          payload: { status: result.exitCode === 0 ? "completed" : "failed", exitCode: result.exitCode, rawOutput: result.text, stderr: result.stderr },
+          rendered: `${result.text}${failure}`.trim(),
+          summary: firstMeaningfulLine(result.text, firstMeaningfulLine(result.stderr, `${taskMetadata.title} finished.`)),
+          usage: result.usage ? { provider: "claude", ...result.usage } : null
+        };
+      }, { logFile });
+      return { exitCode: execution.exitStatus, rendered: execution.rendered, jobId: job.id };
     }
   };
 
   const outcome = await sendSplit(proposal, {
     runners,
     readQuota: readAllQuota,
-    reservedFor: provider => (provider === "agy" ? runningLoad() : 0),
+    reservedFor: provider => runningLoad({ provider }),
     thresholds: readRouteThresholds(),
     ledger: event => appendSplitLedger(stateDir, { kind: "task", ...event })
   });

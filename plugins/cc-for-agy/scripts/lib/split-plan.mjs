@@ -1,12 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { assessPart, planTasks, splitSessions } from "./quota-route.mjs";
+import { assessPart, planTasks, reservedOn, splitSessions } from "./quota-route.mjs";
 
 // Also shipped by the companion plugin for the other host (scripts/build-cc-for-agy.mjs). Keep identical.
 // A split plan is a list of tasks, each sent to claude or agy. Either host can be the source.
 
 export const PROVIDERS = ["claude", "agy"];
+// A Claude task edits files and can run long; the one-shot default (5 min) would cut it off.
+export const CLAUDE_TASK_TIMEOUT_MS = 60 * 60 * 1000;
 
 export function parseFrom(value, fallback) {
   const from = value ?? fallback;
@@ -80,7 +82,7 @@ export function renderPlanReport(proposal, proposalFile, sendCommand) {
   const lines = [
     "# Split plan proposal",
     "",
-    `From: ${proposal.from} · ${proposal.parts.length} task(s), ${total} session(s) at ${proposal.costPerSession}% each; ${proposal.reserved}% already running on agy.`,
+    `From: ${proposal.from} · ${proposal.parts.length} task(s), ${total} session(s) at ${proposal.costPerSession}% each; already running: agy ${reservedOn(proposal.reserved, "agy")}%, claude ${reservedOn(proposal.reserved, "claude")}%.`,
     `Feasible: ${proposal.feasible ? "yes" : "no"}`,
     "",
     "Tasks (edit text/sessions/provider before confirming):"

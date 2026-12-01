@@ -419,7 +419,7 @@ function handleJobRoute(options) {
   const quota = readAllQuota();
   const job = assessJob(quota, {
     requested: from, agyPool: resolveAgyPool(options.model), sessions, costPerSession,
-    reserved: runningLoad(), thresholds: readRouteThresholds(),
+    reserved: { agy: runningLoad(), claude: runningLoad({ provider: "claude" }) }, thresholds: readRouteThresholds(),
   });
   const payload = { from, sessions, costPerSession, job };
   if (options.json) {

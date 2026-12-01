@@ -6,6 +6,9 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { readProposal, readTasksInput, sendSplit } from "../plugins/agy/scripts/lib/split-plan.mjs";
+import { assessJob, planTasks, reservedOn } from "../plugins/agy/scripts/lib/quota-route.mjs";
+import { syncRunningJob } from "../plugins/agy/scripts/lib/running-jobs.mjs";
+import { runningLoad } from "../plugins/agy/scripts/lib/running-load.mjs";
 
 const win = pct => ({ state: "live", effectiveRemainingPct: pct });
 const quota = ({ c5 = 90, a5 = 90 } = {}) => ({
@@ -74,4 +77,25 @@ test("[TC-SPL-05][BE-IT] the agy-side companion proposes a plan from claude and 
   const refused = run("split", payload.proposalFile);
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /--confirm/);
+});
+
+test("[TC-SPL-06][BE-UT] running load is counted per provider and subtracts only from its own side", t => {
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "split-load-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const env = { AGENT_USAGE_STATE_DIR: dir };
+  const root = path.join(dir, "empty-root");
+  syncRunningJob({ id: "a1", kind: "task", status: "running", sessions: 2, costPerSession: 5 }, { env });
+  syncRunningJob({ id: "c1", kind: "task", status: "running", provider: "claude", sessions: 3, costPerSession: 5 }, { env });
+  assert.equal(runningLoad({ root, env }), 10, "a job with no provider is agy");
+  assert.equal(runningLoad({ root, env, provider: "claude" }), 15);
+  syncRunningJob({ id: "c1", kind: "task", status: "completed", provider: "claude" }, { env });
+  assert.equal(runningLoad({ root, env, provider: "claude" }), 0, "a finished job no longer reserves load");
+
+  assert.equal(reservedOn(20, "agy"), 20);
+  assert.equal(reservedOn(20, "claude"), 0, "the number form stays agy-only");
+  assert.equal(reservedOn({ agy: 5, claude: 30 }, "claude"), 30);
+  // claude 5h 62% with 30% already running there: a 5% task leaves 27, so it moves to agy.
+  const plan = planTasks(quota({ c5: 62 }), { requested: "claude", tasks: [{ sessions: 1 }], reserved: { agy: 0, claude: 30 } });
+  assert.equal(plan.parts[0].provider, "agy");
+  assert.equal(assessJob(quota({ c5: 62 }), { requested: "claude", reserved: { claude: 30 } }).decision, "alternate");
 });

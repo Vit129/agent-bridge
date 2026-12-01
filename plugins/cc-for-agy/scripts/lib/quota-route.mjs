@@ -96,6 +96,12 @@ function criticalWindow({ five, week }, { fiveHour, sevenDay }) {
   return null;
 }
 
+// Load already running, as a number (agy only, the original form) or { agy, claude } percent per provider.
+export function reservedOn(reserved, provider) {
+  if (typeof reserved === "number") return provider === "agy" ? reserved : 0;
+  return Number(reserved?.[provider]) || 0;
+}
+
 // One provider's headroom after `load` percent plus `reserved` percent it has already committed.
 // Both windows take the same load, matching the cost model in quota.mjs estimateCapacity; a job
 // only fits when it stays above Critical in the 5h window and the 7d window alike.
@@ -119,9 +125,9 @@ export function assessJob({ claude, agy }, {
 } = {}) {
   const alternate = requested === "agy" ? "claude" : "agy";
   const load = sessions * costPerSession;
-  // Already-running agy jobs consume agy headroom only; the claude side is untouched.
+  // Running jobs consume only their own provider's headroom.
   const check = (provider, share) => assessPart({ claude, agy }, {
-    provider, agyPool, load: share, reserved: provider === "agy" ? reserved : 0, thresholds
+    provider, agyPool, load: share, reserved: reservedOn(reserved, provider), thresholds
   });
   const own = check(requested, load);
   if (own.fits) return { decision: "stay", target: requested, checks: [own] };
@@ -144,8 +150,8 @@ export function planTasks({ claude, agy }, {
 } = {}) {
   const alternate = requested === "agy" ? "claude" : "agy";
   const spent = { claude: 0, agy: 0 };
-  // reserved is agy-only at the call site; a provider also carries what earlier tasks already spent.
-  const committed = provider => spent[provider] + (provider === "agy" ? reserved : 0);
+  // A provider carries its running load plus what earlier tasks already spent.
+  const committed = provider => spent[provider] + reservedOn(reserved, provider);
   const parts = tasks.map((task, position) => {
     const sessions = Number.isFinite(task.sessions) && task.sessions > 0 ? task.sessions : 1;
     const load = sessions * costPerSession;
