@@ -6,6 +6,14 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-01
+
+### Added
+- Native Windows support for plugin hooks via byte-identical polyglot `run-node.cmd` launchers in `plugins/agy/scripts/` and `plugins/cc-for-agy/scripts/` (discovering Node from `AGENT_BRIDGE_NODE`, `PATH`, Volta, nvm-windows, fnm, and Program Files, while delegating to `run-node.sh` on POSIX).
+- Windows candidate paths in `resolveClaudeBinary` (`claude.exe`/`claude.cmd` on `PATH`, `%USERPROFILE%\.local\bin`, `%npm_config_prefix%`, `%APPDATA%\npm`).
+- Cross-platform desktop notifications (`notifyDesktop`) in Agent Usage server supporting Windows Toast (`powershell.exe`) and Linux (`notify-send`) alongside macOS (`osascript`).
+- `windows-latest` CI job in `.github/workflows/check.yml`, cross-platform `scripts/check.mjs` / `scripts/test.mjs`, and a **Platform support** table in `README.md`.
+
 ## [2.4.0] - 2026-12-01
 
 ### Changed
