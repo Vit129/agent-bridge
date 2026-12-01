@@ -16,7 +16,7 @@ const CMD_LAUNCHERS = [
 ].map((p) => path.join(ROOT, p));
 
 function tmp() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "win-support-"));
+  return fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "win-support-")));
 }
 
 test("[TC-WIN-01][BE-UT] run-node.cmd launchers exist, are byte-identical, and work via POSIX sh", {
