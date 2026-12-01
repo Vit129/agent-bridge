@@ -15,6 +15,15 @@ async function dashboard(page, hash, quota) {
   return view;
 }
 
+test('[TC-AGU-108][FE-IT][Success] shows the package version after the title, visible in light and dark', async ({ page }) => {
+  await dashboard(page);
+  const label = page.getByTestId('lbl_appVersion_monitorPage');
+  await expect(label).toHaveText(/^v\d+\.\d+\.\d+$/);
+  await expect(label).toBeVisible();
+  await page.getByTestId('btn_toggleTheme_monitorPage').click();
+  await expect(label).toBeVisible();
+});
+
 test('[TC-AGU-69][FE-IT][Success] renders quota rows, alert notice, routes and schedule', async ({ page }) => {
   const view = await dashboard(page);
   await expect(view.rows).toHaveCount(3);

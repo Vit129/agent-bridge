@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 // Pure scenario data for the dashboard: no DOM, no assertions. Shared by view-model tests and Playwright specs.
+const packageVersion = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')).version;
 export const NOW = Date.UTC(2026, 10, 28, 5, 0, 0); // 2026-11-28 12:00 in Bangkok, 05:00 in London
 const sec = ms => Math.floor(ms / 1000);
 const hour = 3_600_000;
@@ -49,7 +51,7 @@ export const accounts = {
 
 export function quotaResponse(overrides = {}) {
   return {
-    quota: quotaRows, accounts, claudeFullResetAccounts: [], active: [{ provider: 'claude' }],
+    version: packageVersion, quota: quotaRows, accounts, claudeFullResetAccounts: [], active: [{ provider: 'claude' }],
     settings, schedule, checks, notificationError: null, routes, ...overrides,
   };
 }

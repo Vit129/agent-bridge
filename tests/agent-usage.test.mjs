@@ -508,3 +508,21 @@ test('[TC-AGU-106][BE-IT] counts Antigravity app and CLI transcripts once and se
   assert.equal(await recentProviderActivity('agy', cliHome, time), undefined);
   assert.deepEqual(await readModelCalls({ env: { HOME: root }, providers: ['agy'], now: time }), []);
 });
+
+test('[TC-AGU-107][BE-IT] /api/quota reports the package version for the dashboard header', async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-version-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  const server = await startServer({
+    port: 0, env: { AI_QUOTA_DIR: directory, AGENT_USAGE_STATE_DIR: directory }, now: () => 1_800_000_000_000,
+    probeQuota: async () => null,
+  });
+  try {
+    const payload = await (await fetch(`http://127.0.0.1:${server.address().port}/api/quota`)).json();
+    assert.equal(payload.version, version);
+    assert.match(payload.version, /^\d+\.\d+\.\d+$/);
+  } finally {
+    server.close();
+    server.closeAllConnections?.();
+  }
+});

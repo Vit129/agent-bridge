@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -19,6 +19,7 @@ import { aggregateCalls, readModelCalls, recentProviderActivity } from './usage.
 import { readState, stateDirectory, writeState } from './state.mjs';
 
 export const defaultPort = 43127;
+const appVersion = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const run = promisify(execFile);
 export const assets = {
   '/': ['ui/index.html', 'text/html; charset=utf-8'],
@@ -238,7 +239,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
       ]));
       const { claudeFullReset, ...publicSettings } = settings;
       return {
-        quota: rows, accounts: discovered, claudeFullResetAccounts: [...claudeCredits.values()], active, menu,
+        version: appVersion, quota: rows, accounts: discovered, claudeFullResetAccounts: [...claudeCredits.values()], active, menu,
         settings: { ...publicSettings, autoRoute }, schedule, checks, notificationError, routes,
       };
     });
