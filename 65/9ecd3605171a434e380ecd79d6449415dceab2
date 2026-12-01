@@ -1,0 +1,24 @@
+plugins/agy/scripts/lib/git-update-check.mjs
+  s_581db59343cee9::t_a2d9bab05831ad 69,113-130
+  s_581db59343cee9::t_f42600308d9ff8 131
+plugins/agy/scripts/session-lifecycle-hook.mjs
+  s_581db59343cee9::t_a2d9bab05831ad 10,77-86
+tests/lib.test.mjs
+  s_581db59343cee9::t_0b8cc917063861 290-326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "659ecd3605171a434e380ecd79d6449415dceab2",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "claude-haiku-5.5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
