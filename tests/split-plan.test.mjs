@@ -132,3 +132,18 @@ test("[TC-SPL-07][BE-UT] --parallel runs independent tasks at once, waits on dep
   assert.throws(() => parseParallel("0"), /--parallel/);
   assert.equal(parseParallel(undefined), 1);
 });
+
+test("[TC-SPL-08][BE-UT] a task's model and effort reach the runner of its provider", async t => {
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "split-model-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, "tasks.json"), JSON.stringify([
+    { text: "a", provider: "claude", model: "claude-haiku-5-5", effort: "low" },
+    { text: "b", provider: "agy", model: "gemini-4-hydrogen-low" }
+  ]));
+  const tasks = readTasksInput({ tasksFile: "tasks.json", cwd: dir });
+  const plan = planTasks(quota(), { requested: "claude", tasks });
+  const seen = [];
+  const runner = async p => { seen.push([p.provider, p.model, p.effort]); return { exitCode: 0 }; };
+  await sendSplit({ from: "claude", agyPool: "gemini", costPerSession: 5, parts: plan.parts }, { runners: { claude: runner, agy: runner }, readQuota: () => quota() });
+  assert.deepEqual(seen, [["claude", "claude-haiku-5-5", "low"], ["agy", "gemini-4-hydrogen-low", null]]);
+});

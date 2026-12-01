@@ -165,6 +165,7 @@ export function planTasks({ claude, agy }, {
     if (chosen.fits) spent[chosen.provider] += load;
     return {
       index: task.index ?? position + 1, text: task.text ?? "", dependsOn: task.dependsOn ?? [],
+      model: task.model ?? null, effort: task.effort ?? null,
       sessions, cost: load, pinned: Boolean(pinned), ...chosen
     };
   });

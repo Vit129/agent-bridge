@@ -30,7 +30,7 @@ function shorten(text, limit) {
 }
 
 // Tasks come from a JSON file (an array, or { tasks: [...] }), or one job spread over --parts tasks.
-// Each task: { text, sessions?, provider?: "claude"|"agy", dependsOn?: [index] }.
+// Each task: { text, sessions?, provider?: "claude"|"agy", model?, effort?, dependsOn?: [index] }.
 export function readTasksInput({ tasksFile, cwd, taskText, sessions = 1, parts }) {
   if (tasksFile) {
     const raw = JSON.parse(fs.readFileSync(path.resolve(cwd, tasksFile), "utf8"));
@@ -57,6 +57,8 @@ function normalizeTask(task, position) {
     text: String(task.text ?? "").trim(),
     sessions: task.sessions ?? 1,
     provider: task.provider ?? null,
+    model: task.model ?? null,
+    effort: task.effort ?? null,
     dependsOn: Array.isArray(task.dependsOn) ? task.dependsOn : []
   };
 }

@@ -77,10 +77,10 @@ export async function handleSplit(options, positionals) {
     return { exitCode: res.exitCode, rendered: res.exitCode === 0 ? res.text : `${res.text}\n\n${res.stderr ?? ""}`.trim(), jobId: id };
   };
   const runners = {
-    claude: part => tracked(part, "claude", () => runClaudePrompt(part.text, { cwd, edit: true, timeoutMs: CLAUDE_TASK_TIMEOUT_MS })),
+    claude: part => tracked(part, "claude", () => runClaudePrompt(part.text, { cwd, edit: true, model: part.model ?? undefined, effort: part.effort ?? undefined, timeoutMs: CLAUDE_TASK_TIMEOUT_MS })),
     // The quota check for this task already ran here, so agy's own route stays off.
     agy: part => tracked(part, "agy", async () => {
-      const res = await runAgyTask(cwd, part.text, { routeOff: true });
+      const res = await runAgyTask(cwd, part.text, { routeOff: true, dangerouslySkipPermissions: true, model: part.model ?? undefined, effort: part.effort ?? undefined });
       return { ...res, text: res.stdout ?? "" };
     })
   };

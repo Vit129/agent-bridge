@@ -96,7 +96,7 @@ async function handleSplitSend(options, { cwd, workspaceRoot }) {
       const taskMetadata = buildTaskRunMetadata({ prompt: part.text, resumeLast: false });
       const job = buildTaskJob(workspaceRoot, taskMetadata, { sessions: part.sessions, costPerSession: proposal.costPerSession });
       const { logFile, progress } = createTrackedProgress(job, { stderr: false });
-      const execution = await runTrackedJob(job, () => executeTaskRun({ cwd, prompt: part.text, agyOptions: {}, jobId: job.id, onProgress: progress }), { logFile });
+      const execution = await runTrackedJob(job, () => executeTaskRun({ cwd, prompt: part.text, agyOptions: buildAgyRunOptions(cwd, { model: part.model ?? undefined, effort: part.effort ?? undefined }), jobId: job.id, onProgress: progress }), { logFile });
       return { exitCode: execution.exitStatus, rendered: execution.rendered, jobId: job.id };
     },
     // A tracked job with provider "claude": `status` lists it and the shared registry reserves its load.
@@ -105,7 +105,7 @@ async function handleSplitSend(options, { cwd, workspaceRoot }) {
       const job = { ...buildTaskJob(workspaceRoot, taskMetadata, { sessions: part.sessions, costPerSession: proposal.costPerSession }), provider: "claude" };
       const { logFile } = createTrackedProgress(job, { stderr: false });
       const execution = await runTrackedJob(job, async () => {
-        const result = await runClaudePrompt(part.text, { cwd, edit: true, timeoutMs: CLAUDE_TASK_TIMEOUT_MS });
+        const result = await runClaudePrompt(part.text, { cwd, edit: true, model: part.model ?? undefined, effort: part.effort ?? undefined, timeoutMs: CLAUDE_TASK_TIMEOUT_MS });
         const failure = result.exitCode !== 0 ? `\n\n${result.stderr || "claude failed"}` : "";
         return {
           exitStatus: result.exitCode,
