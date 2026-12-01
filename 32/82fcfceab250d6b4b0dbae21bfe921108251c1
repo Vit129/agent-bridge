@@ -1,0 +1,45 @@
+tests/lib.test.mjs
+  s_bcb6c2361567b1::t_b7c9554e11c7df 15
+  s_bcb6c2361567b1::t_8cb513d2e5b3ec 130-158
+tests/agent-usage.test.mjs
+  s_bcb6c2361567b1::t_a2e91346260d7c 528-551
+tests/quota-route.test.mjs
+  s_bcb6c2361567b1::t_7896a6be547c31 122-137
+  s_bcb6c2361567b1::t_5b01e39f67b8f7 121
+apps/agent-usage/server.mjs
+  s_bcb6c2361567b1::t_2acef063abe261 8,334
+plugins/cc-for-agy/scripts/lib/quota-route.mjs
+  s_bcb6c2361567b1::t_4a9132bfdf4313 103,113-116
+plugins/agy/scripts/agy-companion.mjs
+  s_bcb6c2361567b1::t_bbcf7f04cc6324 26
+apps/agent-usage/job-check.mjs
+  s_bcb6c2361567b1::t_c597e73f224749 14,20,25
+plugins/agy/scripts/features/shared.mjs
+  s_bcb6c2361567b1::t_7d47d461b373ac 267-279
+plugins/agy/scripts/features/task.mjs
+  s_581db59343cee9::t_f66d66183f4bb7 78,103-110,163,176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3282fcfceab250d6b4b0dbae21bfe921108251c1",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "unknown"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    },
+    "s_bcb6c2361567b1": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "a8a33958-ed08-43c9-9f77-d77b5dd9f575",
+        "model": "deepseek"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
