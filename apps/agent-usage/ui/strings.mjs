@@ -1,6 +1,6 @@
 // Single source of user-visible text for the dashboard. English only; parameterised labels are plain functions.
 export const levelLabels = { healthy: 'Healthy', watch: 'Watch', low: 'Low', critical: 'Critical', unknown: 'Unavailable' };
-export const routeLabels = { fiveHour: 'ลิมิต 5 ชม.', sevenDay: 'ลิมิต 7 วัน', weeklyFloor: 'ขั้นต่ำ 7 วัน' };
+export const routeLabels = { fiveHour: '5-hour window', sevenDay: '7-day window', moveAt: 'Move work at', low: 'Low', moveWhenLow: 'Move when 5-hour is low, at', alwaysMoveAt: 'Always move at' };
 export const stateLabels = { live: 'Live', aging: 'Stale', reset_assumed: 'Awaiting fresh quota', exhausted: 'Cooldown reported', unknown: 'Unavailable' };
 export const windowNames = { '5h': '5-hour window', '7d': '7-day window', monthly: 'Monthly credits' };
 export const routeNames = { claudeToAgy: 'Claude→agy', agyToClaude: 'agy→Claude' };
@@ -89,7 +89,7 @@ export const text = {
     'account.addFolder': 'Add configuration folder',
     'route.caption': 'Route work based on available quota.',
     'route.autoRouteHint': 'Use the latest quota from both providers.',
-    'route.thresholdsCaption': 'Percent remaining. Routing ignores the alert levels above. Rules: 5h Critical must be lower than 5h Low; 7d Weekly floor must be lower than 7d Critical.',
+    'route.thresholdsCaption': 'Percent of quota left on the provider that would get the work. Work goes to the other provider when 5-hour is at or below Move work at, when 7-day is at or below Always move at, or when 7-day is at or below Move when 5-hour is low while 5-hour is also below Low. The other provider needs more than Low left in its 5-hour window. Alert levels do not affect routing.',
     'route.perProvider': 'Per provider',
     'route.blankHint': 'Leave a field blank to use the value above.',
     'route.currentState': 'Current route state',
@@ -101,7 +101,7 @@ export const text = {
     'settings.save': 'Save settings',
     'level.watch': levelLabels.watch, 'level.low': levelLabels.low, 'level.critical': levelLabels.critical,
     'job.heading': 'Check a job', 'job.sessions': 'Sessions', 'job.cost': 'Cost per session (%)', 'job.check': 'Check job',
-    'route.fiveHour': routeLabels.fiveHour, 'route.sevenDay': routeLabels.sevenDay, 'route.weeklyFloor': routeLabels.weeklyFloor,
+    'route.fiveHour': routeLabels.fiveHour, 'route.sevenDay': routeLabels.sevenDay, 'route.moveAt': routeLabels.moveAt, 'route.low': routeLabels.low, 'route.moveWhenLow': routeLabels.moveWhenLow, 'route.alwaysMoveAt': routeLabels.alwaysMoveAt,
   },
   noScheduledChecks: 'No scheduled checks.',
   scheduled: 'Scheduled',
@@ -160,8 +160,8 @@ export const format = {
     split: 'Split the job across both providers. Each side stays within its limits.',
     none: 'Neither provider fits this job. Ask before running.',
   })[job.decision],
-  routeFiveHourOrder: (label, critical, low) => `${label}${windowNames['5h']} critical (${critical}%) must be lower than low (${low}%).`,
-  routeSevenDayOrder: (label, floor, critical) => `${label}${windowNames['7d']} weekly floor (${floor}%) must be lower than critical (${critical}%).`,
+  routeFiveHourOrder: (label, critical, low) => `${label}${windowNames['5h']} ${routeLabels.moveAt} (${critical}%) must be lower than ${routeLabels.low} (${low}%).`,
+  routeSevenDayOrder: (label, floor, critical) => `${label}${windowNames['7d']} ${routeLabels.alwaysMoveAt} (${floor}%) must be lower than ${routeLabels.moveWhenLow} (${critical}%).`,
   alertLine: (provider, short, percent, level) => `${provider} ${short} · ${percent}% ${levelLabels[level].toLowerCase()}`,
   legend: (level, threshold) => `${levelLabels[level]} ≤${threshold}%`,
   updated: when => `Updated ${when}`,
