@@ -1,0 +1,27 @@
+plugins/agy/scripts/lib/route-brief.mjs
+  s_aad06609e3d19d::t_eaee564cb4b5ab 46-47,53-55
+plugins/cc-for-agy/scripts/quota-hook.mjs
+  s_aad06609e3d19d::t_eaee564cb4b5ab 23
+plugins/cc-for-agy/scripts/lib/delegation-route.mjs
+  s_aad06609e3d19d::t_eaee564cb4b5ab 14,21
+apps/agent-usage/ui/index.html
+  s_aad06609e3d19d::t_eaee564cb4b5ab 188
+plugins/cc-for-agy/scripts/lib/route-brief.mjs
+  s_aad06609e3d19d::t_eaee564cb4b5ab 46-47,53-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6735f379075795cfaf22f83ac5470e42b76304d2",
+  "prompts": {},
+  "sessions": {
+    "s_aad06609e3d19d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ddee9cf3-4fc6-4f0e-ad25-8a8382f0a919",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
