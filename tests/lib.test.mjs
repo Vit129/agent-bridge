@@ -9,6 +9,7 @@ import { buildAgyArgs, runAgyTask, runAgyTaskSync } from "../plugins/agy/scripts
 import { runCommand } from "../plugins/agy/scripts/lib/process.mjs";
 
 import { parseArgs, splitRawArgumentString } from "../plugins/agy/scripts/lib/args.mjs";
+import { fileURLToPath } from "node:url";
 
 const PLUGIN_DATA_ENV = "CLAUDE_PLUGIN_DATA";
 const state = await import("../plugins/agy/scripts/lib/state.mjs");
@@ -237,7 +238,7 @@ const { detectHost } = await import("../plugins/agy/scripts/features/info.mjs");
 test("[TC-LIB-18][BE-IT] claude-companion route --sessions sizes a job from agy and counts agy jobs already running", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-job-route-"));
   try {
-    const script = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../plugins/cc-for-agy/scripts/claude-companion.mjs");
+    const script = fileURLToPath(new URL("../plugins/cc-for-agy/scripts/claude-companion.mjs", import.meta.url));
     const env = { ...process.env, AI_QUOTA_DIR: dir, AGENT_USAGE_STATE_DIR: dir, CLAUDE_PLUGIN_DATA: path.join(dir, "data") };
     const now = Math.floor(Date.now() / 1000);
     const window = remaining => ({ remaining_pct: remaining, resets_at: now + 600 });
