@@ -97,9 +97,9 @@ The companion also supports local agy CLI features verified against `agy 1.0.10`
 
 ## Git-Clone Update Check
 
-At session start a hook compares the repo's `version.json` (on GitHub `main`) against the `CURRENT_VERSION` baked into `plugins/agy/scripts/lib/git-update-check.mjs`. If a newer version exists, the hook prints a one-line notice and never pulls on its own.
+At session start a hook compares the repo's `version.json` (on GitHub `main`) against the `CURRENT_VERSION` baked into `plugins/agy/scripts/lib/git-update-check.mjs`. If a newer version exists and the clone has no local changes, the hook fast-forwards it (`git pull --ff-only`) and says to restart; with local changes, or with `AGENT_BRIDGE_AUTO_UPDATE=0`, it prints a one-line notice instead.
 
-If the user invokes `$agy update` (or you see that session-start notice) and the reported working tree is clean:
+If the user invokes `$agy update` (or you see a session-start notice because auto-update was off or failed) and the reported working tree is clean:
 
 1. Ask the user whether to pull now.
 2. If yes, run `$agy update --pull` — it re-checks the tree is clean, then runs `git pull origin main` and reports success or the conflict/error verbatim.
