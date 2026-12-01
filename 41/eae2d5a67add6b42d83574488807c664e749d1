@@ -1,0 +1,28 @@
+tests/agent-usage-accounts.test.mjs
+  h_d82339d8725694 134,488
+tests/agent-usage-launcher.test.mjs
+  h_d82339d8725694 13-15,29,71,108,131,182
+tests/agent-usage.test.mjs
+  h_d82339d8725694 394,472
+tests/desktop-hosts.test.mjs
+  h_d82339d8725694 95
+tests/install.test.mjs
+  h_d82339d8725694 18,166,195
+tests/lib.test.mjs
+  h_d82339d8725694 105,163
+tests/skills-layout.test.mjs
+  h_d82339d8725694 25
+tests/windows-support.test.mjs
+  h_d82339d8725694 78,107,112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "41eae2d5a67add6b42d83574488807c664e749d1",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
