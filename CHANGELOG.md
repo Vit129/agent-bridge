@@ -4,6 +4,11 @@ All notable changes to agy-plugin-cc are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agy-plugin-cc follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Agent Usage counts Antigravity desktop app transcripts (`~/.gemini/antigravity/brain`) in token usage and active-provider detection, alongside the CLI, without double-counting a shared conversation.
+
 ## [2.3.6] - 2026-12-01
 
 ### Added
