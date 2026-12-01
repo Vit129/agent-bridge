@@ -1,0 +1,21 @@
+.gitignore
+  s_aad06609e3d19d::t_21b138e1950d77 13-14
+package.json
+  s_aad06609e3d19d::t_ce9f4138caa660 11-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c3c1d7f9d3c2d8a61cfeb6b5024f51c31f30a845",
+  "prompts": {},
+  "sessions": {
+    "s_aad06609e3d19d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ddee9cf3-4fc6-4f0e-ad25-8a8382f0a919",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
