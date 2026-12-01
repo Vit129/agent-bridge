@@ -1,0 +1,33 @@
+.claude-plugin/marketplace.json
+  s_581db59343cee9::t_337c312a5c534f 9,15
+.claude-plugin/plugin.json
+  s_581db59343cee9::t_a3c107ed4d4e77 3
+CHANGELOG.md
+  s_581db59343cee9::t_a788e053c3dd5a 6-10
+package.json
+  s_581db59343cee9::t_d1cd98c4e6612a 3
+plugins/agy/.claude-plugin/plugin.json
+  s_581db59343cee9::t_7892a40a74a4a1 3
+plugins/agy/.codex-plugin/plugin.json
+  s_581db59343cee9::t_29613168340560 3
+plugins/agy/scripts/lib/git-update-check.mjs
+  s_581db59343cee9::t_c94b15e05d7cc9 10
+version.json
+  s_581db59343cee9::t_892aec04254fa5 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2402347be0b57d3f2e5b3ecdbb7e8c673b0c1171",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "unknown"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
