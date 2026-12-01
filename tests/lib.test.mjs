@@ -232,6 +232,29 @@ test("[TC-LIB-14][BE-UT] digestOutput: short output unchanged, long output trunc
 
 const { detectHost } = await import("../plugins/agy/scripts/features/info.mjs");
 
+test("[TC-LIB-18][BE-IT] claude-companion route --sessions sizes a job from agy and counts agy jobs already running", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-job-route-"));
+  try {
+    const script = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../plugins/cc-for-agy/scripts/claude-companion.mjs");
+    const env = { ...process.env, AI_QUOTA_DIR: dir, CLAUDE_PLUGIN_DATA: path.join(dir, "data") };
+    const now = Math.floor(Date.now() / 1000);
+    const window = remaining => ({ remaining_pct: remaining, resets_at: now + 600 });
+    fs.writeFileSync(path.join(dir, "agy.json"), JSON.stringify({ captured_at: now, pools: { gemini: { "5h": window(40), "7d": window(90) } } }));
+    fs.writeFileSync(path.join(dir, "claude.json"), JSON.stringify({ captured_at: now, pools: { default: { "5h": window(90), "7d": window(90) } } }));
+    const job = (...args) => JSON.parse(spawnSync(process.execPath, [script, "route", "--json", ...args], { cwd: dir, env, encoding: "utf8" }).stdout).job;
+
+    assert.equal(job("--sessions", "1", "--from", "agy").decision, "stay", "agy 35% after one session");
+    assert.equal(job("--sessions", "3", "--from", "agy").target, "claude", "agy 25% after three sessions");
+
+    const stateDir = path.join(dir, "data", "state", "ws-1");
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(path.join(stateDir, "state.json"), JSON.stringify({ jobs: [{ id: "task-a", kind: "task", status: "running", sessions: 10, costPerSession: 5 }] }));
+    assert.equal(job("--sessions", "1", "--from", "agy").target, "claude", "50% already running leaves agy below its limits");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("[TC-LIB-15][BE-UT] detectHost: Claude Code shells set CLAUDECODE, anything else is Codex", () => {
   assert.equal(detectHost({ CLAUDECODE: "1" }), "claude");
   assert.equal(detectHost({}), "codex");

@@ -133,3 +133,15 @@ test('[TC-AGU-94][BE-UT][Security] no test spawns launchctl and only one runner 
   const code = stripComments(read('apps/agent-usage/launch-agents.mjs'));
   assert.equal(code.match(/(?:spawnSync|execFileSync|execFile|spawn)\(\s*launchctl\b/g)?.length, 1, 'launchctl must be spawned in realLaunchctl only.');
 });
+
+test('[TC-AGU-119][BE-UT] every skill or agent that delegates tells the source to size the job with route --sessions first', () => {
+  const delegating = [
+    'plugins/agy/cc/skills/agy-cli-runtime/SKILL.md',
+    'plugins/agy/codex/skills/agy-cli-runtime/SKILL.md',
+    'plugins/agy/agents/agy-rescue.md',
+    'plugins/cc-for-agy/skills/ask/SKILL.md',
+    'plugins/cc-for-agy/skills/handoff/SKILL.md',
+  ];
+  const missing = delegating.filter(file => !read(file).includes('route --sessions'));
+  assert.deepEqual(missing, [], 'Add the sizing step: estimate --sessions and run route --sessions before delegating.');
+});

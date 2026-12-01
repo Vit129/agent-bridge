@@ -96,26 +96,33 @@ function criticalWindow({ five, week }, { fiveHour, sevenDay }) {
   return null;
 }
 
+// One provider's headroom after `load` percent plus `reserved` percent it has already committed.
+// Both windows take the same load, matching the cost model in quota.mjs estimateCapacity; a job
+// only fits when it stays above Critical in the 5h window and the 7d window alike.
+export function assessPart({ claude, agy }, {
+  provider = "agy", agyPool = "gemini", load = 5, reserved = 0,
+  thresholds = resolveRouteThresholds(undefined)
+} = {}) {
+  const current = fiveHourFirst(provider === "agy" ? agy?.pools?.[agyPool] : claude?.pools?.default);
+  if (!current) return { provider, fits: false, reason: "no fresh 5h/7d quota" };
+  const { fiveHour, sevenDay } = thresholds[provider];
+  const five = current.five - load - reserved;
+  const week = current.week - load - reserved;
+  return { provider, fits: five > fiveHour.critical && week > sevenDay.critical, five, week };
+}
+
 // Also shipped by the companion plugin for the other host. Keep the policy identical.
 // Per-job check: would this job's sessions, at `costPerSession` % each, keep a provider above its Critical limits?
-// Both windows take the same load, matching the cost model in quota.mjs estimateCapacity.
 export function assessJob({ claude, agy }, {
   requested = "agy", agyPool = "gemini", sessions = 1, costPerSession = 5, reserved = 0,
   thresholds = resolveRouteThresholds(undefined)
 } = {}) {
-  const quota = { claude: fiveHourFirst(claude?.pools?.default), agy: fiveHourFirst(agy?.pools?.[agyPool]) };
   const alternate = requested === "agy" ? "claude" : "agy";
   const load = sessions * costPerSession;
-  const check = (provider, share) => {
-    const current = quota[provider];
-    if (!current) return { provider, fits: false, reason: "no fresh 5h/7d quota" };
-    const { fiveHour, sevenDay } = thresholds[provider];
-    // Already-running agy jobs consume agy headroom only; the claude side is untouched.
-    const taken = share + (provider === "agy" ? reserved : 0);
-    const five = current.five - taken;
-    const week = current.week - taken;
-    return { provider, fits: five > fiveHour.critical && week > sevenDay.critical, five, week };
-  };
+  // Already-running agy jobs consume agy headroom only; the claude side is untouched.
+  const check = (provider, share) => assessPart({ claude, agy }, {
+    provider, agyPool, load: share, reserved: provider === "agy" ? reserved : 0, thresholds
+  });
   const own = check(requested, load);
   if (own.fits) return { decision: "stay", target: requested, checks: [own] };
   const other = check(alternate, load);
@@ -123,6 +130,38 @@ export function assessJob({ claude, agy }, {
   const halves = [check(requested, load / 2), check(alternate, load / 2)];
   if (halves.every(half => half.fits)) return { decision: "split", target: null, checks: halves };
   return { decision: "none", target: null, checks: [own, other] };
+}
+
+// Also shipped by the companion plugin for the other host. Keep the policy identical.
+// Splits a job into two parts and projects each one in order: a part spends quota for the parts
+// after it, so splitting is only feasible when every sequential part still clears Critical in both
+// windows. Each part prefers the requested provider and falls back to the other side.
+export function planParts({ claude, agy }, {
+  requested = "agy", agyPool = "gemini", sessions = 1, costPerSession = 5, reserved = 0,
+  thresholds = resolveRouteThresholds(undefined)
+} = {}) {
+  const alternate = requested === "agy" ? "claude" : "agy";
+  const total = sessions <= 1 ? 1 : Math.floor(sessions);
+  const first = Math.ceil(total / 2);
+  const counts = total === 1 ? [1] : [first, total - first];
+  const spent = { claude: 0, agy: 0 };
+  const parts = counts.map((count, index) => {
+    const load = count * costPerSession;
+    // reserved is agy-only at the call site; a provider also carries what earlier parts already spent.
+    const committed = provider => spent[provider] + (provider === "agy" ? reserved : 0);
+    let chosen = assessPart({ claude, agy }, {
+      provider: requested, agyPool, load, reserved: committed(requested), thresholds
+    });
+    if (!chosen.fits) {
+      const fallback = assessPart({ claude, agy }, {
+        provider: alternate, agyPool, load, reserved: committed(alternate), thresholds
+      });
+      if (fallback.fits) chosen = fallback;
+    }
+    if (chosen.fits) spent[chosen.provider] += load;
+    return { index: index + 1, sessions: count, cost: load, ...chosen };
+  });
+  return { requested, agyPool, sessions: total, costPerSession, reserved, parts, feasible: parts.every(part => part.fits) };
 }
 
 // Also shipped by the companion plugin for the other host. Keep the policy identical.
