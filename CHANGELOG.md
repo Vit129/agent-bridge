@@ -3,6 +3,15 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.6.1] - 2026-12-01
+
+### Added
+- Per-job route check with dashboard panel and agent sizing ([`90a181f`](https://github.com/Vit129/agent-bridge/commit/90a181f22e2f527b7b717221dc00330496f57dcb))
+
+### Documentation
+- Configurable Auto-Route limits, desktop sign-in, release from branch ([`9a241a8`](https://github.com/Vit129/agent-bridge/commit/9a241a8c1a61a054d46773b23704ec19affaf34d))
+- Drop Active now badge, describe Auto-Route limits ([`4f86193`](https://github.com/Vit129/agent-bridge/commit/4f861932d9bb3061103d2936e84c7c57272b6970))
+
 ## [2.6.0] - 2026-12-01
 
 ### Added
