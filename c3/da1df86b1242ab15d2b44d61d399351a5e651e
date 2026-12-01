@@ -1,0 +1,16 @@
+package.json
+  h_d82339d8725694 23
+scripts/test.mjs
+  h_d82339d8725694 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c3da1df86b1242ab15d2b44d61d399351a5e651e",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
