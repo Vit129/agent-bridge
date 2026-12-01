@@ -1,0 +1,43 @@
+.agy-plugin/marketplace.json
+  s_581db59343cee9::t_ac239ed5307da5 9,15
+.claude-plugin/marketplace.json
+  s_581db59343cee9::t_a0b695b17b6057 9,15
+.claude-plugin/plugin.json
+  s_581db59343cee9::t_67e6606ff898bc 3
+CHANGELOG.md
+  s_581db59343cee9::t_aae115006883fc 6-14
+package.json
+  s_581db59343cee9::t_f6032a35eeeaf6 3
+plugins/agy/.claude-plugin/plugin.json
+  s_581db59343cee9::t_e248be52002f85 3
+plugins/agy/.codex-plugin/plugin.json
+  s_581db59343cee9::t_f334eb1378ae1f 3
+plugins/agy/scripts/lib/git-update-check.mjs
+  s_581db59343cee9::t_da9379e729ce4e 10
+plugins/cc-for-agy/.antigravity-plugin/plugin.json
+  s_581db59343cee9::t_c24732ed753b84 3
+plugins/cc-for-agy/README.md
+  s_581db59343cee9::t_a468abbacb580a 3
+plugins/cc-for-agy/package.json
+  s_581db59343cee9::t_e55b944151a2b7 3
+plugins/cc-for-agy/scripts/ask-claude-mcp.mjs
+  s_581db59343cee9::t_16f5b3969d23b3 44
+version.json
+  s_581db59343cee9::t_a8c2a5175ed32e 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "971799d4946986565f8d88f218bd25ad0cb168e2",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "unknown"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
