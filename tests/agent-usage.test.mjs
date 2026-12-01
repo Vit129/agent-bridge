@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { buildQuotaRows, forecastResetChecks, planQuotaAlerts, levelFor, defaultSettings } from '../apps/agent-usage/quota.mjs';
-import { aggregateCalls, normalizeAgyCall, normalizeClaudeCall, normalizeCopilotCall, readModelCalls } from '../apps/agent-usage/usage.mjs';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { aggregateCalls, normalizeAgyCall, normalizeClaudeCall, normalizeCopilotCall, readModelCalls, recentProviderActivity } from '../apps/agent-usage/usage.mjs';
+import { mkdtemp, mkdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { startServer } from '../apps/agent-usage/server.mjs';
@@ -478,4 +478,33 @@ test('[TC-AGU-104][BE-UT][Edge] detects the Claude trust dialog when its words a
   assert.equal(check('Quick\x1b[1Csafety\x1b[1Ccheck: Is this a project you trust?\r\n❯No, exit'), 'True');
   assert.equal(check('Do\x1b[1Gyou\x1b[8Gtrust\x1b[14Gthis\x1b[19Gfolder?'), 'True');
   assert.equal(check('❯ Try "/usage"'), 'False');
+});
+
+test('[TC-AGU-106][BE-IT] counts Antigravity app and CLI transcripts once and sees app activity', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-agy-app-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const time = Date.parse('2026-12-01T10:00:00Z');
+  const cliHome = path.join(root, '.gemini', 'antigravity-cli');
+  const appHome = path.join(root, '.gemini', 'antigravity');
+  const step = (index, tokens) => JSON.stringify({ type: 'PLANNER_RESPONSE', step_index: index, model: 'm',
+    created_at: new Date(time).toISOString(), input_tokens: tokens, output_tokens: 0, status: 'DONE' });
+  const write = async (home, conversation, lines) => {
+    const logs = path.join(home, 'brain', conversation, '.system_generated', 'logs');
+    await mkdir(logs, { recursive: true });
+    const file = path.join(logs, 'transcript.jsonl');
+    await writeFile(file, lines.join('\n'));
+    await utimes(file, time / 1000, time / 1000);
+  };
+  await write(cliHome, 'cli-1', [step(1, 10)]);
+  await write(appHome, 'app-1', [step(1, 20)]);
+  await write(cliHome, 'both', [step(1, 5)]);
+  await write(appHome, 'both', [step(1, 5)]);
+  const calls = await readModelCalls({ env: { HOME: root }, providers: ['agy'], now: time });
+  assert.deepEqual(aggregateCalls(calls, 7, time), [{ provider: 'agy', model: 'm', calls: 3, tokens: 35, okPct: 100, avgMs: null }]);
+  assert.equal(await recentProviderActivity('agy', cliHome, time + 1000), time);
+  await rm(cliHome, { recursive: true, force: true });
+  assert.ok(await recentProviderActivity('agy', cliHome, time + 1000));
+  await rm(appHome, { recursive: true, force: true });
+  assert.equal(await recentProviderActivity('agy', cliHome, time), undefined);
+  assert.deepEqual(await readModelCalls({ env: { HOME: root }, providers: ['agy'], now: time }), []);
 });

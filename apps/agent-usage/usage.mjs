@@ -85,6 +85,9 @@ export function aggregateCalls(calls, days, now = Date.now()) {
 
 const sessionFolders = { claude: 'projects', agy: 'brain', copilot: 'session-state', codex: 'sessions' };
 const sessionRoot = (provider, home) => path.join(home, sessionFolders[provider]);
+// The Antigravity desktop app writes the same transcripts to a sibling of the CLI home.
+// shortcut: only the default `antigravity-cli` home gets its sibling; a manual home is read as given, when a custom app layout appears.
+const agyHomes = home => path.basename(home) === 'antigravity-cli' ? [home, path.join(path.dirname(home), 'antigravity')] : [home];
 const agyTranscript = (root, conversation) => path.join(root, conversation, '.system_generated', 'logs', 'transcript.jsonl');
 const copilotTranscript = (root, session) => path.join(root, session, 'events.jsonl');
 const codexTranscript = name => /^rollout-.*\.jsonl$/.test(name);
@@ -104,11 +107,16 @@ export async function recentProviderActivity(provider, home, now) {
   if (provider === 'claude' || provider === 'codex') {
     files = await matchingFiles(root, provider === 'claude' ? name => name.endsWith('.jsonl') : codexTranscript, true);
   } else {
-    const folders = await directories(root).catch(() => []);
-    files = provider === 'agy' ? folders.map(folder => agyTranscript(root, folder))
-      : folders.map(folder => copilotTranscript(root, folder));
     if (provider === 'agy') {
-      files.push(...await matchingFiles(path.join(home, 'conversations'), name => name.endsWith('.pb')));
+      files = (await Promise.all(agyHomes(home).map(async agyHome => {
+        const brain = sessionRoot('agy', agyHome);
+        const folders = await directories(brain).catch(() => []);
+        return [...folders.map(folder => agyTranscript(brain, folder)),
+          ...await matchingFiles(path.join(agyHome, 'conversations'), name => name.endsWith('.pb'))];
+      }))).flat();
+    } else {
+      const folders = await directories(root).catch(() => []);
+      files = folders.map(folder => copilotTranscript(root, folder));
     }
   }
   let latest = 0;
@@ -198,9 +206,11 @@ export async function readModelCalls({ env = process.env, now = Date.now(), prov
     })(),
     (async () => {
       if (!providers.includes('agy')) return;
-      for (const conversation of await directories(roots.agy)) {
-        const transcript = agyTranscript(roots.agy, conversation);
-        await readRecentLines(transcript, since, line => add(normalizeAgyCall(line, conversation)));
+      for (const agyHome of agyHomes(cliHome('agy', env))) {
+        const brain = sessionRoot('agy', agyHome);
+        for (const conversation of await directories(brain)) {
+          await readRecentLines(agyTranscript(brain, conversation), since, line => add(normalizeAgyCall(line, conversation)));
+        }
       }
     })(),
     (async () => {
