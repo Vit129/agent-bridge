@@ -1,0 +1,20 @@
+ARCHITECTURE.md
+  s_581db59343cee9::t_7760f3807f1214 34,60
+  s_581db59343cee9::t_82cb092d5347df 44,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9a241a8c1a61a054d46773b23704ec19affaf34d",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "claude-haiku-5.5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
