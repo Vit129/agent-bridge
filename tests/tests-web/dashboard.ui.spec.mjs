@@ -38,6 +38,23 @@ test('[TC-AGU-114][FE-IT][Alternative] rejects a 7d weekly floor at or above cri
   await expect(view.dialog).toBeVisible();
 });
 
+test('[TC-AGU-116][FE-IT][Success] Check job shows each provider usage and the per-job decision', async ({ page }) => {
+  await page.route('**/api/route/job**', route => route.fulfill({
+    json: {
+      sessions: 3, costPerSession: 5, from: 'agy',
+      usage: { claude: { fiveHour: 10, sevenDay: 10 }, agy: { fiveHour: 60, sevenDay: null } },
+      job: { decision: 'alternate', target: 'claude', checks: [] },
+    },
+  }));
+  const view = await dashboard(page);
+  await view.openSettings();
+  await view.selectTab('route');
+  await page.getByTestId('txt_jobSessions_monitorPage').fill('3');
+  await page.getByTestId('btn_checkJob_monitorPage').click();
+  await expect(page.getByTestId('lbl_jobUsage_monitorPage')).toContainText('Antigravity: 5h used 60%, 7d used unavailable');
+  await expect(page.getByTestId('lbl_jobResult_monitorPage')).toHaveText('Move the job to Claude Code. The current provider would fall below its limits.');
+});
+
 test('[TC-AGU-108][FE-IT][Success] shows the package version after the title, visible in light and dark', async ({ page }) => {
   await dashboard(page);
   const label = page.getByTestId('lbl_appVersion_monitorPage');

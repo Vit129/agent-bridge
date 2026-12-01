@@ -239,6 +239,16 @@
               </div>
             </details>
           </div>
+          <div class="route-job">
+            <h4 data-label="job.heading"></h4>
+            <div class="settings-fields">
+              <label><span data-label="job.sessions"></span><input id="job-sessions" type="number" min="1" max="100" step="1" value="1" data-testid="txt_jobSessions_monitorPage"></label>
+              <label><span data-label="job.cost"></span><input id="job-cost" type="number" min="1" max="100" step="1" placeholder="5" data-testid="txt_jobCost_monitorPage"></label>
+            </div>
+            <button type="button" class="action" id="check-job" data-label="job.check" data-testid="btn_checkJob_monitorPage"></button>
+            <ul id="job-usage" class="plan-caption" data-testid="lbl_jobUsage_monitorPage"></ul>
+            <p id="job-result" class="plan-caption" role="status" data-testid="lbl_jobResult_monitorPage"></p>
+          </div>
           <div class="route-state">
             <h4 data-label="route.currentState"></h4>
             <ul id="settings-route-state" data-testid="lbl_settingsRouteState_monitorPage"></ul>

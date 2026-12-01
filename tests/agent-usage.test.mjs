@@ -8,6 +8,8 @@ import { aggregateCalls, normalizeAgyCall, normalizeClaudeCall, normalizeCopilot
 import { mkdtemp, mkdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { jobCheck } from '../apps/agent-usage/job-check.mjs';
+import { resolveRouteThresholds } from '../plugins/agy/scripts/lib/quota-route.mjs';
 import { startServer } from '../apps/agent-usage/server.mjs';
 import { createLiveQuotaReader } from '../apps/agent-usage/live-quota.mjs';
 import { parseAgyQuota, parseCodexQuota, parseCopilotQuota } from '../apps/agent-usage/provider-quota.mjs';
@@ -507,6 +509,20 @@ test('[TC-AGU-106][BE-IT] counts Antigravity app and CLI transcripts once and se
   await rm(appHome, { recursive: true, force: true });
   assert.equal(await recentProviderActivity('agy', cliHome, time), undefined);
   assert.deepEqual(await readModelCalls({ env: { HOME: root }, providers: ['agy'], now: time }), []);
+});
+
+test('[TC-AGU-115][BE-UT] jobCheck reports used percent per provider and the per-job decision', () => {
+  const window = remaining => ({ state: 'live', effectiveRemainingPct: remaining });
+  const shared = {
+    claude: { pools: { default: { '5h': window(90), '7d': window(90) } } },
+    agy: { activePool: 'gemini', pools: { gemini: { '5h': window(40), '7d': window(90) } } },
+  };
+  const result = jobCheck(shared, { sessions: 1, costPerSession: 5, from: 'agy', thresholds: resolveRouteThresholds(undefined) });
+  assert.deepEqual(result.usage, { claude: { fiveHour: 10, sevenDay: 10 }, agy: { fiveHour: 60, sevenDay: 10 } });
+  assert.equal(result.job.decision, 'stay');
+  const stale = jobCheck({ ...shared, agy: { activePool: 'gemini', pools: { gemini: { '5h': { state: 'aging' }, '7d': window(90) } } } },
+    { sessions: 1, costPerSession: 5, thresholds: resolveRouteThresholds(undefined) });
+  assert.equal(stale.usage.agy.fiveHour, null, 'a stale window reports no usage instead of a guess');
 });
 
 test('[TC-AGU-107][BE-IT] /api/quota reports the package version for the dashboard header', async t => {

@@ -14,6 +14,28 @@ for (const element of document.querySelectorAll('[data-label]')) element.textCon
 for (const element of document.querySelectorAll('[data-label-aria]')) element.setAttribute('aria-label', labelText[element.dataset.labelAria]);
 for (const element of document.querySelectorAll('[data-label-placeholder]')) element.setAttribute('placeholder', labelText[element.dataset.labelPlaceholder]);
 const routeThresholdInputs = [...form.querySelectorAll('[data-route-threshold]')];
+const jobSessions = document.querySelector('#job-sessions');
+const jobCost = document.querySelector('#job-cost');
+const jobUsage = document.querySelector('#job-usage');
+const jobResult = document.querySelector('#job-result');
+document.querySelector('#check-job').addEventListener('click', async () => {
+  const params = new URLSearchParams({ sessions: jobSessions.value });
+  if (jobCost.value !== '') params.set('cost', jobCost.value);
+  try {
+    renderJob(await request(`/api/route/job?${params}`));
+  } catch (error) {
+    jobUsage.replaceChildren();
+    jobResult.textContent = error.message;
+  }
+});
+function renderJob(data) {
+  jobUsage.replaceChildren(...Object.entries(data.usage).map(([provider, windows]) => {
+    const item = document.createElement('li');
+    item.textContent = format.jobUsage(text.routeProviderNames[provider], windows.fiveHour, windows.sevenDay);
+    return item;
+  }));
+  jobResult.textContent = format.jobDecision(data.job, text.routeProviderNames);
+}
 const routeDefaults = { fiveHour: { critical: 30, low: 60 }, sevenDay: { critical: 30, weeklyFloor: 10 } };
 const accountSettings = form.querySelector('.account-settings');
 const accountGroups = [...accountSettings.querySelectorAll('[data-account-provider]')];

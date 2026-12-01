@@ -8,6 +8,7 @@ export const creditStatusLabels = { available: 'Available', used: 'Used', unknow
 export const accountKindLabels = { current: 'Current CLI account', default: 'Default folder', manual: 'Configured folder', managed: 'Managed account' };
 
 export const text = {
+  jobUnknown: 'unavailable',
   domLabels: {
     'app.title': 'Agent Usage',
     'theme.light': 'Light mode',
@@ -99,6 +100,7 @@ export const text = {
     'settings.cancel': 'Cancel',
     'settings.save': 'Save settings',
     'level.watch': levelLabels.watch, 'level.low': levelLabels.low, 'level.critical': levelLabels.critical,
+    'job.heading': 'Check a job', 'job.sessions': 'Sessions', 'job.cost': 'Cost per session (%)', 'job.check': 'Check job',
     'route.fiveHour': routeLabels.fiveHour, 'route.sevenDay': routeLabels.sevenDay, 'route.weeklyFloor': routeLabels.weeklyFloor,
   },
   noScheduledChecks: 'No scheduled checks.',
@@ -151,6 +153,13 @@ export const text = {
 
 export const format = {
   alertTitle: count => `${count} quota ${count === 1 ? 'alert' : 'alerts'}`,
+  jobUsage: (name, fiveHour, sevenDay) => `${name}: 5h used ${fiveHour === null ? text.jobUnknown : `${fiveHour}%`}, 7d used ${sevenDay === null ? text.jobUnknown : `${sevenDay}%`}`,
+  jobDecision: (job, names) => ({
+    stay: `Run on ${names[job.target]}. It fits within its limits.`,
+    alternate: `Move the job to ${names[job.target]}. The current provider would fall below its limits.`,
+    split: 'Split the job across both providers. Each side stays within its limits.',
+    none: 'Neither provider fits this job. Ask before running.',
+  })[job.decision],
   routeFiveHourOrder: (label, critical, low) => `${label}${windowNames['5h']} critical (${critical}%) must be lower than low (${low}%).`,
   routeSevenDayOrder: (label, floor, critical) => `${label}${windowNames['7d']} weekly floor (${floor}%) must be lower than critical (${critical}%).`,
   alertLine: (provider, short, percent, level) => `${provider} ${short} · ${percent}% ${levelLabels[level].toLowerCase()}`,

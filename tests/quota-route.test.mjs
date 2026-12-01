@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chooseRoute, readRouteThresholds, resolveRouteThresholds, routeThresholdProblem } from "../plugins/agy/scripts/lib/quota-route.mjs";
+import { assessJob, chooseRoute, readRouteThresholds, resolveRouteThresholds, routeThresholdProblem } from "../plugins/agy/scripts/lib/quota-route.mjs";
 
 const live = effectiveRemainingPct => ({ state: "live", effectiveRemainingPct });
 // Same critical for both windows, so the cases below keep their original meaning.
@@ -109,8 +109,36 @@ test("[TC-QAR-13][BE-UT] lets per-provider thresholds change the decision and fa
   assert.deepEqual(readRouteThresholds(env), resolveRouteThresholds(undefined));
 });
 
-test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors an explicit override", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {  const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-auto-route-"));
+test("[TC-QAR-15][BE-UT] assesses each job against both providers: stay, alternate, split or none", () => {
+  const job = (sessions, args) => assessJob(windows(args), { requested: "agy", sessions, costPerSession: 5 });
+  assert.equal(job(1, { a5: 90, a7: 90, c5: 90, c7: 90 }).decision, "stay");
+  assert.equal(job(1, { a5: 32, a7: 90, c5: 90, c7: 90 }).target, "claude", "agy 27% after the job, claude fits");
+  assert.equal(job(4, { a5: 45, a7: 90, c5: 45, c7: 90 }).decision, "split", "each side takes half: 35% left");
+  assert.equal(job(10, { a5: 35, a7: 90, c5: 35, c7: 90 }).decision, "none");
+  assert.equal(assessJob({ agy: windows({ a5: 32, a7: 90 }).agy }, { requested: "agy", sessions: 1 }).decision, "none", "no fresh claude quota to receive the job");
+});
+
+test("[TC-QAR-16][BE-IT] route --sessions reports whether a job fits on either provider", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-job-route-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL("../plugins/agy/scripts/agy-companion.mjs", import.meta.url));
+  const env = { ...process.env, CLAUDECODE: "1", AI_QUOTA_DIR: dir, AGENT_USAGE_STATE_DIR: dir, CLAUDE_PLUGIN_DATA: path.join(dir, "data") };
+  const writeQuota = (provider, pool, remaining) => {
+    const now = Math.floor(Date.now() / 1000);
+    const window = { remaining_pct: remaining, resets_at: now + 600 };
+    fs.writeFileSync(path.join(dir, `${provider}.json`), JSON.stringify({ captured_at: now, pools: { [pool]: { "5h": window, "7d": window } } }));
+  };
+  writeQuota("agy", "gemini", 40);
+  writeQuota("claude", "default", 90);
+  const run = (...args) => spawnSync(process.execPath, [script, "route", ...args], { cwd: dir, env, encoding: "utf8" });
+  const job = (...args) => JSON.parse(run("--json", ...args).stdout).job;
+
+  assert.equal(job("--sessions", "1").decision, "stay", "agy 35% after one 5% session");
+  assert.equal(job("--sessions", "3").target, "claude", "agy 25% after three sessions, claude has room");
+  assert.equal(run("--sessions", "0").status, 1);
+});
+
+test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors an explicit override", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {  const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-auto-route-"));  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const log = path.join(dir, "calls");
   const data = path.join(dir, "data");
   const script = fileURLToPath(new URL("../plugins/agy/scripts/agy-companion.mjs", import.meta.url));

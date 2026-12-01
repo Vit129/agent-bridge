@@ -29,7 +29,7 @@ function printUsage() {
       "  node scripts/agy-companion.mjs status [job-id] [--wait] [--all] [--json]",
       "  node scripts/agy-companion.mjs result [job-id] [--json]",
       "  node scripts/agy-companion.mjs cancel [job-id] [--json]",
-      "  node scripts/agy-companion.mjs route [--preferred <claude|agy>] [--model <name>] [--min-5h <n>] [--min-7d <n>] [--json]"
+      "  node scripts/agy-companion.mjs route [--preferred <claude|agy>] [--model <name>] [--min-5h <n>] [--min-7d <n>] [--sessions <n> --cost <pct>] [--json]"
     ].join("\n")
   );
 }
