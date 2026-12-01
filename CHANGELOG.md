@@ -3,6 +3,14 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.6.0] - 2026-12-01
+
+### Added
+- Dev+QA translator for settings, route window labels, version sync ([`f435e3a`](https://github.com/Vit129/agent-bridge/commit/f435e3a6a229e11574cb07294a459f1e48a9ea58))
+
+### Fixed
+- Stage every version file the bump touches ([`3efd702`](https://github.com/Vit129/agent-bridge/commit/3efd7027edacf29eb4394fd4f77b7fcd0f20fecb))
+
 ## [2.5.1] - 2026-12-01
 
 ### Added
