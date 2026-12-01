@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 // plugins/agy owns these; the cc-for-agy copies are generated. agy.mjs (with process.mjs and usage.mjs)
 // lets a split plan sent from agy run its agy tasks.
-export const SHARED_LIB_FILES = ["quota-route.mjs", "quota-state.mjs", "route-brief.mjs", "split-plan.mjs", "agy.mjs", "process.mjs", "usage.mjs"];
+export const SHARED_LIB_FILES = ["quota-route.mjs", "quota-state.mjs", "route-brief.mjs", "split-plan.mjs", "running-jobs.mjs", "agy.mjs", "process.mjs", "usage.mjs"];
 // plugins/cc-for-agy owns these; the plugins/agy copy lets a split plan sent from Claude run its claude tasks.
 export const REVERSE_LIB_FILES = ["claude.mjs"];
 
