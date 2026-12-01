@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { resolveStateRoot } from "./state.mjs";
+import { sharedRunningEntries } from "./running-jobs.mjs";
 
 export const DEFAULT_COST_PER_SESSION = 5;
 
@@ -13,18 +14,18 @@ function jobLoad(job) {
   return sessions * cost;
 }
 
-// Total agy load (percent) reserved by task jobs already running or queued in every workspace.
+// Total agy load (percent) reserved by task jobs already running or queued. Counts every workspace's
+// state.json under `root` and the shared registry, which both plugins can read, deduplicated by job id.
 // Jobs recorded before sizing existed count as one session at the default cost.
-export function runningLoad({ root, env = process.env } = {}) {
+export function runningLoad({ root, env = process.env, now = Date.now() } = {}) {
+  const loads = new Map();
   const stateRoot = root ?? resolveStateRoot(env);
-  let entries;
+  let entries = [];
   try {
     entries = fs.readdirSync(stateRoot, { withFileTypes: true });
   } catch {
-    return 0;
+    entries = [];
   }
-
-  let total = 0;
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
     try {
@@ -32,11 +33,14 @@ export function runningLoad({ root, env = process.env } = {}) {
       for (const job of state.jobs ?? []) {
         if (job.kind !== "task") continue;
         if (job.status !== "running" && job.status !== "queued") continue;
-        total += jobLoad(job);
+        loads.set(job.id ?? `${entry.name}:${loads.size}`, jobLoad(job));
       }
     } catch {
       // Unreadable or malformed workspace state must not block routing.
     }
   }
-  return total;
+  for (const entry of sharedRunningEntries({ env, now })) {
+    if (!loads.has(entry.id)) loads.set(entry.id, jobLoad(entry));
+  }
+  return [...loads.values()].reduce((total, load) => total + load, 0);
 }
