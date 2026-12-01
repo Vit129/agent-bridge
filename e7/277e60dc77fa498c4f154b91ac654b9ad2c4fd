@@ -1,0 +1,46 @@
+plugins/cc-for-agy/skills/status/SKILL.md
+  s_aad06609e3d19d::t_4deb0590b5dfc8 1-16
+scripts/set-release-version.mjs
+  s_aad06609e3d19d::t_4deb0590b5dfc8 22
+plugins/cc-for-agy/skills/transfer/SKILL.md
+  s_aad06609e3d19d::t_4deb0590b5dfc8 1-13
+plugins/cc-for-agy/README.md
+  s_aad06609e3d19d::t_f814e3ca57c890 1
+plugins/cc-for-agy/skills/handoff/SKILL.md
+  s_aad06609e3d19d::t_4deb0590b5dfc8 1-18
+plugins/cc-for-agy/skills/ask/SKILL.md
+  s_aad06609e3d19d::t_4deb0590b5dfc8 1-17
+README.md
+  s_aad06609e3d19d::t_7c94bab8102c08 72,74,113,124,127-137
+  s_aad06609e3d19d::t_6cd841c57437be 138
+plugins/cc-for-agy/.antigravity-plugin/plugin.json
+  s_aad06609e3d19d::t_4deb0590b5dfc8 1-9
+ARCHITECTURE.md
+  s_aad06609e3d19d::t_f814e3ca57c890 30-31
+.agy-plugin/marketplace.json
+  s_aad06609e3d19d::t_4deb0590b5dfc8 13
+tests/release-version.test.mjs
+  s_aad06609e3d19d::t_4deb0590b5dfc8 24,40
+scripts/check-version.mjs
+  s_aad06609e3d19d::t_4deb0590b5dfc8 28
+CHANGELOG.md
+  s_aad06609e3d19d::t_7c94bab8102c08 9-14
+scripts/package-cc-for-agy.mjs
+  s_aad06609e3d19d::t_4deb0590b5dfc8 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e7277e60dc77fa498c4f154b91ac654b9ad2c4fd",
+  "prompts": {},
+  "sessions": {
+    "s_aad06609e3d19d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ddee9cf3-4fc6-4f0e-ad25-8a8382f0a919",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
