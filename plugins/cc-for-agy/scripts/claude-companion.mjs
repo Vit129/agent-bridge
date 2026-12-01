@@ -709,7 +709,7 @@ async function main() {
           "  node scripts/claude-companion.mjs cancel [job-id] [--json]",
           "  node scripts/claude-companion.mjs route [--preferred <claude|agy>] [--model <name>] [--sessions <n> --cost <pct> --from <claude|agy>] [--json]",
           "  node scripts/claude-companion.mjs plan [--from <claude|agy>] [--sessions <n>] [--cost <pct>] [--parts <n> | --tasks-file <json>] [--model <name>] [--json] [task]",
-          "  node scripts/claude-companion.mjs split <plan-file> --confirm [--json]",
+          "  node scripts/claude-companion.mjs split <plan-file> --confirm [--parallel <n>] [--json]",
           "  node scripts/claude-companion.mjs transfer [--notes <text>] [notes]",
           "  node scripts/claude-companion.mjs ask [--route auto|off] [--model <name>] [--effort <low|medium|high>] [--resume <id>] [--persist] [--no-tools] [--edit] [--background] <prompt>",
           "  node scripts/claude-companion.mjs review [--route auto|off] [--staged] [--base <ref>] [--deep] [--model <name>] [--background] [focus]",

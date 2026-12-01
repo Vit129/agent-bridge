@@ -8,7 +8,7 @@ import { runClaudePrompt } from "../lib/claude.mjs";
 import { readAllQuota } from "../lib/quota-state.mjs";
 import { readRouteThresholds } from "../lib/quota-route.mjs";
 import { runningLoad } from "../lib/running-load.mjs";
-import { CLAUDE_TASK_TIMEOUT_MS, readProposal, renderSendReport, sendSplit } from "../lib/split-plan.mjs";
+import { CLAUDE_TASK_TIMEOUT_MS, parseParallel, readProposal, renderSendReport, sendSplit } from "../lib/split-plan.mjs";
 import { renderTaskResult } from "../lib/render.mjs";
 import { listJobs, resolveStateDir } from "../lib/state.mjs";
 import { appendUsageLog } from "../lib/usage.mjs";
@@ -124,7 +124,8 @@ async function handleSplitSend(options, { cwd, workspaceRoot }) {
     readQuota: readAllQuota,
     reservedFor: provider => runningLoad({ provider }),
     thresholds: readRouteThresholds(),
-    ledger: event => appendSplitLedger(stateDir, { kind: "task", ...event })
+    ledger: event => appendSplitLedger(stateDir, { kind: "task", ...event }),
+    concurrency: parseParallel(options.parallel)
   });
   if (outcome.stopped) process.exitCode = outcome.results.at(-1)?.exitCode || 1;
   outputResult(options.json ? outcome : renderSendReport(outcome), options.json);
@@ -140,7 +141,7 @@ function appendSplitLedger(stateDir, event) {
 
 export async function handleTask(argv) {
   const { options, positionals } = parseCommandInput(argv, {
-    valueOptions: ["cwd", "prompt-file", "conversation", "model", "tier", "effort", "project", "add-dir", "log-file", "print-timeout", "route", "sessions", "cost", "split"],
+    valueOptions: ["cwd", "prompt-file", "conversation", "model", "tier", "effort", "project", "add-dir", "log-file", "print-timeout", "route", "sessions", "cost", "split", "parallel"],
     repeatableOptions: ["add-dir"],
     booleanOptions: [
       "json",

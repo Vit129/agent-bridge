@@ -5,7 +5,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { readProposal, readTasksInput, sendSplit } from "../plugins/agy/scripts/lib/split-plan.mjs";
+import { parseParallel, readProposal, readTasksInput, sendSplit } from "../plugins/agy/scripts/lib/split-plan.mjs";
 import { assessJob, planTasks, reservedOn } from "../plugins/agy/scripts/lib/quota-route.mjs";
 import { syncRunningJob } from "../plugins/agy/scripts/lib/running-jobs.mjs";
 import { runningLoad } from "../plugins/agy/scripts/lib/running-load.mjs";
@@ -98,4 +98,37 @@ test("[TC-SPL-06][BE-UT] running load is counted per provider and subtracts only
   const plan = planTasks(quota({ c5: 62 }), { requested: "claude", tasks: [{ sessions: 1 }], reserved: { agy: 0, claude: 30 } });
   assert.equal(plan.parts[0].provider, "agy");
   assert.equal(assessJob(quota({ c5: 62 }), { requested: "claude", reserved: { claude: 30 } }).decision, "alternate");
+});
+
+test("[TC-SPL-07][BE-UT] --parallel runs independent tasks at once, waits on dependsOn, and counts started load", async () => {
+  let active = 0;
+  let peak = 0;
+  const log = [];
+  const gate = {};
+  const runner = provider => async p => {
+    active += 1;
+    peak = Math.max(peak, active);
+    log.push(`start ${p.index}`);
+    await new Promise(resolve => { gate[p.index] = resolve; setTimeout(resolve, 10); });
+    active -= 1;
+    log.push(`end ${p.index}`);
+    return { exitCode: 0, rendered: provider };
+  };
+  const runners = { claude: runner("claude"), agy: runner("agy") };
+  const proposal = { from: "claude", agyPool: "gemini", costPerSession: 5, parts: [part(1, "claude"), part(2, "agy"), part(3, "claude", { dependsOn: [1, 2] })] };
+  const outcome = await sendSplit(proposal, { runners, readQuota: () => quota(), concurrency: 3 });
+  assert.equal(outcome.status, "split-sent");
+  assert.equal(peak, 2, "tasks 1 and 2 overlap; task 3 waits for both");
+  assert.ok(log.indexOf("start 3") > log.indexOf("end 1") && log.indexOf("start 3") > log.indexOf("end 2"));
+  assert.deepEqual(outcome.results.map(r => r.part), [1, 2, 3]);
+
+  // Started tasks spend headroom even while still running: claude 42% fits two 5% tasks at once, not three.
+  const calls = [];
+  const three = { from: "claude", agyPool: "gemini", costPerSession: 5, parts: [part(1, "claude"), part(2, "claude"), part(3, "claude")] };
+  const capped = await sendSplit(three, { runners: fakeRunners(calls), readQuota: () => quota({ c5: 42 }), concurrency: 3 });
+  assert.deepEqual(calls.map(c => c[1]).sort(), [1, 2]);
+  assert.match(capped.stopped, /Task 3 no longer fits/);
+
+  assert.throws(() => parseParallel("0"), /--parallel/);
+  assert.equal(parseParallel(undefined), 1);
 });

@@ -6,7 +6,7 @@ import { runClaudePrompt } from "./lib/claude.mjs";
 import { readAllQuota, resolveAgyPool } from "./lib/quota-state.mjs";
 import { readRouteThresholds } from "./lib/quota-route.mjs";
 import { runningLoad } from "./lib/running-load.mjs";
-import { CLAUDE_TASK_TIMEOUT_MS, buildProposal, parseFrom, readProposal, readTasksInput, renderPlanReport, renderSendReport, sendSplit, writeProposal } from "./lib/split-plan.mjs";
+import { CLAUDE_TASK_TIMEOUT_MS, buildProposal, parseFrom, parseParallel, readProposal, readTasksInput, renderPlanReport, renderSendReport, sendSplit, writeProposal } from "./lib/split-plan.mjs";
 import { syncRunningJob } from "./lib/running-jobs.mjs";
 import { appendUsageLog, generateJobId, nowIso, resolveStateDir, resolveWorkspaceRoot, upsertJob } from "./lib/state.mjs";
 
@@ -89,7 +89,8 @@ export async function handleSplit(options, positionals) {
     readQuota: readAllQuota,
     reservedFor: provider => runningLoad({ provider }),
     thresholds: readRouteThresholds(),
-    ledger
+    ledger,
+    concurrency: parseParallel(options.parallel)
   });
   if (outcome.stopped) process.exitCode = outcome.results.at(-1)?.exitCode || 1;
   print(options.json ? outcome : renderSendReport(outcome), options.json);

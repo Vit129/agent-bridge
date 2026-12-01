@@ -10,6 +10,14 @@ export const PROVIDERS = ["claude", "agy"];
 // A Claude task edits files and can run long; the one-shot default (5 min) would cut it off.
 export const CLAUDE_TASK_TIMEOUT_MS = 60 * 60 * 1000;
 
+// --parallel <n>: how many tasks may run at once. Absent means one after another.
+export function parseParallel(value) {
+  if (value === undefined) return 1;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1 || n > 8) throw new Error("--parallel must be a whole number from 1 to 8.");
+  return n;
+}
+
 export function parseFrom(value, fallback) {
   const from = value ?? fallback;
   if (!PROVIDERS.includes(from)) throw new Error("--from must be agy or claude.");
@@ -109,49 +117,72 @@ export function readProposal(file) {
   return { ...proposal, parts };
 }
 
-// Sends a confirmed plan task by task to the provider each task names. Before each task it re-checks
-// that provider's quota with the load already running there plus every task sent before, because
-// earlier tasks spent headroom: a task that no longer fits stops the run instead of being moved.
-// A task whose dependency failed or was not sent is not sent either.
-// runners: { claude(task), agy(task) } -> Promise<{ exitCode, rendered }>; reservedFor(provider) -> percent.
-export async function sendSplit(proposal, { runners, readQuota, reservedFor = () => 0, thresholds, ledger = () => {} }) {
-  const sent = { claude: 0, agy: 0 };
+// Sends a confirmed plan to the provider each task names, starting tasks in plan order with up to
+// `concurrency` running at once (1 = one after another). A task starts only when every task in its
+// dependsOn has completed. Before a task starts its provider's quota is re-checked against the load
+// that was already running when the send began plus every task this run has started, because those
+// spend headroom; a task that no longer fits stops the run instead of being moved. After a stop or a
+// failure no new task starts; tasks already running finish.
+// runners: { claude(task), agy(task) } -> Promise<{ exitCode, rendered, jobId? }>; reservedFor(provider) -> percent.
+export async function sendSplit(proposal, { runners, readQuota, reservedFor = () => 0, thresholds, ledger = () => {}, concurrency = 1 }) {
+  const limit = Math.max(1, Math.floor(Number(concurrency)) || 1);
+  // Snapshot once: our own tasks register as running jobs, so reading again would count them twice.
+  const reserved = Object.fromEntries(PROVIDERS.map(provider => [provider, reservedFor(provider)]));
+  const started = { claude: 0, agy: 0 };
   const done = new Set();
   const results = [];
+  const running = new Set();
+  const queue = [...proposal.parts];
   let stopped = null;
 
-  for (const part of proposal.parts) {
-    const index = part.index;
-    const provider = part.provider;
-    const missing = (part.dependsOn ?? []).filter(dep => !done.has(dep));
-    if (missing.length) {
-      stopped = `Task ${index} waits on task(s) ${missing.join(", ")}, which did not complete.`;
-      break;
-    }
+  const launch = part => {
     const sessions = Number.isFinite(part.sessions) && part.sessions > 0 ? part.sessions : 1;
     const load = sessions * (proposal.costPerSession ?? 5);
+    const { index, provider } = part;
     const check = assessPart(readQuota(), {
-      provider, agyPool: proposal.agyPool, load, reserved: reservedFor(provider) + sent[provider], thresholds
+      provider, agyPool: proposal.agyPool, load, reserved: reserved[provider] + started[provider], thresholds
     });
     if (!check.fits) {
       ledger({ status: "split-stopped", from: proposal.from, part: index, provider, ...check });
       const detail = check.five === undefined ? check.reason : `5h ${pct(check.five)}, 7d ${pct(check.week)}`;
       stopped = `Task ${index} no longer fits on ${provider} (${detail}). Stopped before sending it.`;
-      break;
+      return false;
     }
+    started[provider] += load;
     ledger({ status: "split-part", from: proposal.from, part: index, provider, sessions, costPerSession: proposal.costPerSession });
-    const run = await runners[provider]({ ...part, sessions });
-    sent[provider] += load;
-    const ok = run.exitCode === 0;
-    results.push({ part: index, provider, sessions, status: ok ? "completed" : "failed", exitCode: run.exitCode, jobId: run.jobId ?? null, rendered: run.rendered ?? "" });
-    if (!ok) {
-      stopped = `Task ${index} failed on ${provider} (exit ${run.exitCode}).`;
+    const promise = Promise.resolve()
+      .then(() => runners[provider]({ ...part, sessions }))
+      .catch(error => ({ exitCode: 1, rendered: error instanceof Error ? error.message : String(error) }))
+      .then(run => {
+        const ok = run.exitCode === 0;
+        results.push({ part: index, provider, sessions, status: ok ? "completed" : "failed", exitCode: run.exitCode, jobId: run.jobId ?? null, rendered: run.rendered ?? "" });
+        if (ok) done.add(index);
+        else stopped ??= `Task ${index} failed on ${provider} (exit ${run.exitCode}).`;
+        running.delete(promise);
+      });
+    running.add(promise);
+    return true;
+  };
+
+  while (queue.length && !stopped) {
+    const part = queue[0];
+    const deps = part.dependsOn ?? [];
+    if (deps.every(dep => done.has(dep)) && running.size < limit) {
+      queue.shift();
+      if (!launch(part)) break;
+      continue;
+    }
+    if (running.size === 0) {
+      // Nothing running can complete the missing dependency (it failed, is later in the plan, or does not exist).
+      stopped = `Task ${part.index} waits on task(s) ${deps.filter(dep => !done.has(dep)).join(", ")}, which did not complete.`;
       break;
     }
-    done.add(index);
+    await Promise.race(running);
   }
+  await Promise.all(running);
 
-  const complete = !stopped && results.length === proposal.parts.length;
+  results.sort((a, b) => a.part - b.part);
+  const complete = !stopped && results.length === proposal.parts.length && results.every(result => result.status === "completed");
   return { status: complete ? "split-sent" : "split-stopped", total: proposal.parts.length, results, stopped };
 }
 
