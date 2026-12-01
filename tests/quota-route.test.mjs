@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { assessJob, chooseRoute, readRouteThresholds, resolveRouteThresholds, routeThresholdProblem } from "../plugins/agy/scripts/lib/quota-route.mjs";
+import { assessJob, assessPart, chooseRoute, planParts, readRouteThresholds, resolveRouteThresholds, routeThresholdProblem } from "../plugins/agy/scripts/lib/quota-route.mjs";
 
 const live = effectiveRemainingPct => ({ state: "live", effectiveRemainingPct });
 // Same critical for both windows, so the cases below keep their original meaning.
@@ -265,4 +265,62 @@ test("[TC-QAR-11][BE-IT] a diversion recommends with the brief, and --route off 
   assert.deepEqual(ledger.map(({ status, requested, target }) => [status, requested, target]).slice(0, 2), [
     ["diverted", "agy", "claude"], ["overridden", "agy", "claude"]
   ]);
+});
+
+test("[TC-QAR-19][BE-UT] planParts projects two sequential parts and subtracts each part from the next", () => {
+  // agy 47%, claude 90%; 6 sessions at 5% each = 30%. Part 1 (3) fits on agy at 32%; part 2 (3)
+  // then no longer fits on agy (17%), so it falls back to claude — cumulative, unlike assessJob.split.
+  const plan = planParts(windows({ a5: 47, c5: 90 }), { sessions: 6, costPerSession: 5 });
+  assert.deepEqual(plan.parts.map(part => [part.provider, part.sessions]), [["agy", 3], ["claude", 3]]);
+  assert.deepEqual(plan.parts.map(part => part.fits), [true, true]);
+  assert.equal(plan.feasible, true);
+
+  // A small job stays wholly on the requested provider across both parts.
+  const small = planParts(windows({ a5: 47, c5: 90 }), { sessions: 2, costPerSession: 5 });
+  assert.deepEqual(small.parts.map(part => part.provider), ["agy", "agy"]);
+  assert.equal(small.feasible, true);
+
+  // Neither side clears Critical for the first half, so splitting is infeasible.
+  const none = planParts(windows({ a5: 40, c5: 40 }), { sessions: 4, costPerSession: 5 });
+  assert.equal(none.parts[0].fits, false);
+  assert.equal(none.feasible, false);
+
+  // Load already committed on agy pushes the first part to the other side.
+  const diverted = planParts(windows({ a5: 47, c5: 90 }), { sessions: 2, costPerSession: 5, reserved: 20 });
+  assert.equal(diverted.parts[0].provider, "claude");
+
+  // assessPart checks both windows: critical exactly on the 5h boundary does not fit.
+  assert.equal(assessPart(windows({ a5: 35 }), { provider: "agy", load: 5 }).fits, false);
+  assert.equal(assessPart(windows({ a5: 36 }), { provider: "agy", load: 5 }).fits, true);
+});
+
+test("[TC-QAR-20][BE-IT] plan proposes parts and task --split refuses to send without --confirm", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-split-plan-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL("../plugins/agy/scripts/agy-companion.mjs", import.meta.url));
+  const data = path.join(dir, "data");
+  const env = { ...process.env, CLAUDECODE: "1", AI_QUOTA_DIR: dir, AGENT_USAGE_STATE_DIR: dir, CLAUDE_PLUGIN_DATA: data };
+  const writeQuota = (provider, pool, remaining) => {
+    const now = Math.floor(Date.now() / 1000);
+    const window = { remaining_pct: remaining, resets_at: now + 600 };
+    fs.writeFileSync(path.join(dir, `${provider}.json`), JSON.stringify({ captured_at: now, pools: { [pool]: { "5h": window, "7d": window } } }));
+  };
+  writeQuota("agy", "gemini", 47);
+  writeQuota("claude", "default", 90);
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: dir, env, encoding: "utf8" });
+
+  const proposed = run("plan", "--sessions", "6", "--cost", "5", "--json", "Ship the feature");
+  assert.equal(proposed.status, 0, proposed.stderr);
+  const payload = JSON.parse(proposed.stdout);
+  assert.equal(payload.status, "proposed");
+  assert.equal(payload.feasible, true);
+  assert.deepEqual(payload.parts.map(part => part.provider), ["agy", "claude"]);
+  assert.ok(fs.existsSync(payload.proposalFile), "proposal file is written");
+  const stored = JSON.parse(fs.readFileSync(payload.proposalFile, "utf8"));
+  assert.equal(stored.task, "Ship the feature");
+  assert.equal(stored.parts.length, 2);
+
+  const refused = run("task", "--split", payload.proposalFile);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /--confirm/);
 });

@@ -73,7 +73,7 @@ export function renderRouteReport(decision, quota, recommendation, job, aodd) {
 
 export function handleRoute(argv) {
   const { options } = parseCommandInput(argv, {
-    valueOptions: ["preferred", "model", "min-5h", "min-7d", "sessions", "cost"],
+    valueOptions: ["preferred", "model", "min-5h", "min-7d", "sessions", "cost", "from"],
     booleanOptions: ["json"]
   });
 
@@ -96,10 +96,13 @@ export function handleRoute(argv) {
     if (!Number.isFinite(sessions) || sessions <= 0 || !Number.isFinite(costPerSession) || costPerSession <= 0) {
       throw new Error("--sessions and --cost must be positive numbers.");
     }
+    if (options.from !== undefined && options.from !== "agy" && options.from !== "claude") {
+      throw new Error("--from must be agy or claude.");
+    }
     const reserved = runningLoad();
     payload.reserved = reserved;
     payload.job = assessJob(quota, {
-      requested: "agy", agyPool: resolveAgyPool(options.model), sessions, costPerSession, reserved, thresholds: readRouteThresholds(),
+      requested: options.from === "claude" ? "claude" : "agy", agyPool: resolveAgyPool(options.model), sessions, costPerSession, reserved, thresholds: readRouteThresholds(),
     });
     payload.aodd = findProgressBrief(process.cwd());
   }

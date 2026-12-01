@@ -549,6 +549,25 @@ test('[TC-AGU-117][BE-IT] /api/route/job reserves the load of jobs already runni
   }
 });
 
+test('[TC-AGU-118][BE-IT] /api/route/job accepts from=claude and rejects an unknown source', async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-job-from-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const server = await startServer({
+    port: 0, env: { AI_QUOTA_DIR: directory, AGENT_USAGE_STATE_DIR: directory, CLAUDE_PLUGIN_DATA: path.join(directory, 'plugin-data') },
+    now: () => 1_800_000_000_000, probeQuota: async () => null,
+  });
+  try {
+    const base = `http://127.0.0.1:${server.address().port}/api/route/job`;
+    const ok = await fetch(`${base}?sessions=1&from=claude`);
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).from, 'claude');
+    assert.equal((await fetch(`${base}?sessions=1&from=codex`)).status, 400);
+  } finally {
+    server.close();
+    server.closeAllConnections?.();
+  }
+});
+
 test('[TC-AGU-107][BE-IT] /api/quota reports the package version for the dashboard header', async t => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-version-'));
   t.after(() => rm(directory, { recursive: true, force: true }));

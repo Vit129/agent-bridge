@@ -8,6 +8,11 @@ import process from "node:process";
 const STATE_VERSION = 1;
 const MAX_JOBS = 50;
 
+// Agent-bridge task jobs are written by the agy plugin under CLAUDE_PLUGIN_DATA, so read that root here.
+export function agyStateRoot(env = process.env) {
+  return env.CLAUDE_PLUGIN_DATA ? path.join(env.CLAUDE_PLUGIN_DATA, "state") : path.join(os.tmpdir(), "agy-companion");
+}
+
 export function nowIso() {
   return new Date().toISOString();
 }

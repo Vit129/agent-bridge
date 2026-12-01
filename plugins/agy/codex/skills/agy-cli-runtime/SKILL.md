@@ -31,6 +31,7 @@ Rules:
 - Use `task` for coding, debugging, diagnosis, planning, and explicit fix delegation.
 - Use `setup` only when the user asks to verify installation/readiness.
 - Use `task-resume-candidate` before ambiguous rescue continuation.
+- Before delegating, estimate the job's size as `--sessions <n>` (one session is one agy turn of about `--cost` %, default 5). Run `node scripts/agy-companion.mjs route --sessions <n> --json` and read `job.decision`: `stay` runs in agy, `alternate` recommends the other provider, `none` means ask the user. Both checks compare the job's estimated usage against remaining quota in the 5h and 7d windows together. When `job.decision` is `split`, propose a two-part plan with `node scripts/agy-companion.mjs plan --sessions <n> --cost <pct> --json`, let the user edit the proposal file, then send it with `task --split <proposal-file> --confirm`.
 - Preserve user task text except routing flags.
 - If the user explicitly asks for `--continue`, pass `--continue`.
 - If the user explicitly asks for `--fresh`, omit `--continue`.

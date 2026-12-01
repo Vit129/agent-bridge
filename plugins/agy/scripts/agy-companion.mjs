@@ -9,6 +9,7 @@ import { handleTask, handleTaskResumeCandidate } from "./features/task.mjs";
 import { handleHandoff } from "./features/handoff.mjs";
 import { handleCancel, handleResult, handleStatus, handleTaskWorker } from "./features/jobs.mjs";
 import { handleRoute } from "./features/route.mjs";
+import { handlePlan } from "./features/plan.mjs";
 
 function printUsage() {
   console.log(
@@ -24,6 +25,8 @@ function printUsage() {
       "  node scripts/agy-companion.mjs adversarial-review [--wait|--background] [--dry-run] [--route auto|off] [--deep] [--base <ref>] [--scope <auto|working-tree|branch>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high>] [--project <id>|--new-project] [--dangerously-skip-permissions] [--add-dir <path>] [--log-file <path>] [--print-timeout <duration>] [focus text]",
       "  node scripts/agy-companion.mjs handoff [--background] [--dry-run] [--route auto|off] [--verify <cmd>] [--tests <a,b>] [--fixups <n>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high>] [--print-timeout <duration>] [--requirement-file <path>] [requirement]",
       "  node scripts/agy-companion.mjs task [--background] [--dry-run] [--route auto|off] [--continue|--resume-last|--resume|--fresh] [--conversation <id>] [--sessions <n> --cost <pct>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high>] [--project <id>|--new-project] [--dangerously-skip-permissions] [--add-dir <path>] [--log-file <path>] [--print-timeout <duration>] [prompt]",
+      "  node scripts/agy-companion.mjs task --split <plan-file> --confirm",
+      "  node scripts/agy-companion.mjs plan [--sessions <n> --cost <pct>] [--model <name>] [--prompt-file <path>] [--json] [prompt]",
       "  node scripts/agy-companion.mjs task-worker --job-id <id>",
       "  node scripts/agy-companion.mjs task-resume-candidate [--json]",
       "  node scripts/agy-companion.mjs status [job-id] [--wait] [--all] [--json]",
@@ -89,6 +92,9 @@ async function main() {
       break;
     case "route":
       handleRoute(argv);
+      break;
+    case "plan":
+      handlePlan(argv);
       break;
     default:
       throw new Error(`Unknown subcommand: ${subcommand}`);

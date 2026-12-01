@@ -13,7 +13,9 @@ import {
   renderHandoffReport,
   runHandoffLoop
 } from "./lib/handoff.mjs";
-import { decideRoute, readAllQuota } from "./lib/quota-state.mjs";
+import { decideRoute, readAllQuota, resolveAgyPool } from "./lib/quota-state.mjs";
+import { assessJob, readRouteThresholds } from "./lib/quota-route.mjs";
+import { runningLoad } from "./lib/running-load.mjs";
 import { autoRoute, checkClaudeRoute } from "./lib/delegation-route.mjs";
 import {
   appendUsageLog,
@@ -386,6 +388,7 @@ function handleCancel(options, positionals) {
 }
 
 function handleRoute(options) {
+  if (options.sessions !== undefined) return handleJobRoute(options);
   const decision = decideRoute({
     preferred: options.preferred,
     model: options.model,
@@ -400,6 +403,31 @@ function handleRoute(options) {
   console.log(`Selected: ${decision.selected ? `${decision.selected.provider}:${decision.selected.pool}` : "none"}`);
   console.log(`Reason: ${decision.reason}`);
   console.log(`Auto-Route agy→Claude: ${auto.target === "claude" ? "allowed" : "diverted"} · ${auto.reason}`);
+}
+
+// Sizes one job against both providers. The source side is --from (claude by default in this plugin).
+function handleJobRoute(options) {
+  const sessions = Number(options.sessions);
+  const costPerSession = options.cost !== undefined ? Number(options.cost) : 5;
+  const from = options.from ?? "claude";
+  if (!Number.isFinite(sessions) || sessions <= 0 || !Number.isFinite(costPerSession) || costPerSession <= 0) {
+    throw new Error("--sessions and --cost must be positive numbers.");
+  }
+  if (from !== "claude" && from !== "agy") throw new Error("--from must be claude or agy.");
+  const quota = readAllQuota();
+  const job = assessJob(quota, {
+    requested: from, agyPool: resolveAgyPool(options.model), sessions, costPerSession,
+    reserved: runningLoad(), thresholds: readRouteThresholds(),
+  });
+  const payload = { from, sessions, costPerSession, job };
+  if (options.json) {
+    console.log(JSON.stringify(payload, null, 2));
+    return;
+  }
+  console.log(`Job from ${from}: ${job.decision}${job.target ? ` → ${job.target}` : ""}`);
+  for (const check of job.checks) {
+    console.log(`- ${check.provider}: ${check.fits ? "fits" : "does not fit"}${check.five === undefined ? "" : ` (5h ${check.five.toFixed(1)}%, 7d ${check.week.toFixed(1)}% after job)`}`);
+  }
 }
 
 function handleDoctor(options) {
@@ -671,7 +699,7 @@ async function main() {
           "  node scripts/claude-companion.mjs status [job-id] [--all] [--json]",
           "  node scripts/claude-companion.mjs result [job-id] [--json]",
           "  node scripts/claude-companion.mjs cancel [job-id] [--json]",
-          "  node scripts/claude-companion.mjs route [--preferred <claude|agy>] [--model <name>] [--json]",
+          "  node scripts/claude-companion.mjs route [--preferred <claude|agy>] [--model <name>] [--sessions <n> --cost <pct> --from <claude|agy>] [--json]",
           "  node scripts/claude-companion.mjs transfer [--notes <text>] [notes]",
           "  node scripts/claude-companion.mjs ask [--route auto|off] [--model <name>] [--effort <low|medium|high>] [--resume <id>] [--persist] [--no-tools] [--edit] [--background] <prompt>",
           "  node scripts/claude-companion.mjs review [--route auto|off] [--staged] [--base <ref>] [--deep] [--model <name>] [--background] [focus]",
