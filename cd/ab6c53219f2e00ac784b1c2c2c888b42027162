@@ -1,0 +1,53 @@
+README.md
+  s_3418470ca574e6::t_c5f88966a72fa4 61-68
+plugins/agy/hooks.json
+  s_3418470ca574e6::t_7c16313f488816 9,20
+plugins/agy/hooks/hooks.json
+  s_3418470ca574e6::t_78545e5571bb64 9,30,41
+plugins/agy/scripts/run-node.cmd
+  s_3418470ca574e6::t_c5ef8f6f3db84c 1-75
+plugins/cc-for-agy/hooks.json
+  s_3418470ca574e6::t_4acab46af45708 6,13
+plugins/cc-for-agy/scripts/lib/claude.mjs
+  s_3418470ca574e6::t_c399048a3d7570 87,89-108,110
+plugins/cc-for-agy/scripts/run-node.cmd
+  s_3418470ca574e6::t_b00c35d86dd5ca 1-75
+tests/agent-usage-launcher.test.mjs
+  s_3418470ca574e6::t_746f6a8988ac98 115
+tests/cc-for-agy-claude-companion.test.mjs
+  s_3418470ca574e6::t_c73be03c9bf262 63
+tests/cc-for-agy-quota-route.test.mjs
+  s_3418470ca574e6::t_2b046307f7bb7f 74
+tests/desktop-hosts.test.mjs
+  s_3418470ca574e6::t_be03e4f82972ec 29-32,39,51,66,82
+tests/handoff.test.mjs
+  s_76298e3caa9768::t_00aff3c2b2a1c7 137,150
+tests/quota-route.test.mjs
+  s_3418470ca574e6::t_4aed811b542c3d 73,133
+tests/usage.test.mjs
+  s_3418470ca574e6::t_9bd70748927587 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cdab6c53219f2e00ac784b1c2c2c888b42027162",
+  "prompts": {},
+  "sessions": {
+    "s_3418470ca574e6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08d84fe8-3bdd-4ff6-9d96-18f5f2abbd90",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    },
+    "s_76298e3caa9768": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f461495-a3ce-4c51-99c8-12ec1d8f236f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
