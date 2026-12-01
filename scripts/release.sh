@@ -12,10 +12,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 BRANCH="$(git branch --show-current)"
-[[ "$BRANCH" == "main" ]] || { echo "Release must run from main (current branch: $BRANCH)." >&2; exit 1; }
 git fetch origin main --tags
-[[ -z "$(git status --porcelain)" ]] || { echo "Release requires a clean working tree." >&2; exit 1; }
-[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "Local main differs from origin/main; synchronize before release." >&2; exit 1; }
+[[ -z "$(git status --porcelain)" ]] || { echo "Release requires a clean working tree. Commit pending changes first." >&2; exit 1; }
+if [[ "$BRANCH" == "main" ]]; then
+  [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "Local main differs from origin/main; synchronize before release." >&2; exit 1; }
+else
+  git rebase origin/main
+fi
 
 if ! command -v git-cliff &>/dev/null; then
   echo "git-cliff not found. Install with: brew install git-cliff" >&2
@@ -43,6 +46,15 @@ git add CHANGELOG.md
 git add package.json version.json .claude-plugin/plugin.json .claude-plugin/marketplace.json plugins/agy/.claude-plugin/plugin.json plugins/agy/.codex-plugin/plugin.json plugins/agy/scripts/lib/git-update-check.mjs
 git commit -m "chore(release): ${TAG}"
 npm run release:check
+if [[ "$BRANCH" != "main" ]]; then
+  # Same flow as kouen-terminal's commit-push-merge: push the branch, merge its PR into main, then tag main.
+  git push -u origin "$BRANCH"
+  PR_URL="$(gh pr view "$BRANCH" --json url --jq .url 2>/dev/null || gh pr create --base main --head "$BRANCH" --fill)"
+  gh pr ready "$PR_URL" 2>/dev/null || true
+  gh pr merge "$PR_URL" --merge
+  git checkout main
+  git pull --ff-only origin main
+fi
 git tag "$TAG" -m "$TAG"
 git push origin main "refs/tags/$TAG"
 
