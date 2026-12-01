@@ -3,6 +3,15 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.6.2] - 2026-12-01
+
+### Added
+- Name the open AODD task in the job route check ([`dffb9d3`](https://github.com/Vit129/agent-bridge/commit/dffb9d3f0a9f3a4988cc7d1d2955fe9e52d6fc5a))
+- Count running agy jobs against per-job headroom ([`3282fcf`](https://github.com/Vit129/agent-bridge/commit/3282fcfceab250d6b4b0dbae21bfe921108251c1))
+- Split plan with confirm gate and source-side sizing on every delegating skill ([`d57a2a9`](https://github.com/Vit129/agent-bridge/commit/d57a2a9db9c03de3e98a80f870bf1f8742262a06))
+- Share running agy jobs across plugins via the Agent Usage state dir ([`fb4d8a4`](https://github.com/Vit129/agent-bridge/commit/fb4d8a4ece1b5525c59a118148dcdf2cd7cbb125))
+- Auto-apply clean git-clone plugin updates on session start ([`659ecd3`](https://github.com/Vit129/agent-bridge/commit/659ecd3605171a434e380ecd79d6449415dceab2))
+
 ## [2.6.1] - 2026-12-01
 
 ### Added
