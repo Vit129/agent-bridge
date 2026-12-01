@@ -287,6 +287,43 @@ test("[TC-LIB-19][BE-IT] a running agy job is visible to the other plugin throug
   }
 });
 
+test("[TC-LIB-20][BE-IT] auto-update fast-forwards a clean clone, leaves a dirty one alone, and can be switched off", async () => {
+  const { applyGitCloneUpdate, autoUpdateEnabled } = await import("../plugins/agy/scripts/lib/git-update-check.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-auto-update-"));
+  const git = (cwd, ...args) => spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { cwd, encoding: "utf8" });
+  try {
+    const origin = path.join(dir, "origin.git");
+    const work = path.join(dir, "work");
+    const install = path.join(dir, "install");
+    git(dir, "init", "-q", "--bare", origin);
+    git(dir, "clone", "-q", origin, work);
+    fs.writeFileSync(path.join(work, "a.txt"), "one\n");
+    git(work, "add", "a.txt");
+    git(work, "commit", "-q", "-m", "one");
+    git(work, "push", "-q", "origin", "HEAD");
+    git(dir, "clone", "-q", origin, install);
+    fs.writeFileSync(path.join(work, "a.txt"), "two\n");
+    git(work, "commit", "-q", "-am", "two");
+    git(work, "push", "-q", "origin", "HEAD");
+    const head = cwd => git(cwd, "rev-parse", "HEAD").stdout.trim();
+    const remote = head(work);
+    const report = { checked: true, updateAvailable: true, dismissed: false, dirty: false, gitRoot: install, currentVersion: 31, remoteVersion: 32 };
+
+    fs.writeFileSync(path.join(install, "local.txt"), "edit\n");
+    assert.equal(applyGitCloneUpdate({ ...report, dirty: true }).reason, "dirty-tree");
+    assert.notEqual(head(install), remote, "a dirty clone is not touched");
+    fs.rmSync(path.join(install, "local.txt"));
+
+    assert.deepEqual(applyGitCloneUpdate(report), { applied: true, from: 31, to: 32 });
+    assert.equal(head(install), remote);
+
+    assert.equal(autoUpdateEnabled({ AGENT_BRIDGE_AUTO_UPDATE: "0" }), false);
+    assert.equal(autoUpdateEnabled({}), true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("[TC-LIB-15][BE-UT] detectHost: Claude Code shells set CLAUDECODE, anything else is Codex", () => {
   assert.equal(detectHost({ CLAUDECODE: "1" }), "claude");
   assert.equal(detectHost({}), "codex");
