@@ -50,7 +50,7 @@ export const text = {
   testSent: 'Test sent to macOS Notification Center.',
   testFailed: 'Test delivery failed. Check the Agent Usage server log.',
   thresholdOrder: 'Critical must be below warning, and warning below watch.',
-  routeThresholdOrder: 'For each provider, weekly floor must be below Critical, and Critical below Low.',
+  routeThresholdOrder: 'For each provider, 5h Critical must be below 5h Low, and 7d weekly floor must be below 7d Critical.',
   invalidExpiry: 'Enter a valid expiry in your local time.',
   remove: 'Remove',
   claudeFullResetExpires: 'Claude full reset expires',

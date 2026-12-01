@@ -9,6 +9,7 @@ const providerSwitches = [...form.querySelectorAll('[data-monitor-provider]')];
 const titleProviders = [...form.querySelectorAll('[data-title-provider]')];
 const settingToggles = [...form.querySelectorAll('[data-setting-toggle]')];
 const routeThresholdInputs = [...form.querySelectorAll('[data-route-threshold]')];
+const routeDefaults = { fiveHour: { critical: 30, low: 60 }, sevenDay: { critical: 30, weeklyFloor: 10 } };
 const accountSettings = form.querySelector('.account-settings');
 const accountGroups = [...accountSettings.querySelectorAll('[data-account-provider]')];
 const manualGroups = [...accountSettings.querySelectorAll('[data-manual-provider]')];
@@ -326,9 +327,9 @@ function openSettings(tab = null) {
   const toggleDefaults = { thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true };
   for (const input of settingToggles) input.checked = settings[input.dataset.settingToggle] ?? toggleDefaults[input.dataset.settingToggle];
   for (const input of routeThresholdInputs) {
-    const { routeProvider, routeThreshold } = input.dataset;
+    const { routeProvider, routeWindow, routeThreshold } = input.dataset;
     const saved = routeProvider ? settings.routeThresholds?.providers?.[routeProvider] : settings.routeThresholds;
-    input.value = saved?.[routeThreshold] ?? '';
+    input.value = saved?.[routeWindow]?.[routeThreshold] ?? (routeProvider ? '' : routeDefaults[routeWindow][routeThreshold]);
   }
   for (const group of manualGroups) {
     group.querySelector('.account-rows').replaceChildren();
@@ -409,13 +410,15 @@ form.addEventListener('submit', async event => {
   const routeThresholds = { providers: {} };
   for (const input of routeThresholdInputs) {
     if (input.value === '') continue;
-    const { routeProvider, routeThreshold } = input.dataset;
-    if (routeProvider) (routeThresholds.providers[routeProvider] ??= {})[routeThreshold] = Number(input.value);
-    else routeThresholds[routeThreshold] = Number(input.value);
+    const { routeProvider, routeWindow, routeThreshold } = input.dataset;
+    const target = routeProvider ? (routeThresholds.providers[routeProvider] ??= {}) : routeThresholds;
+    (target[routeWindow] ??= {})[routeThreshold] = Number(input.value);
   }
   const routeOrderValid = ['claude', 'agy'].every(provider => {
-    const effective = { ...routeThresholds, ...routeThresholds.providers[provider] };
-    return effective.weeklyFloor < effective.critical && effective.critical < effective.low;
+    const own = routeThresholds.providers[provider] ?? {};
+    const fiveHour = { ...routeThresholds.fiveHour, ...own.fiveHour };
+    const sevenDay = { ...routeThresholds.sevenDay, ...own.sevenDay };
+    return fiveHour.critical < fiveHour.low && sevenDay.weeklyFloor < sevenDay.critical;
   });
   if (!routeOrderValid) {
     revealSettingsField(routeThresholdInputs[0]);

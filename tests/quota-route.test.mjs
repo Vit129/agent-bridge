@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { chooseRoute, readRouteThresholds, resolveRouteThresholds } from "../plugins/agy/scripts/lib/quota-route.mjs";
 
 const live = effectiveRemainingPct => ({ state: "live", effectiveRemainingPct });
+// Same critical for both windows, so the cases below keep their original meaning.
+const limits = (critical, low) => resolveRouteThresholds({ fiveHour: { critical, low }, sevenDay: { critical } });
 const quota = (claude, agy) => ({
   claude: { pools: { default: { "5h": live(90), "7d": claude } } },
   agy: { pools: { gemini: { "5h": agy, "7d": live(90) } } }
@@ -20,7 +22,7 @@ const windows = ({ c5 = 90, c7 = 90, a5 = 90, a7 = 90 }) => ({
 });
 
 test("[TC-QAR-01][BE-UT] diverts a critical destination only to a fresh provider above low", () => {
-  const settings = { thresholds: resolveRouteThresholds({ critical: 20, low: 40 }) };
+  const settings = { thresholds: limits(20, 40) };
   assert.deepEqual(chooseRoute(quota(live(41), live(20)), settings), {
     target: "claude",
     reason: "agy 5h quota is critical (20% remaining).",
@@ -32,7 +34,7 @@ test("[TC-QAR-01][BE-UT] diverts a critical destination only to a fresh provider
 });
 
 test("[TC-QAR-02][BE-UT] keeps the destination with unavailable, stale, reset or critical alternate quota", () => {
-  const settings = { thresholds: resolveRouteThresholds({ critical: 20, low: 40 }) };
+  const settings = { thresholds: limits(20, 40) };
   for (const alternate of [undefined, { state: "aging", effectiveRemainingPct: 100 }, { state: "reset_assumed", effectiveRemainingPct: 100 }]) {
     assert.equal(chooseRoute(quota(alternate, live(0)), settings).target, "agy");
   }
@@ -42,7 +44,7 @@ test("[TC-QAR-02][BE-UT] keeps the destination with unavailable, stale, reset or
 });
 
 test("[TC-QAR-09][BE-UT] checks 5h first and lets 7d divert only when 5h is also below Low" , () => {
-  const settings = { thresholds: resolveRouteThresholds({ critical: 40, low: 60 }) };
+  const settings = { thresholds: limits(40, 60) };
   const expectStay = (parts, reason) => {
     const route = chooseRoute(windows(parts), settings);
     assert.equal(route.target, "agy");
@@ -72,19 +74,24 @@ test("[TC-QAR-09][BE-UT] checks 5h first and lets 7d divert only when 5h is also
 
 test("[TC-QAR-13][BE-UT] lets per-provider thresholds change the decision and falls back to defaults when saved values are invalid", t => {
   assert.equal(chooseRoute(windows({ a5: 25 }), {}).target, "claude");
-  const perAgy = resolveRouteThresholds({ providers: { agy: { critical: 20 } } });
+  const perAgy = resolveRouteThresholds({ providers: { agy: { fiveHour: { critical: 20 } } } });
   assert.equal(chooseRoute(windows({ a5: 25 }), { thresholds: perAgy }).target, "agy");
+  const sevenDayOnly = resolveRouteThresholds({ sevenDay: { critical: 50 } });
+  assert.equal(chooseRoute(windows({ a5: 50, a7: 45, c5: 90 }), { thresholds: sevenDayOnly }).target, "claude", "7d critical is separate from 5h");
+  assert.equal(chooseRoute(windows({ a5: 50, a7: 45, c5: 90 }), {}).target, "agy", "default 7d critical stays at 30");
 
   const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-route-thresholds-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const env = { AGENT_USAGE_STATE_DIR: dir };
   const settingsFile = path.join(dir, "settings.json");
-  fs.writeFileSync(settingsFile, JSON.stringify({ routeThresholds: { critical: 20, low: 50, weeklyFloor: 5, providers: { agy: { critical: 25 } } } }));
+  fs.writeFileSync(settingsFile, JSON.stringify({ routeThresholds: {
+    fiveHour: { critical: 20, low: 50 }, sevenDay: { weeklyFloor: 5 }, providers: { agy: { fiveHour: { critical: 25 } } }
+  } }));
   assert.deepEqual(readRouteThresholds(env), {
-    claude: { critical: 20, low: 50, weeklyFloor: 5 },
-    agy: { critical: 25, low: 50, weeklyFloor: 5 }
+    claude: { fiveHour: { critical: 20, low: 50 }, sevenDay: { critical: 30, weeklyFloor: 5 } },
+    agy: { fiveHour: { critical: 25, low: 50 }, sevenDay: { critical: 30, weeklyFloor: 5 } }
   });
-  fs.writeFileSync(settingsFile, JSON.stringify({ routeThresholds: { critical: 60, low: 50, weeklyFloor: 5 } }));
+  fs.writeFileSync(settingsFile, JSON.stringify({ routeThresholds: { fiveHour: { critical: 60, low: 50 } } }));
   assert.deepEqual(readRouteThresholds(env), resolveRouteThresholds(undefined));
   fs.writeFileSync(settingsFile, "{not json");
   assert.deepEqual(readRouteThresholds(env), resolveRouteThresholds(undefined));

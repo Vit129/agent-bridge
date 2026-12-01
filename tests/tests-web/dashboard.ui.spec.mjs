@@ -16,11 +16,12 @@ async function dashboard(page, hash, quota) {
 }
 
 test('[TC-AGU-109][FE-IT][Success] Auto-Route shows saved route thresholds with per-provider overrides', async ({ page }) => {
-  const view = await dashboard(page, '', quotaResponse({ settings: { ...settings, routeThresholds: { critical: 25, low: 55, weeklyFloor: 8, providers: { agy: { critical: 20 } } } } }));
+  const view = await dashboard(page, '', quotaResponse({ settings: { ...settings, routeThresholds: { fiveHour: { critical: 25, low: 55 }, sevenDay: { weeklyFloor: 8 }, providers: { agy: { fiveHour: { critical: 20 } } } } } }));
   await view.openSettings();
   await view.selectTab('route');
   await expect(page.getByTestId('txt_routeCritical_monitorPage')).toHaveValue('25');
   await expect(page.getByTestId('txt_routeLow_monitorPage')).toHaveValue('55');
+  await expect(page.getByTestId('txt_routeWeeklyFloor_monitorPage')).toHaveValue('8');
   await expect(page.getByTestId('txt_routeAgyCritical_monitorPage')).toHaveValue('20');
   await expect(page.getByTestId('txt_routeClaudeCritical_monitorPage')).toHaveValue('');
 });

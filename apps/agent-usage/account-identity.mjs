@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { cliHome, defaultCliHome } from './accounts.mjs';
 
@@ -33,7 +34,7 @@ function claudeIdentity(config) {
   };
 }
 
-async function readAccountIdentity(provider, home, env) {
+async function readCliIdentity(provider, home, env) {
   if (provider === 'claude') {
     const scoped = claudeIdentity(await readConfig(path.join(home, '.claude.json')));
     if (home !== defaultCliHome(provider, env)) return scoped;
@@ -75,7 +76,86 @@ async function readAccountIdentity(provider, home, env) {
   return {};
 }
 
-export async function discoverAccounts(provider, manual, managed, env) {
+export function desktopAppDataDirectory(env = process.env, platform = process.platform) {
+  const home = env.HOME || os.homedir();
+  if (platform === 'darwin') return path.join(home, 'Library', 'Application Support');
+  if (platform === 'win32') return env.APPDATA || path.join(env.USERPROFILE || home, 'AppData', 'Roaming');
+  return env.XDG_CONFIG_HOME || path.join(home, '.config');
+}
+
+// Newest-first is not guaranteed, so the first config whose account UUID matches the folder wins.
+async function findClaudeSessionAccount(directory, uuid, depth = 0) {
+  if (depth > 5) return undefined;
+  let entries;
+  try {
+    entries = await readdir(directory, { withFileTypes: true });
+  } catch {
+    return undefined;
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const found = await findClaudeSessionAccount(path.join(directory, entry.name), uuid, depth + 1);
+    if (found) return found;
+  }
+  if (path.basename(directory) !== '.claude') return undefined;
+  const account = (await readConfig(path.join(directory, '.claude.json')))?.oauthAccount;
+  return account?.accountUuid === uuid && email(account.emailAddress) ? account : undefined;
+}
+
+// VS Code keeps the signed-in GitHub login as an ItemTable key `github-<login>` (usage keys end in `-usages`).
+// node:sqlite exists from Node 22.5; older runtimes skip VS Code detection rather than failing.
+async function readVsCodeCopilotLogin(appData) {
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = await import('node:sqlite'));
+  } catch {
+    return undefined;
+  }
+  const file = path.join(appData, 'Code', 'User', 'globalStorage', 'state.vscdb');
+  let db;
+  try {
+    db = new DatabaseSync(file, { readOnly: true });
+    const rows = db.prepare("SELECT key FROM ItemTable WHERE key LIKE 'github-%' AND key NOT LIKE 'github-%-usages'").all();
+    for (const { key } of rows) {
+      const login = key.slice('github-'.length);
+      if (/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(login)) return login;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  } finally {
+    db?.close();
+  }
+}
+
+// Desktop apps keep their own sign-in, separate from the CLI config homes.
+async function readDesktopIdentity(provider, env, platform) {
+  const appData = desktopAppDataDirectory(env, platform);
+  if (provider === 'copilot') {
+    const login = await readVsCodeCopilotLogin(appData);
+    return login ? { login } : {};
+  }
+  if (provider === 'agy') {
+    const storage = await readConfig(path.join(appData, 'Antigravity', 'app_storage.json'));
+    return { login: email(storage?.jetski?.onboarding?.lastLoginUsername) };
+  }
+  if (provider === 'claude') {
+    const claudeDir = path.join(appData, 'Claude');
+    const uuid = (await readConfig(path.join(claudeDir, 'config.json')))?.lastKnownAccountUuid;
+    if (typeof uuid !== 'string') return {};
+    const account = await findClaudeSessionAccount(path.join(claudeDir, 'local-agent-mode-sessions', uuid), uuid);
+    return account ? { login: email(account.emailAddress), accountUuid: uuid } : {};
+  }
+  return {};
+}
+
+async function readAccountIdentity(provider, home, env, platform) {
+  const identity = await readCliIdentity(provider, home, env);
+  if (identity.login || home !== defaultCliHome(provider, env)) return identity;
+  return { ...identity, ...(await readDesktopIdentity(provider, env, platform)) };
+}
+
+export async function discoverAccounts(provider, manual, managed, env, platform = process.platform) {
   const currentHome = cliHome(provider, env);
   const defaultHome = defaultCliHome(provider, env);
   const local = [{ kind: 'current', home: currentHome }];
@@ -87,7 +167,7 @@ export async function discoverAccounts(provider, manual, managed, env) {
   ];
   const homes = new Set(profiles.map(profile => profile.home));
   const identities = new Map(await Promise.all([...homes].map(async home => {
-    return [home, await readAccountIdentity(provider, home, env)];
+    return [home, await readAccountIdentity(provider, home, env, platform)];
   })));
   return {
     current: identities.get(currentHome),

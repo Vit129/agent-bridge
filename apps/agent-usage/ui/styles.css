@@ -214,6 +214,12 @@ h2 { font-size: var(--text-title); letter-spacing: -.038em; line-height: 1.2; }
 .settings-fields label, .account-row label, .claude-credit-row label { color: var(--muted); font-size: var(--text-body); font-weight: 650; }
 .settings-dialog input:not([type="checkbox"]) { min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--bg); padding: 4px 7px; }
 .settings-fields input, .account-row input, .claude-credit-row input { display: block; width: 100%; margin-top: 3px; }
+.route-provider-group, .route-window { margin-top: 10px; }
+.route-provider-group > h5 { margin: 0 0 4px; color: var(--ink); font-size: var(--text-body); font-weight: 700; }
+.route-window h6 { margin: 0 11px 6px; color: var(--muted); font-size: var(--text-body); font-weight: 650; }
+.route-window > .settings-fields { padding: 0 11px 9px; }
+.route-provider-group .route-window h6 { margin-left: 0; }
+.route-provider-group .route-window > .settings-fields { padding: 0; }
 .settings-advanced, .account-advanced { font-size: var(--text-body); }
 .settings-advanced { border-top: 1px solid var(--line); }
 .settings-advanced summary, .account-advanced summary { padding-block: 7px; cursor: pointer; color: var(--muted); font-weight: 650; }

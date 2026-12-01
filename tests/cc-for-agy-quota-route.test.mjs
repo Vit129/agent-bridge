@@ -9,6 +9,8 @@ import { chooseRoute, resolveRouteThresholds } from "../plugins/cc-for-agy/scrip
 import { resolveStateDir } from "../plugins/cc-for-agy/scripts/lib/state.mjs";
 
 const live = effectiveRemainingPct => ({ state: "live", effectiveRemainingPct });
+// Same critical for both windows, so the cases below keep their original meaning.
+const limits = (critical, low) => resolveRouteThresholds({ fiveHour: { critical, low }, sevenDay: { critical } });
 const quota = (claude, agy) => ({
   claude: { pools: { default: { "5h": live(90), "7d": claude } } },
   agy: { pools: { gemini: { "5h": agy, "7d": live(90) } } }
@@ -21,7 +23,7 @@ const windows = ({ c5 = 90, c7 = 90, a5 = 90, a7 = 90 }) => ({
 });
 
 test("[TC-QAR-05][BE-UT] diverts a critical destination only to a fresh provider above low", () => {
-  const settings = { thresholds: resolveRouteThresholds({ critical: 20, low: 40 }) };
+  const settings = { thresholds: limits(20, 40) };
   assert.deepEqual(chooseRoute(quota(live(41), live(20)), settings), {
     target: "claude",
     reason: "agy 5h quota is critical (20% remaining).",
@@ -33,7 +35,7 @@ test("[TC-QAR-05][BE-UT] diverts a critical destination only to a fresh provider
 });
 
 test("[TC-QAR-06][BE-UT] keeps the destination with unavailable, stale, reset or critical alternate quota", () => {
-  const settings = { thresholds: resolveRouteThresholds({ critical: 20, low: 40 }) };
+  const settings = { thresholds: limits(20, 40) };
   for (const alternate of [undefined, { state: "aging", effectiveRemainingPct: 100 }, { state: "reset_assumed", effectiveRemainingPct: 100 }]) {
     assert.equal(chooseRoute(quota(alternate, live(0)), settings).target, "agy");
   }
@@ -43,7 +45,7 @@ test("[TC-QAR-06][BE-UT] keeps the destination with unavailable, stale, reset or
 });
 
 test("[TC-QAR-10][BE-UT] checks 5h first and lets 7d divert only when 5h is also below Low" , () => {
-  const settings = { thresholds: resolveRouteThresholds({ critical: 40, low: 60 }) };
+  const settings = { thresholds: limits(40, 60) };
   const expectStay = (parts, reason) => {
     const route = chooseRoute(windows(parts), settings);
     assert.equal(route.target, "agy");

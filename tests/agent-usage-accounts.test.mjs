@@ -115,6 +115,41 @@ const credit = (id, status = 'available', expiresAt = expiry / 1000) => ({
 });
 const withCredits = credits => ({ rateLimitResetCredits: { availableCount: credits?.length ?? 0, credits } });
 
+test('[TC-AGU-110][BE-IT] detects a desktop-app sign-in for Claude, Antigravity and VS Code Copilot when no CLI config exists, on macOS and Windows paths', async t => {
+  const { discoverAccounts } = await import('../apps/agent-usage/account-identity.mjs');
+  const home = await mkdtemp(path.join(os.tmpdir(), 'agu-desktop-'));
+  t.after(() => rm(home, { recursive: true, force: true }));
+  const uuid = '11111111-2222-3333-4444-555555555555';
+  const mac = path.join(home, 'Library', 'Application Support');
+  await mkdir(path.join(mac, 'Claude'), { recursive: true });
+  await mkdir(path.join(mac, 'Antigravity'), { recursive: true });
+  await writeFile(path.join(mac, 'Claude', 'config.json'), JSON.stringify({ lastKnownAccountUuid: uuid }));
+  await writeFile(path.join(mac, 'Antigravity', 'app_storage.json'), JSON.stringify({ jetski: { onboarding: { lastLoginUsername: 'dev@example.com' } } }));
+  const session = path.join(mac, 'Claude', 'local-agent-mode-sessions', uuid, 'session-a', 'local_1', '.claude');
+  await mkdir(session, { recursive: true });
+  await writeFile(path.join(session, '.claude.json'), JSON.stringify({ oauthAccount: { accountUuid: uuid, emailAddress: 'dev@example.com' } }));
+
+  const env = { HOME: home };
+  assert.equal((await discoverAccounts('claude', [], [], env, 'darwin')).current.login, 'dev@example.com');
+  assert.equal((await discoverAccounts('agy', [], [], env, 'darwin')).current.login, 'dev@example.com');
+
+  const windowsHome = path.join(home, 'roaming');
+  await mkdir(path.join(windowsHome, 'Antigravity'), { recursive: true });
+  await writeFile(path.join(windowsHome, 'Antigravity', 'app_storage.json'), JSON.stringify({ jetski: { onboarding: { lastLoginUsername: 'win@example.com' } } }));
+  assert.equal((await discoverAccounts('agy', [], [], { HOME: home, APPDATA: windowsHome }, 'win32')).current.login, 'win@example.com');
+
+  const { DatabaseSync } = await import('node:sqlite').catch(() => ({}));
+  if (DatabaseSync) {
+    const codeDir = path.join(mac, 'Code', 'User', 'globalStorage');
+    await mkdir(codeDir, { recursive: true });
+    const db = new DatabaseSync(path.join(codeDir, 'state.vscdb'));
+    db.exec('CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value BLOB)');
+    db.exec("INSERT INTO ItemTable (key, value) VALUES ('github-vscode-user', '{}'), ('github-vscode-user-usages', '{}')");
+    db.close();
+    assert.equal((await discoverAccounts('copilot', [], [], env, 'darwin')).current.login, 'vscode-user');
+  }
+});
+
 test('[TC-AGU-18][BE-UT] preserves full reset credits with no usable rate-limit windows', () => {
   const payload = withCredits([credit('available'), credit('used', 'redeemed'), credit('none', 'available', null)]);
   assert.deepEqual(parseCodexQuota(payload, timestamp), { captured: timestamp, windows: {}, ...payload });
