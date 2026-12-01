@@ -21,7 +21,7 @@ test("[TC-REL-01][BE-IT] release metadata updates semver and build surfaces toge
   write(".agy-plugin/marketplace.json", '{"metadata":{"version":"1.5.1"},"plugins":[{"version":"1.5.1"}]}\n');
   write("plugins/agy/.claude-plugin/plugin.json", '{"version":"1.5.1"}\n');
   write("plugins/agy/.codex-plugin/plugin.json", '{"version":"1.5.1"}\n');
-  write("plugins/cc-for-agy/plugin.json", '{"version":"1.5.1"}\n');
+  write("plugins/cc-for-agy/.antigravity-plugin/plugin.json", '{"version":"1.5.1"}\n');
   write("plugins/cc-for-agy/package.json", '{"version":"1.5.1"}\n');
   write("plugins/cc-for-agy/README.md", "Antigravity (`agy`) native plugin (`v1.5.1`).\n");
   write("plugins/cc-for-agy/scripts/ask-claude-mcp.mjs", 'serverInfo: { name: "cc-plugin-agy", version: "1.5.1" }\n');
@@ -37,7 +37,7 @@ test("[TC-REL-01][BE-IT] release metadata updates semver and build surfaces toge
   for (const nested of [
     "plugins/agy/.claude-plugin/plugin.json",
     "plugins/agy/.codex-plugin/plugin.json",
-    "plugins/cc-for-agy/plugin.json",
+    "plugins/cc-for-agy/.antigravity-plugin/plugin.json",
     "plugins/cc-for-agy/package.json"
   ]) {
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, nested))).version, "1.5.2");

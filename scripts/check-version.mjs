@@ -25,7 +25,7 @@ for (const surface of [
   ".agy-plugin/marketplace.json",
   "plugins/agy/.claude-plugin/plugin.json",
   "plugins/agy/.codex-plugin/plugin.json",
-  "plugins/cc-for-agy/plugin.json",
+  "plugins/cc-for-agy/.antigravity-plugin/plugin.json",
   "plugins/cc-for-agy/package.json"
 ]) {
   const versions = collectVersions(readJson(surface));

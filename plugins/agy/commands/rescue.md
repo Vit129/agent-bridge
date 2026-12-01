@@ -11,7 +11,7 @@ The final user-visible response must be agy's output verbatim.
 Raw user request:
 $ARGUMENTS
 
-Before invoking `Agent` or asking about resume, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task --route-check --json` with the user's prompt and any `--resume`, `--route`, `--model` or `--tier` flags as separate CLI arguments. If the response has `status: "diverted"`, return its `message` and stop. Continue only when the preflight reports `status: "allowed"`.
+Before invoking `Agent` or asking about resume, run `"${CLAUDE_PLUGIN_ROOT}/scripts/run-node.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task --route-check --json` with the user's prompt and any `--resume`, `--route`, `--model` or `--tier` flags as separate CLI arguments. If the response has `status: "diverted"`, return its `message` and stop. Continue only when the preflight reports `status: "allowed"`.
 
 Execution mode:
 
@@ -26,7 +26,7 @@ Execution mode:
 - Otherwise, before starting agy, check for a resumable session by running:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task-resume-candidate --json
+"${CLAUDE_PLUGIN_ROOT}/scripts/run-node.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task-resume-candidate --json
 ```
 
 - If that helper reports `available: true`, use `AskUserQuestion` exactly once to ask whether to continue the current agy conversation or start a new one.
@@ -41,7 +41,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task-resume-candidate --j
 
 Operating rules:
 
-- The subagent is a thin forwarder only. It uses one `Bash` call to invoke `node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task ...` and returns that stdout as-is.
+- The subagent is a thin forwarder only. It uses one `Bash` call to invoke `"${CLAUDE_PLUGIN_ROOT}/scripts/run-node.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task ...` and returns that stdout as-is.
 - Return the agy output verbatim to the user.
 - Do not paraphrase, summarize, rewrite, or add commentary before or after it.
 - Do not ask the subagent to inspect files, monitor progress, poll `/agy:status`, fetch `/agy:result`, call `/agy:cancel`, summarize output, or do follow-up work of its own.

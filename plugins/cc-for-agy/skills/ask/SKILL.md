@@ -1,15 +1,15 @@
 ---
-name: claude-ask
+name: ask
 description: Delegate a cold code review, adversarial review, multi-turn analysis, or background task from agy to Claude Code CLI (`ask_claude` / `claude-companion.mjs`).
 ---
 
 # Claude Ask & Code Review
 
-Use the `ask_claude` MCP tool (or run `node "${PLUGIN_ROOT}/scripts/claude-companion.mjs"`):
+Use the `ask_claude` MCP tool (or run `"${PLUGIN_ROOT}/scripts/run-node.sh" "${PLUGIN_ROOT}/scripts/claude-companion.mjs"`):
 
 1. **Cold & adversarial reviews:**
-   * `node "${PLUGIN_ROOT}/scripts/claude-companion.mjs" review` (`--staged`, `--base main`, `--deep`, `--background`)
-   * `node "${PLUGIN_ROOT}/scripts/claude-companion.mjs" adversarial-review` (finds concrete reasons NOT to ship)
+   * `"${PLUGIN_ROOT}/scripts/run-node.sh" "${PLUGIN_ROOT}/scripts/claude-companion.mjs" review` (`--staged`, `--base main`, `--deep`, `--background`)
+   * `"${PLUGIN_ROOT}/scripts/run-node.sh" "${PLUGIN_ROOT}/scripts/claude-companion.mjs" adversarial-review` (finds concrete reasons NOT to ship)
 2. **Multi-turn session resume:**
    * Pass `persist: true` to `ask_claude` (or `--persist`) to receive `[session_id: <id>]`, then pass `resume: "<id>"` on follow-ups.
 3. **Safety:**

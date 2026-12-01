@@ -13,7 +13,7 @@ Steps:
 2. Choose the output path `docs/agy/converted/<input basename without extension>.md` under the current repository root, and create the directory with `mkdir -p`.
 3. Run, keeping any `--tier` / `--background` flags the user gave:
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task [flags] "Read the file <absolute input path> and write a faithful Markdown version of it to <absolute output path>. Keep headings, lists and tables (as Markdown tables); transcribe text in images and scans; do not summarize or add content. <focus, if given>. Reply only with the output path and a 3-line summary of the document."
+"${CLAUDE_PLUGIN_ROOT}/scripts/run-node.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/agy-companion.mjs" task [flags] "Read the file <absolute input path> and write a faithful Markdown version of it to <absolute output path>. Keep headings, lists and tables (as Markdown tables); transcribe text in images and scans; do not summarize or add content. <focus, if given>. Reply only with the output path and a 3-line summary of the document."
 ```
 4. Return agy's reply verbatim. Do not open the converted file unless the user asks.
 

@@ -58,6 +58,23 @@ The Antigravity CLI must be installed and authenticated before using this plugin
    agy auth
    ```
 
+## Desktop apps
+
+Supported:
+
+- **Claude Desktop, Code tab.** It uses the same Claude Code plugin as the terminal.
+- **Antigravity desktop app.** It uses the same agy plugin, installed in `~/.gemini/config/plugins`.
+
+Not supported: Claude Desktop's chat (non-Code) tab, and the Windows and Linux desktop apps.
+
+Desktop apps start plugins with a minimal `PATH`, so hooks and MCP servers run through `scripts/run-node.sh`. The launcher finds node in this order: `AGENT_BRIDGE_NODE` (if set), `node` on `PATH`, Volta, Homebrew, `~/.local/bin`, nvm and fnm. Set `AGENT_BRIDGE_NODE` to a node binary path to force one.
+
+The Antigravity plugin (`cc`) uses the `claude` CLI. If none is installed, it falls back to the `claude` binary bundled with Claude Desktop. Set `CLAUDE_BIN` to override.
+
+Run `/agy:doctor` (agy plugin) or `claude-companion.mjs doctor` (`cc`) to see the detected surface (`desktop` or `cli`) and the node path.
+
+If you installed agent-bridge 2.3.3 in agy, update the agy plugin to 2.3.5 with the install command from [Antigravity (agy)](#antigravity-agy) below.
+
 ## Installation
 
 ### Claude Code
@@ -93,7 +110,7 @@ Upgrading from 1.x requires a reinstall under the new marketplace name. Follow t
 
 ### Antigravity (agy)
 
-Install the Antigravity-native plugin (`plugins/cc-for-agy`) to call Claude Code CLI (`ask_claude` MCP tool, `review`, `adversarial-review`, `handoff`, `transfer`, and shared quota routing) from `agy`.
+The Antigravity-native plugin (`plugins/cc-for-agy`) is named `cc`, the counterpart of `agy` on the Claude Code and Codex side. Install it as `cc@agent-bridge`, or from a clone, to call Claude Code CLI (`ask_claude` MCP tool, `review`, `adversarial-review`, `handoff`, `transfer`, and shared quota routing) from `agy`.
 
 Install from a local clone:
 
@@ -104,8 +121,20 @@ agy plugin install <repo>/plugins/cc-for-agy
 Or install from the published marketplace manifest (backed by the GitHub release zip):
 
 ```bash
-agy plugin install agent-bridge@https://raw.githubusercontent.com/Vit129/agent-bridge/main/.agy-plugin/marketplace.json
+agy plugin install cc@https://raw.githubusercontent.com/Vit129/agent-bridge/main/.agy-plugin/marketplace.json
 ```
+
+Names on each host:
+
+| Host | Plugin | Manifest | How you call it |
+|---|---|---|---|
+| Claude Code | `agy` | `plugins/agy/.claude-plugin/plugin.json` | `/agy:doctor`, `/agy:review`, `/agy:handoff` |
+| Codex | `agy` | `plugins/agy/.codex-plugin/plugin.json` | `$agy ...` |
+| Antigravity (agy) | `cc` | `plugins/cc-for-agy/.antigravity-plugin/plugin.json` | skills `ask`, `handoff`, `status`, `transfer` (ask agy: "use the cc ask skill", or call the MCP tool `ask_claude`) |
+
+agy plugins load skills, rules, hooks and MCP servers only; `agy plugin validate` reports a `commands/` folder as never loaded, so there are no `/cc:...` slash commands.
+
+Upgrading from `agent-bridge` (plugin name before this release): run `agy plugin uninstall agent-bridge`, then install `cc` as above.
 
 Validate the local plugin directory at any time with `agy plugin validate --strict plugins/cc-for-agy`.
 

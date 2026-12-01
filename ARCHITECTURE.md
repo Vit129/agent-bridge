@@ -27,7 +27,8 @@
    - `skills/` is shared and loaded by both hosts; edit shared guidance and the flag list (`agy-companion-reference`) there only.
    - `cc/skills/` is Claude-only (added through the Claude manifest's `skills`, which supplements the default scan); `codex/skills/` is Codex-only (the Codex manifest lists `./skills/` and `./codex/skills/` because its list replaces the default).
    - A skill name must be unique per host; `tests/skills-layout.test.mjs` enforces the layout.
-6. **Packaging (`scripts/package-cc-for-agy.mjs`):**
+6. **Antigravity (`cc`):** `plugins/cc-for-agy/.antigravity-plugin/plugin.json` (plugin name `cc`; marketplace `agent-bridge`), `hooks.json` and `mcp_config.json` at the plugin root, skills `ask`, `handoff`, `status`, `transfer`. agy loads no plugin commands.
+7. **Packaging (`scripts/package-cc-for-agy.mjs`):**
    - `npm run package:cc-for-agy` writes `dist/cc-for-agy-<version>.zip` and the sha256 in `.agy-plugin/marketplace.json`. The zip is reproducible: a pure-JS writer (not the system `zip`, whose bytes differ between macOS and Linux) adds files in sorted order with mtime 1980-01-01 (or `SOURCE_DATE_EPOCH`), modes 0644/0755, no directory entries, no extra fields. Entries are stored (method 0, no compression), so the bytes do not depend on the Node/zlib version. The `zip-sha-match` CI job fails if ubuntu and macOS builds differ.
    - Release step: upload the zip to the GitHub release before removing the release worktree. If it is lost, rebuild from the tag with the same command; the sha256 matches the marketplace entry.
 5. **Review & Stop-Time Gate:**

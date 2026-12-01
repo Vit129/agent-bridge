@@ -4,7 +4,7 @@
       "command": "sh",
       "args": [
         "-c",
-        "exec node \"${PLUGIN_ROOT}/scripts/ask-claude-mcp.mjs\""
+        "exec sh \"${PLUGIN_ROOT}/scripts/run-node.sh\" \"${PLUGIN_ROOT}/scripts/ask-claude-mcp.mjs\""
       ]
     }
   }

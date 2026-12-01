@@ -93,7 +93,7 @@ export function packageCcForAgy(root = path.resolve(path.dirname(fileURLToPath(i
   syncSharedLibs(root);
 
   const pluginDir = path.join(root, "plugins/cc-for-agy");
-  const pluginManifest = JSON.parse(fs.readFileSync(path.join(pluginDir, "plugin.json"), "utf8"));
+  const pluginManifest = JSON.parse(fs.readFileSync(path.join(pluginDir, ".antigravity-plugin/plugin.json"), "utf8"));
   const version = pluginManifest.version;
   if (!/^\d+\.\d+\.\d+$/.test(version ?? "")) {
     throw new Error(`Invalid plugins/cc-for-agy/plugin.json version: ${version}`);

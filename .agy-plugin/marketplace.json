@@ -10,7 +10,7 @@
   },
   "plugins": [
     {
-      "name": "agent-bridge",
+      "name": "cc",
       "description": "Antigravity (agy) native plugin to delegate, cold-review, handoff, and quota-route tasks to Claude Code CLI.",
       "version": "2.3.5",
       "author": "Vit129",
