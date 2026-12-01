@@ -2,19 +2,26 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const SHARED_LIB_FILES = ["quota-route.mjs", "quota-state.mjs", "route-brief.mjs"];
+// plugins/agy owns these; the cc-for-agy copies are generated. agy.mjs (with process.mjs and usage.mjs)
+// lets a split plan sent from agy run its agy tasks.
+export const SHARED_LIB_FILES = ["quota-route.mjs", "quota-state.mjs", "route-brief.mjs", "split-plan.mjs", "agy.mjs", "process.mjs", "usage.mjs"];
+// plugins/cc-for-agy owns these; the plugins/agy copy lets a split plan sent from Claude run its claude tasks.
+export const REVERSE_LIB_FILES = ["claude.mjs"];
 
 export function syncSharedLibs(root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")) {
-  const srcDir = path.join(root, "plugins/agy/scripts/lib");
-  const destDir = path.join(root, "plugins/cc-for-agy/scripts/lib");
-  fs.mkdirSync(destDir, { recursive: true });
+  const agyLib = path.join(root, "plugins/agy/scripts/lib");
+  const ccLib = path.join(root, "plugins/cc-for-agy/scripts/lib");
+  fs.mkdirSync(ccLib, { recursive: true });
   const copied = [];
-  for (const file of SHARED_LIB_FILES) {
-    const src = path.join(srcDir, file);
-    const dest = path.join(destDir, file);
-    fs.copyFileSync(src, dest);
-    copied.push(dest);
-  }
+  const copy = (files, srcDir, destDir) => {
+    for (const file of files) {
+      const dest = path.join(destDir, file);
+      fs.copyFileSync(path.join(srcDir, file), dest);
+      copied.push(dest);
+    }
+  };
+  copy(SHARED_LIB_FILES, agyLib, ccLib);
+  copy(REVERSE_LIB_FILES, ccLib, agyLib);
   return copied;
 }
 

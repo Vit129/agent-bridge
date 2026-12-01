@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { assessJob, assessPart, chooseRoute, planParts, readRouteThresholds, resolveRouteThresholds, routeThresholdProblem } from "../plugins/agy/scripts/lib/quota-route.mjs";
+import { assessJob, assessPart, chooseRoute, planTasks, readRouteThresholds, splitSessions, resolveRouteThresholds, routeThresholdProblem } from "../plugins/agy/scripts/lib/quota-route.mjs";
 
 const live = effectiveRemainingPct => ({ state: "live", effectiveRemainingPct });
 // Same critical for both windows, so the cases below keep their original meaning.
@@ -267,27 +267,31 @@ test("[TC-QAR-11][BE-IT] a diversion recommends with the brief, and --route off 
   ]);
 });
 
-test("[TC-QAR-19][BE-UT] planParts projects two sequential parts and subtracts each part from the next", () => {
-  // agy 47%, claude 90%; 6 sessions at 5% each = 30%. Part 1 (3) fits on agy at 32%; part 2 (3)
-  // then no longer fits on agy (17%), so it falls back to claude — cumulative, unlike assessJob.split.
-  const plan = planParts(windows({ a5: 47, c5: 90 }), { sessions: 6, costPerSession: 5 });
-  assert.deepEqual(plan.parts.map(part => [part.provider, part.sessions]), [["agy", 3], ["claude", 3]]);
-  assert.deepEqual(plan.parts.map(part => part.fits), [true, true]);
+test("[TC-QAR-19][BE-UT] planTasks assigns any number of tasks in order and subtracts each from the next", () => {
+  // agy 5h 70%, claude 55%; six tasks at 5%/session, from claude (the source side is preferred).
+  const tasks = [2, 1, 2, 1, 3, 2].map(sessions => ({ sessions, text: "t" }));
+  const plan = planTasks(windows({ a5: 70, c5: 55 }), { requested: "claude", tasks, costPerSession: 5 });
+  assert.deepEqual(plan.parts.map(part => part.provider), ["claude", "claude", "agy", "claude", "agy", "agy"]);
+  assert.deepEqual(plan.parts.map(part => part.index), [1, 2, 3, 4, 5, 6]);
   assert.equal(plan.feasible, true);
+  // claude 55 - 10 - 5 = 40; task 3 (10%) would leave 30 = Critical, so it goes to agy.
+  assert.equal(plan.parts[2].five, 60);
 
-  // A small job stays wholly on the requested provider across both parts.
-  const small = planParts(windows({ a5: 47, c5: 90 }), { sessions: 2, costPerSession: 5 });
-  assert.deepEqual(small.parts.map(part => part.provider), ["agy", "agy"]);
-  assert.equal(small.feasible, true);
+  // A pinned task is never moved: it does not fit on its own side and the plan is infeasible.
+  const pinned = planTasks(windows({ a5: 90, c5: 40 }), { requested: "agy", tasks: [{ sessions: 4, provider: "claude" }] });
+  assert.deepEqual([pinned.parts[0].provider, pinned.parts[0].fits, pinned.parts[0].pinned, pinned.feasible], ["claude", false, true, false]);
 
-  // Neither side clears Critical for the first half, so splitting is infeasible.
-  const none = planParts(windows({ a5: 40, c5: 40 }), { sessions: 4, costPerSession: 5 });
-  assert.equal(none.parts[0].fits, false);
+  // Neither side clears Critical, so the task is marked as not fitting.
+  const none = planTasks(windows({ a5: 40, c5: 40 }), { tasks: [{ sessions: 4 }] });
   assert.equal(none.feasible, false);
 
-  // Load already committed on agy pushes the first part to the other side.
-  const diverted = planParts(windows({ a5: 47, c5: 90 }), { sessions: 2, costPerSession: 5, reserved: 20 });
+  // Load already running on agy pushes the first task to claude.
+  const diverted = planTasks(windows({ a5: 47, c5: 90 }), { tasks: [{ sessions: 2 }], reserved: 20 });
   assert.equal(diverted.parts[0].provider, "claude");
+
+  // --parts spreads sessions as evenly as possible and never makes an empty task.
+  assert.deepEqual(splitSessions(7, 3), [3, 2, 2]);
+  assert.deepEqual(splitSessions(2, 5), [1, 1]);
 
   // assessPart checks both windows: critical exactly on the 5h boundary does not fit.
   assert.equal(assessPart(windows({ a5: 35 }), { provider: "agy", load: 5 }).fits, false);
@@ -309,7 +313,7 @@ test("[TC-QAR-20][BE-IT] plan proposes parts and task --split refuses to send wi
   writeQuota("claude", "default", 90);
   const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: dir, env, encoding: "utf8" });
 
-  const proposed = run("plan", "--sessions", "6", "--cost", "5", "--json", "Ship the feature");
+  const proposed = run("plan", "--sessions", "6", "--parts", "2", "--cost", "5", "--json", "Ship the feature");
   assert.equal(proposed.status, 0, proposed.stderr);
   const payload = JSON.parse(proposed.stdout);
   assert.equal(payload.status, "proposed");
@@ -317,8 +321,13 @@ test("[TC-QAR-20][BE-IT] plan proposes parts and task --split refuses to send wi
   assert.deepEqual(payload.parts.map(part => part.provider), ["agy", "claude"]);
   assert.ok(fs.existsSync(payload.proposalFile), "proposal file is written");
   const stored = JSON.parse(fs.readFileSync(payload.proposalFile, "utf8"));
-  assert.equal(stored.task, "Ship the feature");
   assert.equal(stored.parts.length, 2);
+  assert.match(stored.parts[0].text, /^Ship the feature/);
+
+  const tasksFile = path.join(dir, "tasks.json");
+  fs.writeFileSync(tasksFile, JSON.stringify([{ text: "a", sessions: 1 }, { text: "b", sessions: 1, provider: "claude" }, "c"]));
+  const listed = JSON.parse(run("plan", "--tasks-file", tasksFile, "--json").stdout);
+  assert.deepEqual(listed.parts.map(part => [part.text, part.provider]), [["a", "agy"], ["b", "claude"], ["c", "agy"]]);
 
   const refused = run("task", "--split", payload.proposalFile);
   assert.equal(refused.status, 1);

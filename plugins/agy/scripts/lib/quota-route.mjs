@@ -133,35 +133,45 @@ export function assessJob({ claude, agy }, {
 }
 
 // Also shipped by the companion plugin for the other host. Keep the policy identical.
-// Splits a job into two parts and projects each one in order: a part spends quota for the parts
-// after it, so splitting is only feasible when every sequential part still clears Critical in both
-// windows. Each part prefers the requested provider and falls back to the other side.
-export function planParts({ claude, agy }, {
-  requested = "agy", agyPool = "gemini", sessions = 1, costPerSession = 5, reserved = 0,
+// Assigns a list of tasks to providers in order. Each task carries its own `sessions` (agent estimate,
+// user number or user edit) and may pin `provider`. Earlier tasks spend quota for later ones, so a
+// task only fits when it still clears Critical in both windows after everything before it. An
+// unpinned task prefers the source side (`requested`) and falls back to the other side; a pinned
+// task is checked on its own side only and is never moved.
+export function planTasks({ claude, agy }, {
+  requested = "agy", agyPool = "gemini", tasks = [], costPerSession = 5, reserved = 0,
   thresholds = resolveRouteThresholds(undefined)
 } = {}) {
   const alternate = requested === "agy" ? "claude" : "agy";
-  const total = sessions <= 1 ? 1 : Math.floor(sessions);
-  const first = Math.ceil(total / 2);
-  const counts = total === 1 ? [1] : [first, total - first];
   const spent = { claude: 0, agy: 0 };
-  const parts = counts.map((count, index) => {
-    const load = count * costPerSession;
-    // reserved is agy-only at the call site; a provider also carries what earlier parts already spent.
-    const committed = provider => spent[provider] + (provider === "agy" ? reserved : 0);
-    let chosen = assessPart({ claude, agy }, {
-      provider: requested, agyPool, load, reserved: committed(requested), thresholds
-    });
-    if (!chosen.fits) {
-      const fallback = assessPart({ claude, agy }, {
-        provider: alternate, agyPool, load, reserved: committed(alternate), thresholds
-      });
+  // reserved is agy-only at the call site; a provider also carries what earlier tasks already spent.
+  const committed = provider => spent[provider] + (provider === "agy" ? reserved : 0);
+  const parts = tasks.map((task, position) => {
+    const sessions = Number.isFinite(task.sessions) && task.sessions > 0 ? task.sessions : 1;
+    const load = sessions * costPerSession;
+    const pinned = task.provider === "claude" || task.provider === "agy" ? task.provider : null;
+    const check = provider => assessPart({ claude, agy }, { provider, agyPool, load, reserved: committed(provider), thresholds });
+    let chosen = check(pinned ?? requested);
+    if (!chosen.fits && !pinned) {
+      const fallback = check(alternate);
       if (fallback.fits) chosen = fallback;
     }
     if (chosen.fits) spent[chosen.provider] += load;
-    return { index: index + 1, sessions: count, cost: load, ...chosen };
+    return {
+      index: task.index ?? position + 1, text: task.text ?? "", dependsOn: task.dependsOn ?? [],
+      sessions, cost: load, pinned: Boolean(pinned), ...chosen
+    };
   });
-  return { requested, agyPool, sessions: total, costPerSession, reserved, parts, feasible: parts.every(part => part.fits) };
+  return { requested, agyPool, costPerSession, reserved, parts, feasible: parts.length > 0 && parts.every(part => part.fits) };
+}
+
+// Turns one job of `sessions` into `count` tasks with the sessions spread as evenly as possible,
+// for when the user has no task list yet. The agent or user then rewrites each task's text.
+export function splitSessions(sessions, count) {
+  const total = Math.max(1, Math.floor(sessions));
+  const n = Math.max(1, Math.min(Math.floor(count), total));
+  const base = Math.floor(total / n);
+  return Array.from({ length: n }, (_, i) => base + (i < total % n ? 1 : 0));
 }
 
 // Also shipped by the companion plugin for the other host. Keep the policy identical.

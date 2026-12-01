@@ -4,15 +4,17 @@ import { runAgyTask, selectAgyModel } from "../lib/agy.mjs";
 import { applyAgyRoute } from "./route.mjs";
 import { readStdinIfPiped } from "../lib/fs.mjs";
 import { findLatestResumableTaskJob, sortJobsNewestFirst } from "../lib/job-control.mjs";
-import { readAllQuota, resolveAgyPool } from "../lib/quota-state.mjs";
-import { assessPart, readRouteThresholds } from "../lib/quota-route.mjs";
-import { DEFAULT_COST_PER_SESSION, runningLoad } from "../lib/running-load.mjs";
+import { runClaudePrompt } from "../lib/claude.mjs";
+import { readAllQuota } from "../lib/quota-state.mjs";
+import { readRouteThresholds } from "../lib/quota-route.mjs";
+import { runningLoad } from "../lib/running-load.mjs";
+import { readProposal, renderSendReport, sendSplit } from "../lib/split-plan.mjs";
 import { renderTaskResult } from "../lib/render.mjs";
 import { listJobs, resolveStateDir } from "../lib/state.mjs";
 import { appendUsageLog } from "../lib/usage.mjs";
 import { runTrackedJob } from "../lib/tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "../lib/workspace.mjs";
-import { buildAgyRunOptions, buildDryRunReport, buildTaskJob, capOutput, createTrackedProgress, describeAgyRunOptions, enqueueBackgroundTask, ensureAgyAvailable, ensureValidEffort, ensureValidModel, filterJobsForCurrentClaudeSession, firstMeaningfulLine, outputCommandResult, parseCommandInput, renderDryRunReport, renderQueuedTaskLaunch, renderStderrBlock, resolveCommandCwd, resolveCommandWorkspace, runForegroundCommand, shorten } from "./shared.mjs";
+import { buildAgyRunOptions, buildDryRunReport, buildTaskJob, capOutput, createTrackedProgress, describeAgyRunOptions, enqueueBackgroundTask, ensureAgyAvailable, ensureValidEffort, ensureValidModel, filterJobsForCurrentClaudeSession, firstMeaningfulLine, outputCommandResult, outputResult, parseCommandInput, renderDryRunReport, renderQueuedTaskLaunch, renderStderrBlock, resolveCommandCwd, resolveCommandWorkspace, runForegroundCommand, shorten } from "./shared.mjs";
 
 export const STOP_REVIEW_TASK_MARKER = "Run a stop-gate review of the previous agy turn.";
 
@@ -78,71 +80,50 @@ export async function executeTaskRun(request) {
   };
 }
 
-function appendSplitLedger(workspaceRoot, event) {
+// Sends a confirmed split plan task by task to the provider each task names (claude or agy).
+// The shared sendSplit re-checks quota before each task and stops instead of moving a task.
+async function handleSplitSend(options, { cwd, workspaceRoot }) {
+  const planFile = path.resolve(cwd, options.split);
+  const proposal = readProposal(planFile);
+  if (!options.confirm) {
+    throw new Error(`Split plan ${path.basename(planFile)} needs --confirm to send ${proposal.parts.length} task(s). Nothing was sent.`);
+  }
+  if (proposal.parts.some(part => part.provider === "agy")) ensureAgyAvailable(cwd);
+  const stateDir = resolveStateDir(workspaceRoot);
+
+  const runners = {
+    agy: async part => {
+      const taskMetadata = buildTaskRunMetadata({ prompt: part.text, resumeLast: false });
+      const job = buildTaskJob(workspaceRoot, taskMetadata, { sessions: part.sessions, costPerSession: proposal.costPerSession });
+      const { logFile, progress } = createTrackedProgress(job, { stderr: false });
+      const execution = await runTrackedJob(job, () => executeTaskRun({ cwd, prompt: part.text, agyOptions: {}, jobId: job.id, onProgress: progress }), { logFile });
+      return { exitCode: execution.exitStatus, rendered: execution.rendered, jobId: job.id };
+    },
+    claude: async part => {
+      const result = await runClaudePrompt(part.text, { cwd, edit: true, timeoutMs: 0 });
+      if (result.usage) appendSplitLedger(stateDir, { kind: "task", provider: "claude", status: result.exitCode === 0 ? "completed" : "failed", usage: result.usage });
+      const failure = result.exitCode !== 0 ? `\n\n${result.stderr || result.text}`.trimEnd() : "";
+      return { exitCode: result.exitCode, rendered: `${result.text}${failure}` };
+    }
+  };
+
+  const outcome = await sendSplit(proposal, {
+    runners,
+    readQuota: readAllQuota,
+    reservedFor: provider => (provider === "agy" ? runningLoad() : 0),
+    thresholds: readRouteThresholds(),
+    ledger: event => appendSplitLedger(stateDir, { kind: "task", ...event })
+  });
+  if (outcome.stopped) process.exitCode = outcome.results.at(-1)?.exitCode || 1;
+  outputResult(options.json ? outcome : renderSendReport(outcome), options.json);
+}
+
+function appendSplitLedger(stateDir, event) {
   try {
-    appendUsageLog(resolveStateDir(workspaceRoot), { at: new Date().toISOString(), ...event });
+    appendUsageLog(stateDir, { at: new Date().toISOString(), ...event });
   } catch (error) {
     process.stderr.write(`Split ledger: ${error.code ?? error.name}\n`);
   }
-}
-
-// Sends a confirmed split plan part by part. Before each part it re-checks quota with the load the
-// workspace is already running plus every earlier part, because earlier parts spent headroom: a
-// later part that no longer fits stops the run instead of silently downgrading.
-async function handleSplitSend(options, { cwd, workspaceRoot }) {
-  const planFile = path.resolve(cwd, options.split);
-  if (!fs.existsSync(planFile)) throw new Error(`Split plan not found: ${planFile}`);
-  const proposal = JSON.parse(fs.readFileSync(planFile, "utf8"));
-  const parts = Array.isArray(proposal.parts) ? proposal.parts : [];
-  if (parts.length === 0) throw new Error("Split plan has no parts.");
-  if (!options.confirm) {
-    throw new Error(`Split plan ${path.basename(planFile)} needs --confirm to send ${parts.length} part(s). Nothing was sent.`);
-  }
-  ensureAgyAvailable(cwd);
-
-  const thresholds = readRouteThresholds();
-  const agyPool = proposal.agyPool ?? resolveAgyPool(options.model);
-  const sent = { claude: 0, agy: 0 };
-  const results = [];
-  const rendered = [];
-
-  for (let position = 0; position < parts.length; position += 1) {
-    const part = parts[position];
-    const provider = part.provider === "claude" ? "claude" : "agy";
-    const sessions = Number.isFinite(part.sessions) && part.sessions > 0 ? part.sessions : 1;
-    const costPerSession = Number.isFinite(part.costPerSession) && part.costPerSession > 0
-      ? part.costPerSession
-      : DEFAULT_COST_PER_SESSION;
-    const load = sessions * costPerSession;
-    const reserved = (provider === "agy" ? runningLoad() : 0) + sent[provider];
-    const check = assessPart(readAllQuota(), { provider, agyPool, load, reserved, thresholds });
-    if (!check.fits) {
-      appendSplitLedger(workspaceRoot, { kind: "task", status: "split-stopped", requested: "agy", part: part.index ?? position + 1, provider, ...check });
-      const already = position > 0 ? `; ${position} part(s) already sent` : "";
-      throw new Error(`Part ${part.index ?? position + 1} no longer fits on ${provider} (5h ${check.five.toFixed(1)}%, 7d ${check.week.toFixed(1)}%). Stopped before sending it${already}.`);
-    }
-
-    const prompt = String(part.text ?? proposal.task ?? "").trim() || "Continue.";
-    const taskMetadata = buildTaskRunMetadata({ prompt, resumeLast: false });
-    const job = buildTaskJob(workspaceRoot, taskMetadata, { sessions, costPerSession });
-    appendSplitLedger(workspaceRoot, { kind: "task", status: "split-part", requested: "agy", part: part.index ?? position + 1, provider, sessions, costPerSession });
-
-    const { logFile, progress } = createTrackedProgress(job, { stderr: false });
-    const execution = await runTrackedJob(job, () => executeTaskRun({ cwd, prompt, agyOptions: {}, jobId: job.id, onProgress: progress }), { logFile });
-    sent[provider] += load;
-    results.push({ part: part.index ?? position + 1, provider, sessions, status: execution.exitStatus === 0 ? "completed" : "failed", exitCode: execution.exitStatus, jobId: job.id });
-    rendered.push(execution.rendered.trimEnd());
-    if (execution.exitStatus !== 0) {
-      process.exitCode = execution.exitStatus;
-      break;
-    }
-  }
-
-  const payload = { status: "split-sent", parts: results };
-  const text = results.length === parts.length && results.every(result => result.status === "completed")
-    ? `${rendered.join("\n\n")}\nSent ${results.length} part(s).\n`
-    : `${rendered.join("\n\n")}\nSent ${results.length} of ${parts.length} part(s).\n`;
-  outputResult(options.json ? payload : text, options.json);
 }
 
 export async function handleTask(argv) {

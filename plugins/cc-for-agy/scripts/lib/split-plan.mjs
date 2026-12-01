@@ -1,0 +1,162 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { assessPart, planTasks, splitSessions } from "./quota-route.mjs";
+
+// Also shipped by the companion plugin for the other host (scripts/build-cc-for-agy.mjs). Keep identical.
+// A split plan is a list of tasks, each sent to claude or agy. Either host can be the source.
+
+export const PROVIDERS = ["claude", "agy"];
+
+export function parseFrom(value, fallback) {
+  const from = value ?? fallback;
+  if (!PROVIDERS.includes(from)) throw new Error("--from must be agy or claude.");
+  return from;
+}
+
+function shorten(text, limit) {
+  const flat = String(text ?? "").replace(/\s+/g, " ").trim();
+  return flat.length > limit ? `${flat.slice(0, limit - 1)}…` : flat;
+}
+
+// Tasks come from a JSON file (an array, or { tasks: [...] }), or one job spread over --parts tasks.
+// Each task: { text, sessions?, provider?: "claude"|"agy", dependsOn?: [index] }.
+export function readTasksInput({ tasksFile, cwd, taskText, sessions = 1, parts }) {
+  if (tasksFile) {
+    const raw = JSON.parse(fs.readFileSync(path.resolve(cwd, tasksFile), "utf8"));
+    const list = Array.isArray(raw) ? raw : raw?.tasks;
+    if (!Array.isArray(list) || list.length === 0) throw new Error("Tasks file has no tasks.");
+    return list.map((task, i) => normalizeTask(typeof task === "string" ? { text: task } : task, i));
+  }
+  const counts = parts !== undefined ? splitSessions(sessions, parts) : [sessions];
+  return counts.map((count, i) => normalizeTask({
+    text: counts.length > 1 ? `${taskText}\n\n(Part ${i + 1} of ${counts.length}: rewrite this to the part's own scope.)` : taskText,
+    sessions: count
+  }, i));
+}
+
+function normalizeTask(task, position) {
+  if (task.provider !== undefined && task.provider !== null && !PROVIDERS.includes(task.provider)) {
+    throw new Error(`Task ${position + 1}: provider must be claude or agy.`);
+  }
+  if (task.sessions !== undefined && !(Number.isFinite(task.sessions) && task.sessions > 0)) {
+    throw new Error(`Task ${position + 1}: sessions must be a positive number.`);
+  }
+  return {
+    index: position + 1,
+    text: String(task.text ?? "").trim(),
+    sessions: task.sessions ?? 1,
+    provider: task.provider ?? null,
+    dependsOn: Array.isArray(task.dependsOn) ? task.dependsOn : []
+  };
+}
+
+export function buildProposal(quota, { workspaceRoot, from, agyPool, tasks, costPerSession, reserved, thresholds, createdAt = new Date().toISOString() }) {
+  const plan = planTasks(quota, { requested: from, agyPool, tasks, costPerSession, reserved, thresholds });
+  return {
+    version: 2,
+    createdAt,
+    workspaceRoot,
+    from,
+    agyPool: plan.agyPool,
+    costPerSession: plan.costPerSession,
+    reserved: plan.reserved,
+    feasible: plan.feasible,
+    parts: plan.parts
+  };
+}
+
+export function writeProposal(stateDir, proposal) {
+  const file = path.join(stateDir, "plans", `task-plan-${proposal.createdAt.replace(/[:.]/g, "-")}.json`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(proposal, null, 2)}\n`, "utf8");
+  return file;
+}
+
+const pct = value => `${value.toFixed(1)}%`;
+
+export function renderPlanReport(proposal, proposalFile, sendCommand) {
+  const total = proposal.parts.reduce((sum, part) => sum + part.sessions, 0);
+  const lines = [
+    "# Split plan proposal",
+    "",
+    `From: ${proposal.from} · ${proposal.parts.length} task(s), ${total} session(s) at ${proposal.costPerSession}% each; ${proposal.reserved}% already running on agy.`,
+    `Feasible: ${proposal.feasible ? "yes" : "no"}`,
+    "",
+    "Tasks (edit text/sessions/provider before confirming):"
+  ];
+  for (const part of proposal.parts) {
+    const fit = part.fits ? `fits (5h ${pct(part.five)}, 7d ${pct(part.week)} after)` : `does not fit${part.reason ? ` (${part.reason})` : ""}`;
+    const after = part.dependsOn.length ? ` · after ${part.dependsOn.join(", ")}` : "";
+    lines.push(`- ${part.index}. ${part.provider}${part.pinned ? " (pinned)" : ""} · ${part.sessions} session(s) · ${pct(part.cost)}${after} — ${fit}`);
+    if (part.text) lines.push(`    ${shorten(part.text, 160)}`);
+  }
+  lines.push("", `Proposal file: ${proposalFile}`, "", "Nothing was sent. To send the tasks in order, edit the file if needed, then run:", `  ${sendCommand} ${proposalFile} --confirm`);
+  return `${lines.join("\n")}\n`;
+}
+
+export function readProposal(file) {
+  if (!fs.existsSync(file)) throw new Error(`Split plan not found: ${file}`);
+  const proposal = JSON.parse(fs.readFileSync(file, "utf8"));
+  const parts = Array.isArray(proposal.parts) ? proposal.parts : [];
+  if (parts.length === 0) throw new Error("Split plan has no tasks.");
+  parts.forEach((part, i) => {
+    if (!PROVIDERS.includes(part.provider)) throw new Error(`Task ${part.index ?? i + 1}: provider must be claude or agy.`);
+    if (!String(part.text ?? "").trim()) throw new Error(`Task ${part.index ?? i + 1} has no text.`);
+  });
+  return { ...proposal, parts };
+}
+
+// Sends a confirmed plan task by task to the provider each task names. Before each task it re-checks
+// that provider's quota with the load already running there plus every task sent before, because
+// earlier tasks spent headroom: a task that no longer fits stops the run instead of being moved.
+// A task whose dependency failed or was not sent is not sent either.
+// runners: { claude(task), agy(task) } -> Promise<{ exitCode, rendered }>; reservedFor(provider) -> percent.
+export async function sendSplit(proposal, { runners, readQuota, reservedFor = () => 0, thresholds, ledger = () => {} }) {
+  const sent = { claude: 0, agy: 0 };
+  const done = new Set();
+  const results = [];
+  let stopped = null;
+
+  for (const part of proposal.parts) {
+    const index = part.index;
+    const provider = part.provider;
+    const missing = (part.dependsOn ?? []).filter(dep => !done.has(dep));
+    if (missing.length) {
+      stopped = `Task ${index} waits on task(s) ${missing.join(", ")}, which did not complete.`;
+      break;
+    }
+    const sessions = Number.isFinite(part.sessions) && part.sessions > 0 ? part.sessions : 1;
+    const load = sessions * (proposal.costPerSession ?? 5);
+    const check = assessPart(readQuota(), {
+      provider, agyPool: proposal.agyPool, load, reserved: reservedFor(provider) + sent[provider], thresholds
+    });
+    if (!check.fits) {
+      ledger({ status: "split-stopped", from: proposal.from, part: index, provider, ...check });
+      const detail = check.five === undefined ? check.reason : `5h ${pct(check.five)}, 7d ${pct(check.week)}`;
+      stopped = `Task ${index} no longer fits on ${provider} (${detail}). Stopped before sending it.`;
+      break;
+    }
+    ledger({ status: "split-part", from: proposal.from, part: index, provider, sessions, costPerSession: proposal.costPerSession });
+    const run = await runners[provider]({ ...part, sessions });
+    sent[provider] += load;
+    const ok = run.exitCode === 0;
+    results.push({ part: index, provider, sessions, status: ok ? "completed" : "failed", exitCode: run.exitCode, jobId: run.jobId ?? null, rendered: run.rendered ?? "" });
+    if (!ok) {
+      stopped = `Task ${index} failed on ${provider} (exit ${run.exitCode}).`;
+      break;
+    }
+    done.add(index);
+  }
+
+  const complete = !stopped && results.length === proposal.parts.length;
+  return { status: complete ? "split-sent" : "split-stopped", total: proposal.parts.length, results, stopped };
+}
+
+export function renderSendReport(outcome) {
+  const blocks = outcome.results.map(result => `## Task ${result.part} · ${result.provider} · ${result.status}\n\n${result.rendered.trimEnd()}`);
+  const tail = outcome.stopped
+    ? `Sent ${outcome.results.length} of ${outcome.total} task(s). ${outcome.stopped}`
+    : `Sent ${outcome.results.length} task(s).`;
+  return `${[...blocks, tail].join("\n\n")}\n`;
+}

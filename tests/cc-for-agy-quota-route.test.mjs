@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chooseRoute, resolveRouteThresholds } from "../plugins/cc-for-agy/scripts/lib/quota-route.mjs";
 import { resolveStateDir } from "../plugins/cc-for-agy/scripts/lib/state.mjs";
+import { REVERSE_LIB_FILES, SHARED_LIB_FILES } from "../scripts/build-cc-for-agy.mjs";
 
 const live = effectiveRemainingPct => ({ state: "live", effectiveRemainingPct });
 // Same critical for both windows, so the cases below keep their original meaning.
@@ -126,11 +127,12 @@ printf '%s\\n' '{"result":"ok"}'
 
 test("[TC-QAR-08][BE-IT] plugins/cc-for-agy shared libs match plugins/agy/scripts/lib/", () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  for (const file of ["quota-route.mjs", "quota-state.mjs", "route-brief.mjs"]) {
+  for (const file of [...SHARED_LIB_FILES, ...REVERSE_LIB_FILES]) {
     const src = fs.readFileSync(path.join(root, "plugins/agy/scripts/lib", file), "utf8");
     const copy = fs.readFileSync(path.join(root, "plugins/cc-for-agy/scripts/lib", file), "utf8");
-    assert.equal(copy, src, `${file} in plugins/cc-for-agy/scripts/lib/ is out of sync; run node scripts/build-cc-for-agy.mjs`);
+    assert.equal(copy, src, `${file} differs between plugins/agy and plugins/cc-for-agy; run node scripts/build-cc-for-agy.mjs`);
   }
+  assert.ok(SHARED_LIB_FILES.includes("split-plan.mjs") && REVERSE_LIB_FILES.includes("claude.mjs"));
 });
 
 test("[TC-QAR-12][BE-UT] --route off on a would-divert Claude job passes but is recorded as an override", t => {
