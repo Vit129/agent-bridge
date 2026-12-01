@@ -19,6 +19,13 @@ export function detectHost(env = process.env) {
   return env.CLAUDECODE ? "claude" : "codex";
 }
 
+// Claude Code sets CLAUDE_CODE_ENTRYPOINT ("cli" in a terminal); other hosts expose no marker, so "unknown".
+export function describeSurface(env = process.env) {
+  const entrypoint = env.CLAUDE_CODE_ENTRYPOINT || null;
+  const surface = !entrypoint ? "unknown" : /desktop/i.test(entrypoint) ? "desktop" : entrypoint;
+  return { surface, entrypoint };
+}
+
 export function findPluginManifest(host = detectHost()) {
   const candidates = [
     path.join(ROOT_DIR, host === "codex" ? ".codex-plugin" : ".claude-plugin", "plugin.json"),
@@ -91,6 +98,8 @@ export function buildDoctorReport(cwd) {
       name: manifest?.name ?? null
     },
     host,
+    ...describeSurface(),
+    nodePath: process.execPath,
     agy,
     auth,
     models: {
@@ -119,6 +128,8 @@ export function renderDoctorReport(report) {
     "Ready: " + (report.ready ? "yes" : "no"),
     "Plugin: " + (report.plugin.name ?? "unknown") + " " + (report.plugin.version ?? "unknown"),
     "Host: " + report.host.host,
+    "Surface: " + report.surface + (report.entrypoint ? " (CLAUDE_CODE_ENTRYPOINT=" + report.entrypoint + ")" : ""),
+    "Node: " + report.nodePath,
     "agy: " + (report.agy.available ? report.agy.detail : "missing (" + report.agy.detail + ")"),
     "auth: " + (report.auth.loggedIn ? "ok" : report.auth.detail),
     "models: " + (report.models.ok ? report.models.count + " available" : report.models.error ?? "not checked")

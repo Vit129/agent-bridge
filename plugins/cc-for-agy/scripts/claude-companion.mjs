@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { runClaudeAvailability, runClaudePrompt, selectClaudeModel } from "./lib/claude.mjs";
+import { describeSurface, runClaudeAvailability, runClaudePrompt, selectClaudeModel } from "./lib/claude.mjs";
 import {
   detectVerifyCommand,
   hashFiles,
@@ -407,6 +407,8 @@ function handleDoctor(options) {
   const quota = readAllQuota();
   const report = {
     claude,
+    ...describeSurface(),
+    nodePath: process.execPath,
     quotaAvailable: { claude: quota.claude.available, agy: quota.agy.available }
   };
   if (options.json) {
@@ -414,6 +416,8 @@ function handleDoctor(options) {
     return;
   }
   console.log(`Claude CLI: ${claude.available ? `${claude.binary} (${claude.version})` : "not found"}`);
+  console.log(`Surface: ${report.surface}${report.entrypoint ? ` (CLAUDE_CODE_ENTRYPOINT=${report.entrypoint})` : ""}`);
+  console.log(`Node: ${report.nodePath}`);
   console.log(`Quota cache: claude=${quota.claude.available}, agy=${quota.agy.available}`);
 }
 

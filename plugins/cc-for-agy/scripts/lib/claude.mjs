@@ -45,7 +45,46 @@ export function selectClaudeModel({
   };
 }
 
-export function resolveClaudeBinary(env = process.env) {
+const DESKTOP_CLAUDE_DIR = path.join(os.homedir(), "Library", "Application Support", "Claude", "claude-code");
+
+function semverParts(v) {
+  return v.split(/[.-]/).map((n) => Number.parseInt(n, 10) || 0);
+}
+
+function compareSemver(a, b) {
+  const pa = semverParts(a);
+  const pb = semverParts(b);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+// Claude Desktop bundles its own claude under <base>/<ver>/<hash>/claude.app/Contents/MacOS/claude.
+export function findDesktopClaudeBinary(baseDir = DESKTOP_CLAUDE_DIR) {
+  let versions;
+  try {
+    versions = fs.readdirSync(baseDir).sort(compareSemver).reverse();
+  } catch {
+    return null;
+  }
+  for (const ver of versions) {
+    let hashes;
+    try {
+      hashes = fs.readdirSync(path.join(baseDir, ver)).sort();
+    } catch {
+      continue;
+    }
+    for (const hash of hashes) {
+      const bin = path.join(baseDir, ver, hash, "claude.app", "Contents", "MacOS", "claude");
+      if (fs.existsSync(bin)) return bin;
+    }
+  }
+  return null;
+}
+
+export function resolveClaudeBinary(env = process.env, { desktopDir } = {}) {
   if (env.CLAUDE_BIN) return env.CLAUDE_BIN;
   const candidates = [
     path.join(os.homedir(), ".local", "bin", "claude"),
@@ -55,7 +94,14 @@ export function resolveClaudeBinary(env = process.env) {
   for (const p of candidates) {
     if (fs.existsSync(p)) return p;
   }
-  return "claude";
+  return findDesktopClaudeBinary(desktopDir) ?? "claude";
+}
+
+// CLAUDE_CODE_ENTRYPOINT is set by Claude Code ("cli" in a terminal); anything else is reported as-is.
+export function describeSurface(env = process.env) {
+  const entrypoint = env.CLAUDE_CODE_ENTRYPOINT || null;
+  const surface = !entrypoint ? "unknown" : /desktop/i.test(entrypoint) ? "desktop" : entrypoint;
+  return { surface, entrypoint };
 }
 
 export function buildClaudeArgs(options = {}) {

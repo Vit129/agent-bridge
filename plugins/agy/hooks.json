@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"./scripts/session-lifecycle-hook.mjs\" SessionStart",
+            "command": "sh \"./scripts/run-node.sh\" \"./scripts/session-lifecycle-hook.mjs\" SessionStart",
             "timeout": 5
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"./scripts/stop-review-gate-hook.mjs\"",
+            "command": "sh \"./scripts/run-node.sh\" \"./scripts/stop-review-gate-hook.mjs\"",
             "timeout": 900
           }
         ]
