@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { chooseRoute, isRouteOffPersisted, resolveRouteThresholds } from '../../plugins/agy/scripts/lib/quota-route.mjs';
+import { runningLoad } from '../../plugins/agy/scripts/lib/running-load.mjs';
 import { readAllQuota, writeNativeQuota } from '../../plugins/agy/scripts/lib/quota-state.mjs';
 import { accountEnvironment, accountHomeVariables, accountsForProvider, cliHome, normalizeAccounts } from './accounts.mjs';
 import { discoverAccounts } from './account-identity.mjs';
@@ -330,7 +331,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
           return;
         }
         const shared = readAllQuota({ env, nowSec: Math.floor(now() / 1000) });
-        sendJSON(response, 200, jobCheck(shared, { sessions, costPerSession, from, thresholds: resolveRouteThresholds(settings.routeThresholds) }));
+        sendJSON(response, 200, jobCheck(shared, { sessions, costPerSession, from, reserved: runningLoad({ env }), thresholds: resolveRouteThresholds(settings.routeThresholds) }));
       } else if (request.method === 'PUT' && url.pathname === '/api/settings') {
         const candidate = await parseSettings(request);
         if (!candidate) { sendJSON(response, 400, { error: 'Invalid quota settings.' }); return; }

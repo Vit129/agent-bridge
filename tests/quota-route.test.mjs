@@ -118,6 +118,23 @@ test("[TC-QAR-15][BE-UT] assesses each job against both providers: stay, alterna
   assert.equal(assessJob({ agy: windows({ a5: 32, a7: 90 }).agy }, { requested: "agy", sessions: 1 }).decision, "none", "no fresh claude quota to receive the job");
 });
 
+test("[TC-QAR-18][BE-UT] reserved running-load subtracts from agy only and can flip the decision", () => {
+  const job = (args, opts = {}) => assessJob(windows(args), { requested: "agy", sessions: 1, costPerSession: 5, ...opts });
+  // agy lands at 42% after the job and claude at 85%: both fit, so stay.
+  assert.equal(job({ a5: 47, c5: 90 }).decision, "stay");
+  assert.equal(job({ a5: 47, c5: 90 }, { reserved: 0 }).decision, "stay", "reserved 0 keeps the current decision");
+  // 25% already running pushes agy to 17%, below Critical; claude still fits.
+  const diverted = job({ a5: 47, c5: 90 }, { reserved: 25 });
+  assert.equal(diverted.decision, "alternate");
+  assert.equal(diverted.target, "claude");
+  // Enough reserved that neither side fits and the split halves fail too.
+  const none = job({ a5: 47, c5: 32 }, { reserved: 30 });
+  assert.equal(none.decision, "none");
+  assert.equal(none.checks[1].five, 32 - 5, "the claude check ignores reserved");
+  // A claude job is untouched by reserved (agy-only subtraction).
+  assert.equal(assessJob(windows({ a5: 47, c5: 90 }), { requested: "claude", sessions: 1, costPerSession: 5, reserved: 40 }).decision, "stay");
+});
+
 test("[TC-QAR-16][BE-IT] route --sessions reports whether a job fits on either provider", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {
   const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-job-route-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

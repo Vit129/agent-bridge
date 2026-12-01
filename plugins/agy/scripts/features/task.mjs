@@ -75,7 +75,7 @@ export async function executeTaskRun(request) {
 
 export async function handleTask(argv) {
   const { options, positionals } = parseCommandInput(argv, {
-    valueOptions: ["cwd", "prompt-file", "conversation", "model", "tier", "effort", "project", "add-dir", "log-file", "print-timeout", "route"],
+    valueOptions: ["cwd", "prompt-file", "conversation", "model", "tier", "effort", "project", "add-dir", "log-file", "print-timeout", "route", "sessions", "cost"],
     repeatableOptions: ["add-dir"],
     booleanOptions: [
       "json",
@@ -99,6 +99,14 @@ export async function handleTask(argv) {
 
   const cwd = resolveCommandCwd(options);
   const workspaceRoot = resolveCommandWorkspace(options);
+
+  const sessions = options.sessions !== undefined ? Number(options.sessions) : 1;
+  const costPerSession = options.cost !== undefined ? Number(options.cost) : 5;
+  if (options.sessions !== undefined || options.cost !== undefined) {
+    if (!Number.isFinite(sessions) || sessions <= 0 || !Number.isFinite(costPerSession) || costPerSession <= 0) {
+      throw new Error("--sessions and --cost must be positive numbers.");
+    }
+  }
 
   let prompt = "";
   if (options["prompt-file"]) {
@@ -152,7 +160,7 @@ export async function handleTask(argv) {
 
   if (options.background) {
     ensureAgyAvailable(cwd);
-    const job = buildTaskJob(workspaceRoot, taskMetadata);
+    const job = buildTaskJob(workspaceRoot, taskMetadata, { sessions, costPerSession });
     const request = {
       cwd,
       prompt,
@@ -165,7 +173,7 @@ export async function handleTask(argv) {
     return;
   }
 
-  const job = buildTaskJob(workspaceRoot, taskMetadata);
+  const job = buildTaskJob(workspaceRoot, taskMetadata, { sessions, costPerSession });
   await runForegroundCommand(
     job,
     (progress) => executeTaskRun({ cwd, prompt, agyOptions, jobId: job.id, onProgress: progress }),
