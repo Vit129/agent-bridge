@@ -1,0 +1,38 @@
+plugins/agy/scripts/lib/running-load.mjs
+  s_bcb6c2361567b1::t_987b5214f01835 1-42
+plugins/agy/scripts/lib/state.mjs
+  s_bcb6c2361567b1::t_418bded7729775 30-35,49
+plugins/agy/scripts/lib/quota-route.mjs
+  s_bcb6c2361567b1::t_89cc08cb1fb6fb 103,113-116
+tests/quota-route.test.mjs
+  s_581db59343cee9::t_d76f27d925fcc6 141-159
+plugins/agy/scripts/features/route.mjs
+  s_bcb6c2361567b1::t_2bbad5e7e89773 4
+  s_581db59343cee9::t_6e7b9923b45727 69
+  s_bcb6c2361567b1::t_678492e7f53c0d 99-100,102
+  s_581db59343cee9::t_6247b07a5cf7f2 55,104,108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dffb9d3f0a9f3a4988cc7d1d2955fe9e52d6fc5a",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "claude-haiku-5.5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    },
+    "s_bcb6c2361567b1": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "a8a33958-ed08-43c9-9f77-d77b5dd9f575",
+        "model": "deepseek"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
