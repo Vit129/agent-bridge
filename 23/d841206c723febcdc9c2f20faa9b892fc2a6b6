@@ -1,0 +1,31 @@
+tests/split-plan.test.mjs
+  s_e399fc29762b56::t_f8196fb4fa28a4 135-149
+plugins/cc-for-agy/scripts/split-commands.mjs
+  s_e399fc29762b56::t_6904b162e5b2be 80,83
+plugins/agy/scripts/lib/quota-route.mjs
+  s_e399fc29762b56::t_6904b162e5b2be 168
+plugins/agy/scripts/features/task.mjs
+  s_e399fc29762b56::t_6904b162e5b2be 99,108
+plugins/cc-for-agy/scripts/lib/split-plan.mjs
+  s_e399fc29762b56::t_6904b162e5b2be 33,60-61
+plugins/cc-for-agy/scripts/lib/quota-route.mjs
+  s_e399fc29762b56::t_6904b162e5b2be 168
+plugins/agy/scripts/lib/split-plan.mjs
+  s_e399fc29762b56::t_6904b162e5b2be 33,60-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "23d841206c723febcdc9c2f20faa9b892fc2a6b6",
+  "prompts": {},
+  "sessions": {
+    "s_e399fc29762b56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b82b741-2cb2-49d2-bd8e-49e0199dd9b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
