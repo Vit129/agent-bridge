@@ -1,0 +1,23 @@
+apps/agent-usage/job-check.mjs
+  s_e399fc29762b56::t_a3e786b5ebeb6a 14
+apps/agent-usage/server.mjs
+  s_e399fc29762b56::t_a3e786b5ebeb6a 334
+tests/agent-usage.test.mjs
+  s_e399fc29762b56::t_a3e786b5ebeb6a 537,545
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d060ffecf1b31684be0134f32777c072ad2b163b",
+  "prompts": {},
+  "sessions": {
+    "s_e399fc29762b56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8b82b741-2cb2-49d2-bd8e-49e0199dd9b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
