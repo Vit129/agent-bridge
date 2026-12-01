@@ -1,0 +1,21 @@
+scripts/check.mjs
+  s_76298e3caa9768::t_9f23165beda2ed 5,7
+tests/windows-support.test.mjs
+  s_76298e3caa9768::t_1442b20caecaed 7,12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "15271cc384c6826be0ccdba8ee6c2b15c19a3f49",
+  "prompts": {},
+  "sessions": {
+    "s_76298e3caa9768": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f461495-a3ce-4c51-99c8-12ec1d8f236f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
