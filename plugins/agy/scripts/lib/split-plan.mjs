@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { assessPart, planTasks, reservedOn, splitSessions } from "./quota-route.mjs";
+import { assessPart, planTasks, reservedOn, resolveAgentUsageState, splitSessions } from "./quota-route.mjs";
 
 // Also shipped by the companion plugin for the other host (scripts/build-cc-for-agy.mjs). Keep identical.
 // A split plan is a list of tasks, each sent to claude or agy. Either host can be the source.
@@ -78,9 +79,23 @@ export function buildProposal(quota, { workspaceRoot, from, agyPool, tasks, cost
   };
 }
 
-export function writeProposal(stateDir, proposal) {
-  const file = path.join(stateDir, "plans", `task-plan-${proposal.createdAt.replace(/[:.]/g, "-")}.json`);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+// One place for both plugins: the shared Agent Usage state dir, one folder per workspace (slug + hash
+// of its real path), so a plan made on either side can be found and sent from the other.
+export function planDir(workspaceRoot, env = process.env) {
+  let canonical = workspaceRoot;
+  try {
+    canonical = fs.realpathSync.native(workspaceRoot);
+  } catch {
+    canonical = workspaceRoot;
+  }
+  const slug = (path.basename(workspaceRoot) || "workspace").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "workspace";
+  const hash = createHash("sha256").update(canonical).digest("hex").slice(0, 16);
+  return path.join(resolveAgentUsageState(env), "plans", `${slug}-${hash}`);
+}
+
+export function writeProposal(workspaceRoot, proposal, env = process.env) {
+  const file = path.join(planDir(workspaceRoot, env), `task-plan-${proposal.createdAt.replace(/[:.]/g, "-")}.json`);
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   fs.writeFileSync(file, `${JSON.stringify(proposal, null, 2)}\n`, "utf8");
   return file;
 }

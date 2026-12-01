@@ -320,6 +320,7 @@ test("[TC-QAR-20][BE-IT] plan proposes parts and task --split refuses to send wi
   assert.equal(payload.feasible, true);
   assert.deepEqual(payload.parts.map(part => part.provider), ["agy", "claude"]);
   assert.ok(fs.existsSync(payload.proposalFile), "proposal file is written");
+  assert.ok(payload.proposalFile.startsWith(path.join(dir, "plans") + path.sep), "the same folder the agy-side plugin uses");
   const stored = JSON.parse(fs.readFileSync(payload.proposalFile, "utf8"));
   assert.equal(stored.parts.length, 2);
   assert.match(stored.parts[0].text, /^Ship the feature/);

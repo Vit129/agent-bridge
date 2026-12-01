@@ -73,6 +73,7 @@ test("[TC-SPL-05][BE-IT] the agy-side companion proposes a plan from claude and 
   assert.equal(proposed.status, 0, proposed.stderr);
   const payload = JSON.parse(proposed.stdout);
   assert.equal(payload.from, "claude");
+  assert.ok(payload.proposalFile.startsWith(path.join(dir, "plans") + path.sep), "plans live in the shared Agent Usage state dir");
   assert.deepEqual(payload.parts.map(p => p.provider), ["claude", "claude"]);
   const refused = run("split", payload.proposalFile);
   assert.equal(refused.status, 1);

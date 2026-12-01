@@ -4,7 +4,6 @@ import { readAllQuota, resolveAgyPool } from "../lib/quota-state.mjs";
 import { readRouteThresholds } from "../lib/quota-route.mjs";
 import { runningLoad } from "../lib/running-load.mjs";
 import { buildProposal, parseFrom, readTasksInput, renderPlanReport, writeProposal } from "../lib/split-plan.mjs";
-import { resolveStateDir } from "../lib/state.mjs";
 import { outputResult, parseCommandInput, resolveCommandCwd, resolveCommandWorkspace } from "./shared.mjs";
 
 // Proposes a split plan: tasks from --tasks-file, or one job spread over --parts tasks. Sends nothing.
@@ -37,7 +36,7 @@ export function handlePlan(argv) {
     workspaceRoot, from: parseFrom(options.from, "agy"), agyPool: resolveAgyPool(options.model),
     tasks, costPerSession, reserved: { agy: runningLoad(), claude: runningLoad({ provider: "claude" }) }, thresholds: readRouteThresholds()
   });
-  const proposalFile = writeProposal(resolveStateDir(workspaceRoot), proposal);
+  const proposalFile = writeProposal(workspaceRoot, proposal);
 
   const payload = {
     status: "proposed",

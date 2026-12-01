@@ -8,7 +8,7 @@ import { readRouteThresholds } from "./lib/quota-route.mjs";
 import { runningLoad } from "./lib/running-load.mjs";
 import { CLAUDE_TASK_TIMEOUT_MS, buildProposal, parseFrom, parseParallel, readProposal, readTasksInput, renderPlanReport, renderSendReport, sendSplit, writeProposal } from "./lib/split-plan.mjs";
 import { syncRunningJob } from "./lib/running-jobs.mjs";
-import { appendUsageLog, generateJobId, nowIso, resolveStateDir, resolveWorkspaceRoot, upsertJob } from "./lib/state.mjs";
+import { appendUsageLog, generateJobId, nowIso, resolveWorkspaceRoot, upsertJob } from "./lib/state.mjs";
 
 // The agy-side entry for split plans: the same shared policy as plugins/agy, with Claude as the default source.
 
@@ -38,7 +38,7 @@ export function handlePlan(options, positionals) {
     workspaceRoot, from: parseFrom(options.from, "claude"), agyPool: resolveAgyPool(options.model),
     tasks, costPerSession, reserved: { agy: runningLoad(), claude: runningLoad({ provider: "claude" }) }, thresholds: readRouteThresholds()
   });
-  const proposalFile = writeProposal(resolveStateDir(workspaceRoot), proposal);
+  const proposalFile = writeProposal(workspaceRoot, proposal);
   print(options.json ? { status: "proposed", proposalFile, ...proposal } : renderPlanReport(proposal, proposalFile, "split"), options.json);
 }
 
