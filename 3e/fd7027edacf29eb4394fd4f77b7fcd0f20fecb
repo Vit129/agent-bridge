@@ -1,0 +1,19 @@
+scripts/release.sh
+  s_581db59343cee9::t_8d171845ee96af 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3efd7027edacf29eb4394fd4f77b7fcd0f20fecb",
+  "prompts": {},
+  "sessions": {
+    "s_581db59343cee9": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "56abce47-b590-4f87-9ffb-b078390f45eb",
+        "model": "claude-haiku-5.5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
