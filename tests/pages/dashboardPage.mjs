@@ -15,6 +15,7 @@ export class DashboardPage {
     this.settingsButton = page.getByTestId('btn_openAlertSettings_monitorPage');
     this.settingsRouteRows = page.locator('#settings-route-state li');
     this.creditPrompt = page.locator('#claude-credit-prompt');
+    this.formError = page.locator('.form-error');
   }
 
   async open(hash = '') {

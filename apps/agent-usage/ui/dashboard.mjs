@@ -1,5 +1,6 @@
 import { providerMark } from './provider-icons.mjs';
-import { accountKindLabels, creditStatusLabels, format, levelLabels, text } from './ui/strings.mjs';
+import { routeThresholdProblem } from './ui/route-thresholds.mjs';
+import { accountKindLabels, creditStatusLabels, format, levelLabels, routeLabels, text } from './ui/strings.mjs';
 import { parseSettingsHash, quotaViewModel, titleProviderStates } from './view-model.mjs';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 });
@@ -8,6 +9,10 @@ const form = document.querySelector('#quota-settings');
 const providerSwitches = [...form.querySelectorAll('[data-monitor-provider]')];
 const titleProviders = [...form.querySelectorAll('[data-title-provider]')];
 const settingToggles = [...form.querySelectorAll('[data-setting-toggle]')];
+const labelText = text.domLabels;
+for (const element of document.querySelectorAll('[data-label]')) element.textContent = labelText[element.dataset.label];
+for (const element of document.querySelectorAll('[data-label-aria]')) element.setAttribute('aria-label', labelText[element.dataset.labelAria]);
+for (const element of document.querySelectorAll('[data-label-placeholder]')) element.setAttribute('placeholder', labelText[element.dataset.labelPlaceholder]);
 const routeThresholdInputs = [...form.querySelectorAll('[data-route-threshold]')];
 const routeDefaults = { fiveHour: { critical: 30, low: 60 }, sevenDay: { critical: 30, weeklyFloor: 10 } };
 const accountSettings = form.querySelector('.account-settings');
@@ -78,8 +83,7 @@ function renderWindow(window) {
 function renderRow(row) {
   const status = row.status.level ? chip(row.status.level, row.status.text) : row.status.text;
   const login = row.login ? `<small class="account-login">${escapeHTML(row.login)}</small>` : '';
-  const badge = row.active ? `<span class="active-badge">${text.activeNow}</span>` : '';
-  return `<div class="plan-grid plan-row" data-provider="${row.provider}" data-state="${row.state}"><div class="plan-provider ${row.provider}"><h3 class="provider"><span class="provider-mark" aria-hidden="true">${providerMark(row.provider)}</span>${escapeHTML(row.label)}</h3>${login}${badge}<small>${status}</small></div>${row.windows.map(renderWindow).join('')}<div class="capacity" data-target="${row.capacity.target}"><strong>${row.capacity.value}</strong><span>${row.capacity.note}</span></div></div>`;
+  return `<div class="plan-grid plan-row" data-provider="${row.provider}" data-state="${row.state}"><div class="plan-provider ${row.provider}"><h3 class="provider"><span class="provider-mark" aria-hidden="true">${providerMark(row.provider)}</span>${escapeHTML(row.label)}</h3>${login}<small>${status}</small></div>${row.windows.map(renderWindow).join('')}<div class="capacity" data-target="${row.capacity.target}"><strong>${row.capacity.value}</strong><span>${row.capacity.note}</span></div></div>`;
 }
 
 function renderQuota(data) {
@@ -414,15 +418,13 @@ form.addEventListener('submit', async event => {
     const target = routeProvider ? (routeThresholds.providers[routeProvider] ??= {}) : routeThresholds;
     (target[routeWindow] ??= {})[routeThreshold] = Number(input.value);
   }
-  const routeOrderValid = ['claude', 'agy'].every(provider => {
-    const own = routeThresholds.providers[provider] ?? {};
-    const fiveHour = { ...routeThresholds.fiveHour, ...own.fiveHour };
-    const sevenDay = { ...routeThresholds.sevenDay, ...own.sevenDay };
-    return fiveHour.critical < fiveHour.low && sevenDay.weeklyFloor < sevenDay.critical;
-  });
-  if (!routeOrderValid) {
+  const routeProblem = routeThresholdProblem(routeThresholds);
+  if (routeProblem) {
     revealSettingsField(routeThresholdInputs[0]);
-    formError.textContent = text.routeThresholdOrder;
+    const label = `${text.routeProviderNames[routeProblem.provider]}: `;
+    formError.textContent = routeProblem.window === 'fiveHour'
+      ? format.routeFiveHourOrder(label, routeProblem.critical, routeProblem.low)
+      : format.routeSevenDayOrder(label, routeProblem.weeklyFloor, routeProblem.critical);
     return;
   }
   values.routeThresholds = routeThresholds;

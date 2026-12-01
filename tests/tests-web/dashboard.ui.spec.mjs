@@ -26,6 +26,18 @@ test('[TC-AGU-109][FE-IT][Success] Auto-Route shows saved route thresholds with 
   await expect(page.getByTestId('txt_routeClaudeCritical_monitorPage')).toHaveValue('');
 });
 
+test('[TC-AGU-114][FE-IT][Alternative] rejects a 7d weekly floor at or above critical, naming the window and numbers', async ({ page }) => {
+  const view = await dashboard(page);
+  await view.openSettings();
+  await view.selectTab('route');
+  await page.getByTestId('txt_routeWeeklyFloor_monitorPage').fill('55');
+  await page.getByTestId('btn_saveAlertSettings_monitorPage').click();
+  await expect(view.formError).toContainText('7-day window');
+  await expect(view.formError).toContainText('55');
+  await expect(view.formError).toContainText('30');
+  await expect(view.dialog).toBeVisible();
+});
+
 test('[TC-AGU-108][FE-IT][Success] shows the package version after the title, visible in light and dark', async ({ page }) => {
   await dashboard(page);
   const label = page.getByTestId('lbl_appVersion_monitorPage');

@@ -4,243 +4,243 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Agent Usage</title>
+<title data-label="app.title"></title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <header class="masthead">
   <div class="shell">
-    <div class="wordmark"><span class="mark" aria-hidden="true"></span><span class="brand-name">Agent Usage<small class="app-version" data-testid="lbl_appVersion_monitorPage"></small></span></div>
+    <div class="wordmark"><span class="mark" aria-hidden="true"></span><span class="brand-name"><span data-label="app.title"></span><small class="app-version" data-testid="lbl_appVersion_monitorPage"></small></span></div>
     <div class="mast-actions">
-      <button class="theme" type="button" data-testid="btn_toggleTheme_monitorPage" aria-pressed="true">Light mode</button>
+      <button class="theme" type="button" data-testid="btn_toggleTheme_monitorPage" aria-pressed="true" data-label="theme.light"></button>
     </div>
   </div>
 </header>
 <main class="shell">
   <section class="overview-dashboard" id="overview-panel" aria-labelledby="overview-heading">
     <div class="overview">
-      <div><h1 id="overview-heading">Usage overview</h1></div>
+      <div><h1 id="overview-heading" data-label="overview.heading"></h1></div>
       <div class="overview-actions">
-        <span class="server-label"><span class="dot" aria-hidden="true"></span>Local dashboard</span>
-        <button class="action" id="open-settings" type="button" data-testid="btn_openAlertSettings_monitorPage">Settings</button>
+        <span class="server-label"><span class="dot" aria-hidden="true"></span><span data-label="server.local"></span></span>
+        <button class="action" id="open-settings" type="button" data-testid="btn_openAlertSettings_monitorPage" data-label="settings.open"></button>
       </div>
     </div>
     <div class="notice" role="status" data-testid="lbl_quotaAlert_monitorPage">
       <span class="dot" aria-hidden="true"></span>
-      <div><strong id="alert-title">Loading local quota…</strong><p id="alert-details"></p></div>
+      <div><strong id="alert-title" data-label="alert.loading"></strong><p id="alert-details"></p></div>
     </div>
     <section class="panel plan-panel" aria-labelledby="plan-usage">
       <div class="section-title">
-        <div><h2 id="plan-usage">Plan usage</h2><p class="plan-caption">Percent remaining in each quota window</p></div>
-        <div class="legend" aria-label="Alert thresholds"></div>
+        <div><h2 id="plan-usage" data-label="plan.heading"></h2><p class="plan-caption" data-label="plan.caption"></p></div>
+        <div class="legend" data-label-aria="plan.alertThresholds"></div>
       </div>
-      <div class="plan-grid plan-columns" aria-hidden="true"><span>Provider</span><span>5-hour window</span><span>7-day window</span><span>Sessions left</span></div>
+      <div class="plan-grid plan-columns" aria-hidden="true"><span data-label="plan.column.provider"></span><span data-label="plan.column.fiveHour"></span><span data-label="plan.column.sevenDay"></span><span data-label="plan.column.sessionsLeft"></span></div>
       <div id="quota-rows"></div>
       <p class="plan-note" id="estimate-note"></p>
-      <div class="plan-note" id="quota-routes" aria-label="Quota Auto-Route" data-testid="lbl_quotaRoutes_monitorPage"></div>
+      <div class="plan-note" id="quota-routes" data-label-aria="plan.quotaAutoRoute" data-testid="lbl_quotaRoutes_monitorPage"></div>
       <section id="reset-credits" class="reset-credits" aria-labelledby="reset-credits-heading" hidden>
-        <h3 id="reset-credits-heading">Reset credits</h3>
+        <h3 id="reset-credits-heading" data-label="credits.heading"></h3>
         <ul class="schedule-list"></ul>
-        <a class="credit-usage-link" href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer" data-testid="lnk_openClaudeUsage_monitorPage" hidden>Open claude.ai usage</a>
+        <a class="credit-usage-link" href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer" data-testid="lnk_openClaudeUsage_monitorPage" hidden><span data-label="credits.openUsage"></span></a>
       </section>
     </section>
     <section class="panel model-panel" aria-labelledby="by-model">
       <div class="section-title">
-        <h2 id="by-model">By model</h2>
-        <div class="range-picker" role="group" aria-label="Model usage time range">
-          <button type="button" data-model-days="7" aria-pressed="true" data-testid="btn_modelLastSevenDays_monitorPage">7 days</button>
-          <button type="button" data-model-days="30" aria-pressed="false" data-testid="btn_modelLastThirtyDays_monitorPage">30 days</button>
+        <h2 id="by-model" data-label="model.heading"></h2>
+        <div class="range-picker" role="group" data-label-aria="model.timeRange">
+          <button type="button" data-model-days="7" aria-pressed="true" data-testid="btn_modelLastSevenDays_monitorPage" data-label="model.days7"></button>
+          <button type="button" data-model-days="30" aria-pressed="false" data-testid="btn_modelLastThirtyDays_monitorPage" data-label="model.days30"></button>
         </div>
       </div>
       <div class="model-scroll">
         <table class="model-table" aria-labelledby="by-model" data-testid="tbl_modelUsage_monitorPage">
-          <thead><tr><th scope="col">Model</th><th scope="col" class="model-numeric">Calls</th><th scope="col" class="model-numeric">OK</th><th scope="col">Tokens</th><th scope="col" class="model-numeric">Avg time</th></tr></thead>
+          <thead><tr><th scope="col" data-label="model.column.model"></th><th scope="col" class="model-numeric" data-label="model.column.calls"></th><th scope="col" class="model-numeric" data-label="model.column.ok"></th><th scope="col" data-label="model.column.tokens"></th><th scope="col" class="model-numeric" data-label="model.column.avgTime"></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
     </section>
     <section class="panel" aria-labelledby="reset-heading">
-      <div class="section-title"><div><h2 id="reset-heading">Quota checks</h2><p class="plan-caption" id="reset-caption">Times are estimates based on the observed 5-hour reset.</p></div></div>
+      <div class="section-title"><div><h2 id="reset-heading" data-label="checks.heading"></h2><p class="plan-caption" id="reset-caption" data-label="checks.caption"></p></div></div>
       <ul class="schedule-list" id="reset-checks"></ul>
     </section>
     <details class="panel disclosure">
-      <summary data-testid="btn_terminalStartup_monitorPage">Terminal startup</summary>
+      <summary data-testid="btn_terminalStartup_monitorPage" data-label="terminal.heading"></summary>
       <div class="startup-content">
         <code>claude</code><code>agy</code><code>copilot</code><code>codex</code>
       </div>
-      <p class="startup-content"><span>With terminal integration installed, launching an enabled provider starts or reuses the local dashboard server. Off skips dashboard startup.</span></p>
-      <p class="startup-content"><span>Run <code>agent-usage</code> to start the dashboard manually.</span></p>
+      <p class="startup-content"><span data-label="terminal.body"></span></p>
+      <p class="startup-content"><span><span data-label="terminal.manualBefore"></span> <code>agent-usage</code> <span data-label="terminal.manualAfter"></span></span></p>
     </details>
   </section>
 </main>
 <dialog class="settings-dialog" aria-labelledby="settings-heading" data-testid="dlg_alertSettings_monitorPage">
   <form id="quota-settings" novalidate>
-    <header class="settings-header"><h2 id="settings-heading">Settings</h2></header>
+    <header class="settings-header"><h2 id="settings-heading" data-label="settings.heading"></h2></header>
     <div class="settings-layout">
-      <div class="settings-nav" role="tablist" aria-label="Settings sections" aria-orientation="vertical" data-testid="nav_settings_monitorPage">
-        <button id="settings-tab-general" type="button" role="tab" aria-controls="settings-general" aria-selected="true" tabindex="0" data-testid="tab_settingsGeneral_monitorPage">General</button>
-        <button id="settings-tab-notifications" type="button" role="tab" aria-controls="settings-notifications" aria-selected="false" tabindex="-1" data-testid="tab_settingsNotifications_monitorPage">Notifications</button>
-        <button id="settings-tab-accounts" type="button" role="tab" aria-controls="settings-accounts" aria-selected="false" tabindex="-1" data-testid="tab_settingsAccounts_monitorPage">Accounts</button>
-        <button id="settings-tab-route" type="button" role="tab" aria-controls="settings-route" aria-selected="false" tabindex="-1" data-testid="tab_settingsRoute_monitorPage">Auto-Route</button>
+      <div class="settings-nav" role="tablist" data-label-aria="settings.sections" aria-orientation="vertical" data-testid="nav_settings_monitorPage">
+        <button id="settings-tab-general" type="button" role="tab" aria-controls="settings-general" aria-selected="true" tabindex="0" data-testid="tab_settingsGeneral_monitorPage" data-label="tab.general"></button>
+        <button id="settings-tab-notifications" type="button" role="tab" aria-controls="settings-notifications" aria-selected="false" tabindex="-1" data-testid="tab_settingsNotifications_monitorPage" data-label="tab.notifications"></button>
+        <button id="settings-tab-accounts" type="button" role="tab" aria-controls="settings-accounts" aria-selected="false" tabindex="-1" data-testid="tab_settingsAccounts_monitorPage" data-label="tab.accounts"></button>
+        <button id="settings-tab-route" type="button" role="tab" aria-controls="settings-route" aria-selected="false" tabindex="-1" data-testid="tab_settingsRoute_monitorPage" data-label="tab.route"></button>
       </div>
       <div class="settings-content">
         <section class="settings-section" id="settings-general" role="tabpanel" aria-labelledby="settings-tab-general" tabindex="0">
-          <header><h3>General</h3><p class="plan-caption">Set refresh and menu bar preferences.</p></header>
-          <label class="setting-row setting-number">Refresh interval <span><input name="refreshMinutes" type="number" min="1" max="60" step="1" required aria-label="Refresh interval in minutes" data-testid="txt_refreshMinutes_monitorPage"> min</span></label>
+          <header><h3 data-label="tab.general"></h3><p class="plan-caption" data-label="general.caption"></p></header>
+          <label class="setting-row setting-number"><span data-label="general.refreshLabel"></span> <span><input name="refreshMinutes" type="number" min="1" max="60" step="1" required data-label-aria="general.refreshAria" data-testid="txt_refreshMinutes_monitorPage"> <span data-label="general.refreshUnit"></span></span></label>
           <fieldset class="provider-settings">
-            <legend>Monitored providers</legend>
-            <p class="plan-caption">Enabled providers appear in the dashboard and are checked for alerts.</p>
-            <label class="setting-row">Claude Code<input class="switch" type="checkbox" role="switch" data-monitor-provider="claude" data-testid="chk_claudeProvider_monitorPage"></label>
-            <label class="setting-row">Antigravity<input class="switch" type="checkbox" role="switch" data-monitor-provider="agy" data-testid="chk_agyProvider_monitorPage"></label>
-            <label class="setting-row">GitHub Copilot<input class="switch" type="checkbox" role="switch" data-monitor-provider="copilot" data-testid="chk_copilotProvider_monitorPage"></label>
-            <label class="setting-row">OpenAI Codex<input class="switch" type="checkbox" role="switch" data-monitor-provider="codex" data-testid="chk_codexProvider_monitorPage"></label>
+            <legend data-label="general.monitoredProviders"></legend>
+            <p class="plan-caption" data-label="general.monitoredCaption"></p>
+            <label class="setting-row"><span data-label="provider.claude"></span><input class="switch" type="checkbox" role="switch" data-monitor-provider="claude" data-testid="chk_claudeProvider_monitorPage"></label>
+            <label class="setting-row"><span data-label="provider.agy"></span><input class="switch" type="checkbox" role="switch" data-monitor-provider="agy" data-testid="chk_agyProvider_monitorPage"></label>
+            <label class="setting-row"><span data-label="provider.copilot"></span><input class="switch" type="checkbox" role="switch" data-monitor-provider="copilot" data-testid="chk_copilotProvider_monitorPage"></label>
+            <label class="setting-row"><span data-label="provider.codex"></span><input class="switch" type="checkbox" role="switch" data-monitor-provider="codex" data-testid="chk_codexProvider_monitorPage"></label>
           </fieldset>
           <fieldset class="title-providers">
-            <legend>Menu bar title</legend>
+            <legend data-label="general.menuBarTitle"></legend>
             <div class="title-provider-list">
-              <label class="title-provider claude"><input type="checkbox" data-title-provider="claude" data-testid="chk_claudeTitleProvider_monitorPage"><span class="provider-mark" aria-hidden="true" data-provider-icon="claude"></span>Claude Code</label>
-              <label class="title-provider agy"><input type="checkbox" data-title-provider="agy" data-testid="chk_agyTitleProvider_monitorPage"><span class="provider-mark" aria-hidden="true" data-provider-icon="agy"></span>Antigravity</label>
-              <label class="title-provider copilot"><input type="checkbox" data-title-provider="copilot" data-testid="chk_copilotTitleProvider_monitorPage"><span class="provider-mark" aria-hidden="true" data-provider-icon="copilot"></span>GitHub Copilot</label>
-              <label class="title-provider codex"><input type="checkbox" data-title-provider="codex" data-testid="chk_codexTitleProvider_monitorPage"><span class="provider-mark" aria-hidden="true" data-provider-icon="codex"></span>OpenAI Codex</label>
+              <label class="title-provider claude"><input type="checkbox" data-title-provider="claude" data-testid="chk_claudeTitleProvider_monitorPage"><span class="provider-mark" aria-hidden="true" data-provider-icon="claude"></span><span data-label="provider.claude"></span></label>
+              <label class="title-provider agy"><input type="checkbox" data-title-provider="agy" data-testid="chk_agyTitleProvider_monitorPage"><span class="provider-mark" aria-hidden="true" data-provider-icon="agy"></span><span data-label="provider.agy"></span></label>
+              <label class="title-provider copilot"><input type="checkbox" data-title-provider="copilot" data-testid="chk_copilotTitleProvider_monitorPage"><span class="provider-mark" aria-hidden="true" data-provider-icon="copilot"></span><span data-label="provider.copilot"></span></label>
+              <label class="title-provider codex"><input type="checkbox" data-title-provider="codex" data-testid="chk_codexTitleProvider_monitorPage"><span class="provider-mark" aria-hidden="true" data-provider-icon="codex"></span><span data-label="provider.codex"></span></label>
             </div>
           </fieldset>
           <details class="settings-advanced">
-            <summary data-testid="btn_advancedGeneralSettings_monitorPage">Advanced</summary>
+            <summary data-testid="btn_advancedGeneralSettings_monitorPage" data-label="advanced"></summary>
             <div class="settings-fields">
-              <label>Quota per session (%)<input name="cost" type="number" min="1" max="100" step="1" required data-testid="txt_sessionCost_monitorPage"></label>
-              <label>Target sessions per provider<input name="target" type="number" min="1" max="100" step="1" required data-testid="txt_sessionTarget_monitorPage"></label>
+              <label><span data-label="general.sessionCost"></span><input name="cost" type="number" min="1" max="100" step="1" required data-testid="txt_sessionCost_monitorPage"></label>
+              <label><span data-label="general.sessionTarget"></span><input name="target" type="number" min="1" max="100" step="1" required data-testid="txt_sessionTarget_monitorPage"></label>
             </div>
           </details>
         </section>
         <section class="settings-section" id="settings-notifications" role="tabpanel" aria-labelledby="settings-tab-notifications" tabindex="0" hidden>
-          <header><h3>Notifications</h3><p class="plan-caption">Choose which alerts macOS delivers.</p></header>
+          <header><h3 data-label="tab.notifications"></h3><p class="plan-caption" data-label="notifications.caption"></p></header>
           <div class="setting-group">
-            <label class="setting-row"><span>Threshold warnings<small>Alert at each quota threshold.</small></span><input class="switch" data-setting-toggle="thresholdWarnings" type="checkbox" role="switch" aria-label="Threshold warnings" data-testid="chk_thresholdWarnings_monitorPage"></label>
+            <label class="setting-row"><span><span data-label="notify.thresholdWarnings"></span><small data-label="notify.thresholdWarningsHint"></small></span><input class="switch" data-setting-toggle="thresholdWarnings" type="checkbox" role="switch" data-label-aria="notify.thresholdWarnings" data-testid="chk_thresholdWarnings_monitorPage"></label>
             <div class="settings-fields">
-              <label>Warning (%)<input name="low" type="number" min="1" max="99" step="1" required data-testid="txt_lowThreshold_monitorPage"></label>
-              <label>Critical (%)<input name="critical" type="number" min="0" max="98" step="1" required data-testid="txt_criticalThreshold_monitorPage"></label>
+              <label><span data-label="level.low"></span> (%)<input name="low" type="number" min="1" max="99" step="1" required data-testid="txt_lowThreshold_monitorPage"></label>
+              <label><span data-label="level.critical"></span> (%)<input name="critical" type="number" min="0" max="98" step="1" required data-testid="txt_criticalThreshold_monitorPage"></label>
             </div>
-            <label class="setting-row"><span>Pace warnings<small>Alert if quota may run out before reset.</small></span><input class="switch" data-setting-toggle="paceWarnings" type="checkbox" role="switch" aria-label="Pace warnings" data-testid="chk_paceWarnings_monitorPage"></label>
-            <label class="setting-row"><span>Reset-credit expiry reminders<small>Remind me 24h and 2h before expiry.</small></span><input class="switch" data-setting-toggle="resetCreditReminders" type="checkbox" role="switch" aria-label="Reset-credit expiry reminders" data-testid="chk_resetCreditReminders_monitorPage"></label>
-            <label class="setting-row"><span>Sound<small>Play a sound with notifications.</small></span><input class="switch" data-setting-toggle="notificationSound" type="checkbox" role="switch" aria-label="Sound" data-testid="chk_notificationSound_monitorPage"></label>
+            <label class="setting-row"><span><span data-label="notify.paceWarnings"></span><small data-label="notify.paceWarningsHint"></small></span><input class="switch" data-setting-toggle="paceWarnings" type="checkbox" role="switch" data-label-aria="notify.paceWarnings" data-testid="chk_paceWarnings_monitorPage"></label>
+            <label class="setting-row"><span><span data-label="notify.resetCreditReminders"></span><small data-label="notify.resetCreditRemindersHint"></small></span><input class="switch" data-setting-toggle="resetCreditReminders" type="checkbox" role="switch" data-label-aria="notify.resetCreditReminders" data-testid="chk_resetCreditReminders_monitorPage"></label>
+            <label class="setting-row"><span><span data-label="notify.sound"></span><small data-label="notify.soundHint"></small></span><input class="switch" data-setting-toggle="notificationSound" type="checkbox" role="switch" data-label-aria="notify.sound" data-testid="chk_notificationSound_monitorPage"></label>
           </div>
-          <p id="claude-credit-prompt" class="plan-caption" hidden>Add your Claude full reset expiry from <a href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer">claude.ai/settings/usage</a></p>
+          <p id="claude-credit-prompt" class="plan-caption" hidden><span data-label="notify.creditPromptLead"></span> <a href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer"><span data-label="notify.creditPromptLink"></span></a></p>
           <div id="claude-credit-settings"></div>
           <details class="settings-advanced">
-            <summary data-testid="btn_advancedNotificationSettings_monitorPage">Advanced</summary>
-            <label class="setting-row setting-number">Watch threshold <span><input name="watch" type="number" min="2" max="100" step="1" required aria-label="Watch threshold percentage" data-testid="txt_watchThreshold_monitorPage"> %</span></label>
-            <button type="button" class="action" id="test-notification" data-testid="btn_testNotification_monitorPage">Test macOS notification</button>
+            <summary data-testid="btn_advancedNotificationSettings_monitorPage" data-label="advanced"></summary>
+            <label class="setting-row setting-number"><span data-label="level.watch"></span> <span data-label="notify.watchThreshold"></span> <span><input name="watch" type="number" min="2" max="100" step="1" required data-label-aria="notify.watchAria" data-testid="txt_watchThreshold_monitorPage"> %</span></label>
+            <button type="button" class="action" id="test-notification" data-testid="btn_testNotification_monitorPage" data-label="notify.testButton"></button>
             <p id="notification-result" class="plan-caption" role="status"></p>
           </details>
         </section>
         <section class="settings-section account-settings" id="settings-accounts" role="tabpanel" aria-labelledby="settings-tab-accounts" tabindex="0" hidden>
-          <header><h3>Accounts</h3><p class="plan-caption">View CLI accounts or sign in via Terminal.</p></header>
+          <header><h3 data-label="tab.accounts"></h3><p class="plan-caption" data-label="accounts.caption"></p></header>
           <div class="account-list">
             <div class="account-provider claude" data-account-provider="claude">
               <span class="provider-mark" aria-hidden="true" data-provider-icon="claude"></span>
-              <div class="account-identity"><h4>Claude Code</h4><p class="plan-caption account-login">No sign-in detected</p></div>
-              <button class="action" type="button" data-sign-in aria-label="Sign in to Claude Code" data-testid="btn_signInClaudeAccount_monitorPage">Sign in</button>
+              <div class="account-identity"><h4 data-label="provider.claude"></h4><p class="plan-caption account-login" data-label="account.noSignIn"></p></div>
+              <button class="action" type="button" data-sign-in data-label-aria="account.signInClaude" data-testid="btn_signInClaudeAccount_monitorPage" data-label="account.signIn"></button>
             </div>
             <div class="account-provider agy" data-account-provider="agy">
               <span class="provider-mark" aria-hidden="true" data-provider-icon="agy"></span>
-              <div class="account-identity"><h4>Antigravity</h4><p class="plan-caption account-login">No sign-in detected</p></div>
-              <button class="action" type="button" data-sign-in aria-label="Sign in to Antigravity" data-testid="btn_signInAgyAccount_monitorPage">Sign in</button>
+              <div class="account-identity"><h4 data-label="provider.agy"></h4><p class="plan-caption account-login" data-label="account.noSignIn"></p></div>
+              <button class="action" type="button" data-sign-in data-label-aria="account.signInAgy" data-testid="btn_signInAgyAccount_monitorPage" data-label="account.signIn"></button>
             </div>
             <div class="account-provider copilot" data-account-provider="copilot">
               <span class="provider-mark" aria-hidden="true" data-provider-icon="copilot"></span>
-              <div class="account-identity"><h4>GitHub Copilot</h4><p class="plan-caption account-login">No sign-in detected</p></div>
-              <button class="action" type="button" data-sign-in aria-label="Sign in to GitHub Copilot" data-testid="btn_signInCopilotAccount_monitorPage">Sign in</button>
+              <div class="account-identity"><h4 data-label="provider.copilot"></h4><p class="plan-caption account-login" data-label="account.noSignIn"></p></div>
+              <button class="action" type="button" data-sign-in data-label-aria="account.signInCopilot" data-testid="btn_signInCopilotAccount_monitorPage" data-label="account.signIn"></button>
             </div>
             <div class="account-provider codex" data-account-provider="codex">
               <span class="provider-mark" aria-hidden="true" data-provider-icon="codex"></span>
-              <div class="account-identity"><h4>OpenAI Codex</h4><p class="plan-caption account-login">No sign-in detected</p></div>
-              <button class="action" type="button" data-sign-in aria-label="Sign in to OpenAI Codex" data-testid="btn_signInCodexAccount_monitorPage">Sign in</button>
+              <div class="account-identity"><h4 data-label="provider.codex"></h4><p class="plan-caption account-login" data-label="account.noSignIn"></p></div>
+              <button class="action" type="button" data-sign-in data-label-aria="account.signInCodex" data-testid="btn_signInCodexAccount_monitorPage" data-label="account.signIn"></button>
             </div>
           </div>
           <p class="plan-caption" id="account-result" role="status"></p>
           <details class="settings-advanced">
-            <summary data-testid="btn_advancedAccounts_monitorPage">Advanced</summary>
-            <p class="plan-caption">Manage CLI accounts and add configuration folders.</p>
+            <summary data-testid="btn_advancedAccounts_monitorPage" data-label="advanced"></summary>
+            <p class="plan-caption" data-label="accounts.advancedCaption"></p>
             <details class="account-advanced" data-manual-provider="claude">
-              <summary data-testid="btn_advancedClaudeAccounts_monitorPage">Claude Code</summary>
-              <ul class="detected-accounts" aria-label="Claude Code accounts"></ul>
+              <summary data-testid="btn_advancedClaudeAccounts_monitorPage" data-label="provider.claude"></summary>
+              <ul class="detected-accounts" data-label-aria="accounts.claudeList"></ul>
               <div class="account-rows"></div>
-              <button class="action" type="button" data-add-account data-testid="btn_addClaudeAccount_monitorPage">Add configuration folder</button>
+              <button class="action" type="button" data-add-account data-testid="btn_addClaudeAccount_monitorPage" data-label="account.addFolder"></button>
             </details>
             <details class="account-advanced" data-manual-provider="copilot">
-              <summary data-testid="btn_advancedCopilotAccounts_monitorPage">GitHub Copilot</summary>
-              <ul class="detected-accounts" aria-label="GitHub Copilot accounts"></ul>
+              <summary data-testid="btn_advancedCopilotAccounts_monitorPage" data-label="provider.copilot"></summary>
+              <ul class="detected-accounts" data-label-aria="accounts.copilotList"></ul>
               <div class="account-rows"></div>
-              <button class="action" type="button" data-add-account data-testid="btn_addCopilotAccount_monitorPage">Add configuration folder</button>
+              <button class="action" type="button" data-add-account data-testid="btn_addCopilotAccount_monitorPage" data-label="account.addFolder"></button>
             </details>
             <details class="account-advanced" data-manual-provider="codex">
-              <summary data-testid="btn_advancedCodexAccounts_monitorPage">OpenAI Codex</summary>
-              <ul class="detected-accounts" aria-label="OpenAI Codex accounts"></ul>
+              <summary data-testid="btn_advancedCodexAccounts_monitorPage" data-label="provider.codex"></summary>
+              <ul class="detected-accounts" data-label-aria="accounts.codexList"></ul>
               <div class="account-rows"></div>
-              <button class="action" type="button" data-add-account data-testid="btn_addCodexAccount_monitorPage">Add configuration folder</button>
+              <button class="action" type="button" data-add-account data-testid="btn_addCodexAccount_monitorPage" data-label="account.addFolder"></button>
             </details>
           </details>
         </section>
         <section class="settings-section" id="settings-route" role="tabpanel" aria-labelledby="settings-tab-route" tabindex="0" hidden>
-          <header><h3>Auto-Route</h3><p class="plan-caption">Route work based on available quota.</p></header>
+          <header><h3 data-label="tab.route"></h3><p class="plan-caption" data-label="route.caption"></p></header>
           <div class="setting-group">
-            <label class="setting-row"><span>Auto-Route<small>Use the latest quota from both providers.</small></span><input class="switch" data-setting-toggle="autoRoute" type="checkbox" role="switch" aria-label="Auto-Route" data-testid="chk_autoRoute_monitorPage"></label>
-            <p class="plan-caption">Percent remaining. Routing ignores the alert levels above. For each window, Critical must be below Low (5h) or weekly floor must be below Critical (7d).</p>
+            <label class="setting-row"><span><span data-label="tab.route"></span><small data-label="route.autoRouteHint"></small></span><input class="switch" data-setting-toggle="autoRoute" type="checkbox" role="switch" data-label-aria="tab.route" data-testid="chk_autoRoute_monitorPage"></label>
+            <p class="plan-caption" data-label="route.thresholdsCaption"></p>
             <div class="route-window">
-              <h6>5h limit</h6>
+              <h6 data-label="route.fiveHour"></h6>
               <div class="settings-fields">
-                <label>Critical (%)<input data-route-window="fiveHour" data-route-threshold="critical" type="number" min="0" max="100" step="1" required data-testid="txt_routeCritical_monitorPage"></label>
-                <label>Low (%)<input data-route-window="fiveHour" data-route-threshold="low" type="number" min="0" max="100" step="1" required data-testid="txt_routeLow_monitorPage"></label>
+                <label><span data-label="level.critical"></span> (%)<input data-route-window="fiveHour" data-route-threshold="critical" type="number" min="0" max="100" step="1" required data-testid="txt_routeCritical_monitorPage"></label>
+                <label><span data-label="level.low"></span> (%)<input data-route-window="fiveHour" data-route-threshold="low" type="number" min="0" max="100" step="1" required data-testid="txt_routeLow_monitorPage"></label>
               </div>
             </div>
             <div class="route-window">
-              <h6>7d limit</h6>
+              <h6 data-label="route.sevenDay"></h6>
               <div class="settings-fields">
-                <label>Critical (%)<input data-route-window="sevenDay" data-route-threshold="critical" type="number" min="0" max="100" step="1" required data-testid="txt_routeWeeklyCritical_monitorPage"></label>
-                <label>Weekly floor (%)<input data-route-window="sevenDay" data-route-threshold="weeklyFloor" type="number" min="0" max="100" step="1" required data-testid="txt_routeWeeklyFloor_monitorPage"></label>
+                <label><span data-label="level.critical"></span> (%)<input data-route-window="sevenDay" data-route-threshold="critical" type="number" min="0" max="100" step="1" required data-testid="txt_routeWeeklyCritical_monitorPage"></label>
+                <label><span data-label="route.weeklyFloor"></span> (%)<input data-route-window="sevenDay" data-route-threshold="weeklyFloor" type="number" min="0" max="100" step="1" required data-testid="txt_routeWeeklyFloor_monitorPage"></label>
               </div>
             </div>
             <details class="settings-advanced">
-              <summary data-testid="btn_advancedRouteThresholds_monitorPage">Per provider</summary>
-              <p class="plan-caption">Leave a field blank to use the value above.</p>
+              <summary data-testid="btn_advancedRouteThresholds_monitorPage" data-label="route.perProvider"></summary>
+              <p class="plan-caption" data-label="route.blankHint"></p>
               <div class="route-provider-group">
-                <h5>Claude Code</h5>
+                <h5 data-label="provider.claude"></h5>
                 <div class="route-window">
-                  <h6>5h limit</h6>
+                  <h6 data-label="route.fiveHour"></h6>
                   <div class="settings-fields">
-                    <label>Critical (%)<input data-route-provider="claude" data-route-window="fiveHour" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeCritical_monitorPage"></label>
-                    <label>Low (%)<input data-route-provider="claude" data-route-window="fiveHour" data-route-threshold="low" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeLow_monitorPage"></label>
+                    <label><span data-label="level.critical"></span> (%)<input data-route-provider="claude" data-route-window="fiveHour" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeCritical_monitorPage"></label>
+                    <label><span data-label="level.low"></span> (%)<input data-route-provider="claude" data-route-window="fiveHour" data-route-threshold="low" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeLow_monitorPage"></label>
                   </div>
                 </div>
                 <div class="route-window">
-                  <h6>7d limit</h6>
+                  <h6 data-label="route.sevenDay"></h6>
                   <div class="settings-fields">
-                    <label>Critical (%)<input data-route-provider="claude" data-route-window="sevenDay" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeWeeklyCritical_monitorPage"></label>
-                    <label>Weekly floor (%)<input data-route-provider="claude" data-route-window="sevenDay" data-route-threshold="weeklyFloor" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeWeeklyFloor_monitorPage"></label>
+                    <label><span data-label="level.critical"></span> (%)<input data-route-provider="claude" data-route-window="sevenDay" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeWeeklyCritical_monitorPage"></label>
+                    <label><span data-label="route.weeklyFloor"></span> (%)<input data-route-provider="claude" data-route-window="sevenDay" data-route-threshold="weeklyFloor" type="number" min="0" max="100" step="1" data-testid="txt_routeClaudeWeeklyFloor_monitorPage"></label>
                   </div>
                 </div>
               </div>
               <div class="route-provider-group">
-                <h5>Antigravity</h5>
+                <h5 data-label="provider.agy"></h5>
                 <div class="route-window">
-                  <h6>5h limit</h6>
+                  <h6 data-label="route.fiveHour"></h6>
                   <div class="settings-fields">
-                    <label>Critical (%)<input data-route-provider="agy" data-route-window="fiveHour" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyCritical_monitorPage"></label>
-                    <label>Low (%)<input data-route-provider="agy" data-route-window="fiveHour" data-route-threshold="low" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyLow_monitorPage"></label>
+                    <label><span data-label="level.critical"></span> (%)<input data-route-provider="agy" data-route-window="fiveHour" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyCritical_monitorPage"></label>
+                    <label><span data-label="level.low"></span> (%)<input data-route-provider="agy" data-route-window="fiveHour" data-route-threshold="low" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyLow_monitorPage"></label>
                   </div>
                 </div>
                 <div class="route-window">
-                  <h6>7d limit</h6>
+                  <h6 data-label="route.sevenDay"></h6>
                   <div class="settings-fields">
-                    <label>Critical (%)<input data-route-provider="agy" data-route-window="sevenDay" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyWeeklyCritical_monitorPage"></label>
-                    <label>Weekly floor (%)<input data-route-provider="agy" data-route-window="sevenDay" data-route-threshold="weeklyFloor" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyWeeklyFloor_monitorPage"></label>
+                    <label><span data-label="level.critical"></span> (%)<input data-route-provider="agy" data-route-window="sevenDay" data-route-threshold="critical" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyWeeklyCritical_monitorPage"></label>
+                    <label><span data-label="route.weeklyFloor"></span> (%)<input data-route-provider="agy" data-route-window="sevenDay" data-route-threshold="weeklyFloor" type="number" min="0" max="100" step="1" data-testid="txt_routeAgyWeeklyFloor_monitorPage"></label>
                   </div>
                 </div>
               </div>
             </details>
           </div>
           <div class="route-state">
-            <h4>Current route state</h4>
+            <h4 data-label="route.currentState"></h4>
             <ul id="settings-route-state" data-testid="lbl_settingsRouteState_monitorPage"></ul>
           </div>
         </section>
@@ -248,16 +248,16 @@
     </div>
     <template id="account-row-template">
       <div class="account-row">
-        <label>Label<input type="text" data-account-label maxlength="80" required></label>
-        <label>Configuration folder<input type="text" data-account-home placeholder="~/path/to/config" maxlength="4096" required></label>
-        <button class="action" type="button" data-remove-account>Remove</button>
+        <label><span data-label="account.label"></span><input type="text" data-account-label maxlength="80" required></label>
+        <label><span data-label="account.folder"></span><input type="text" data-account-home data-label-placeholder="account.folderPlaceholder" maxlength="4096" required></label>
+        <button class="action" type="button" data-remove-account data-label="account.remove"></button>
       </div>
     </template>
     <footer class="settings-footer">
       <p class="form-error" role="alert"></p>
       <div class="settings-actions">
-        <button class="action" type="button" id="cancel-settings" data-testid="btn_cancelAlertSettings_monitorPage">Cancel</button>
-        <button class="action primary" type="submit" data-testid="btn_saveAlertSettings_monitorPage">Save settings</button>
+        <button class="action danger" type="button" id="cancel-settings" data-testid="btn_cancelAlertSettings_monitorPage" data-label="settings.cancel"></button>
+        <button class="action success" type="submit" data-testid="btn_saveAlertSettings_monitorPage" data-label="settings.save"></button>
       </div>
     </footer>
   </form>

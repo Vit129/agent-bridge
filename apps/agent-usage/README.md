@@ -38,11 +38,11 @@ The menu bar and dashboard share the Claude Code, OpenAI Codex, GitHub Copilot a
 
 The login services default to `com.vit129.agent-usage`, `com.vit129.agent-usage-bar`, and `com.vit129.agent-usage-reset`. Set `AGENT_USAGE_LABEL_PREFIX` before setup to use a different prefix, and pass the same value to `npm run uninstall-usage`. The app and services use absolute paths from your home directory and clone. Re-run setup after moving the clone. Installer and background startup commands refuse to run from a linked Git worktree. Use the main checkout they report, or pass `--allow-worktree` explicitly for isolated testing.
 
-The status title shows the session and longest quota windows for selected providers with a transcript write in the past two minutes. When idle it shows the selected provider with the lowest known quota. Percentages below Warning use a yellow badge and percentages below Critical use a red badge. Activity uses file modification times, so it can remain visible briefly after an agent stops. The dashboard shows the same activity as **Active now**.
+The status title shows the session and longest quota windows for selected providers with a transcript write in the past two minutes. When idle it shows the selected provider with the lowest known quota. Percentages below Low use a yellow badge and percentages below Critical use a red badge. Activity uses file modification times, so it can remain visible briefly after an agent stops.
 
 For a manual check, open the built app without installing it and use an Agent Usage server on `127.0.0.1:43127`.
 
 1. In light and dark appearance, open the menu. Check that provider headings and indented quota rows are readable, email and reset text are secondary, and only the quota percentage has the severity color.
-2. With a recent transcript from one provider and another provider exhausted, verify the title shows the active provider's mark and quota. Check multiple active providers and the lowest selected quota when idle. Check **Active now** on the corresponding dashboard rows.
+2. With a recent transcript from one provider and another provider exhausted, verify the title shows the active provider's mark and quota. Check multiple active providers and the lowest selected quota when idle.
 3. Check both Auto-Route decisions, reset credits and their expiry, the Claude usage link, **Open dashboard**, and **Refresh**.
 4. With the server stopped, verify **—** and **Start Agent Usage**. The start action needs the `~/.local/bin/agent-usage` launcher described above. Select **Quit** to close the app.
