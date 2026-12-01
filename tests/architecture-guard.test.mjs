@@ -4,6 +4,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as strings from '../apps/agent-usage/ui/strings.mjs';
+import { routeThresholdProblem as browserRouteThresholdProblem } from '../apps/agent-usage/ui/route-thresholds.mjs';
+import { routeThresholdProblem as pluginRouteThresholdProblem } from '../plugins/agy/scripts/lib/quota-route.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => readFileSync(path.join(root, file), 'utf8');
@@ -64,6 +66,33 @@ test('[TC-AGU-91][BE-UT] no Asia/Bangkok or ICT literal in shipped Agent Usage c
   const files = ['server.mjs', 'view-model.mjs', 'quota.mjs', `ui/dashboard.mjs`, 'ui/strings.mjs'].map(file => `apps/agent-usage/${file}`);
   const found = files.flatMap(file => offenders(file, stripComments(read(file)), /Asia\/Bangkok|\bICT\b/));
   assert.deepEqual(found, [], 'Use the viewer time zone from the view-model, never a fixed one.');
+});
+
+test('[TC-AGU-111][BE-UT] every data-label in the dashboard HTML has a translator key, and no Thai literal sits outside strings.mjs', () => {
+  const html = read(`${ui}/index.html`);
+  const missing = [...html.matchAll(/data-label(?:-aria|-placeholder)?="([\w.]+)"/g)].map(([, key]) => key).filter(key => !(key in strings.text.domLabels));
+  assert.deepEqual(missing, [], 'Add the key to text.domLabels in ui/strings.mjs.');
+  const thai = /[\u0E01-\u0E3F\u0E40-\u0E7F]/;
+  const literals = [`${ui}/index.html`, `${ui}/dashboard.mjs`, 'apps/agent-usage/view-model.mjs']
+    .flatMap(file => lines(read(file)).filter(({ line }) => thai.test(line)).map(({ number }) => `${file}:${number}`));
+  assert.deepEqual(literals, [], 'Move Thai text into ui/strings.mjs and reference it.');
+});
+
+test('[TC-AGU-112][BE-UT] the dashboard HTML and JS carry no English text outside strings.mjs', () => {
+  const visible = read(`${ui}/index.html`)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(code|script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .split('\n')
+    .map((line, index) => ({ text: line.replace(/<[^>]*>/g, ' '), number: index + 1 }));
+  const english = visible.filter(({ text }) => /[A-Za-z]/.test(text)).map(({ text, number }) => `index.html:${number}: ${text.trim()}`);
+  assert.deepEqual(english, [], 'Move the text into text.domLabels in ui/strings.mjs and reference it with data-label.');
+  const literals = offenders('dashboard.mjs', stripComments(read(`${ui}/dashboard.mjs`)), /textContent\s*=\s*['"`](?!['"`])/);
+  assert.deepEqual(literals, [], 'Add the text to ui/strings.mjs and reference it.');
+});
+
+test('[TC-AGU-113][BE-UT] the browser threshold check is byte-identical to the shipped plugin core', () => {
+  assert.equal(browserRouteThresholdProblem.toString(), pluginRouteThresholdProblem.toString(),
+    'Keep apps/agent-usage/ui/route-thresholds.mjs and plugins/agy/scripts/lib/quota-route.mjs in sync.');
 });
 
 test('[TC-AGU-92][BE-UT] dashboard text comes from strings.mjs and every referenced key exists', () => {

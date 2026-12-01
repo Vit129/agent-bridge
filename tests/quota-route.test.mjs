@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chooseRoute, readRouteThresholds, resolveRouteThresholds } from "../plugins/agy/scripts/lib/quota-route.mjs";
+import { chooseRoute, readRouteThresholds, resolveRouteThresholds, routeThresholdProblem } from "../plugins/agy/scripts/lib/quota-route.mjs";
 
 const live = effectiveRemainingPct => ({ state: "live", effectiveRemainingPct });
 // Same critical for both windows, so the cases below keep their original meaning.
@@ -19,6 +19,18 @@ const win = value => (typeof value === "number" ? live(value) : value);
 const windows = ({ c5 = 90, c7 = 90, a5 = 90, a7 = 90 }) => ({
   claude: { pools: { default: { "5h": win(c5), "7d": win(c7) } } },
   agy: { pools: { gemini: { "5h": win(a5), "7d": win(a7) } } }
+});
+
+test("[TC-QAR-14][BE-UT] reports the first threshold ordering violation with its window and numbers", () => {
+  assert.equal(routeThresholdProblem(undefined), null);
+  assert.deepEqual(routeThresholdProblem({ sevenDay: { weeklyFloor: 55 } }),
+    { provider: "claude", window: "sevenDay", weeklyFloor: 55, critical: 30 });
+  assert.deepEqual(routeThresholdProblem({ fiveHour: { critical: 70 } }),
+    { provider: "claude", window: "fiveHour", critical: 70, low: 60 });
+  assert.deepEqual(routeThresholdProblem({ sevenDay: { critical: 40, weeklyFloor: 40 } }),
+    { provider: "claude", window: "sevenDay", weeklyFloor: 40, critical: 40 });
+  assert.equal(routeThresholdProblem({ providers: { agy: { sevenDay: { weeklyFloor: 5 } } } }), null, "ordered override passes");
+  assert.equal(routeThresholdProblem({ providers: { copilot: { sevenDay: { weeklyFloor: 90 } } } }), null, "unknown provider is ignored");
 });
 
 test("[TC-QAR-01][BE-UT] diverts a critical destination only to a fresh provider above low", () => {

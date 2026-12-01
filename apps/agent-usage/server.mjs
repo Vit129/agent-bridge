@@ -29,6 +29,7 @@ export const assets = {
   '/reset-credits.mjs': ['reset-credits.mjs', 'text/javascript; charset=utf-8'],
   '/view-model.mjs': ['view-model.mjs', 'text/javascript; charset=utf-8'],
   '/ui/strings.mjs': ['ui/strings.mjs', 'text/javascript; charset=utf-8'],
+  '/ui/route-thresholds.mjs': ['ui/route-thresholds.mjs', 'text/javascript; charset=utf-8'],
 };
 
 export function formatNotificationMessage(alert) {

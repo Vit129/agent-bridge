@@ -35,6 +35,19 @@ export function isValidRouteThresholds(saved) {
   });
 }
 
+// Merges provider overrides onto the top-level values (defaults fill gaps) and returns the first
+// ordering violation as { provider, window, ...numbers }, or null when every provider is ordered.
+export function routeThresholdProblem(saved) {
+  for (const provider of routeProviders) {
+    const own = saved?.providers?.[provider] ?? {};
+    const fiveHour = { ...defaultRouteThresholds.fiveHour, ...saved?.fiveHour, ...own.fiveHour };
+    const sevenDay = { ...defaultRouteThresholds.sevenDay, ...saved?.sevenDay, ...own.sevenDay };
+    if (fiveHour.critical >= fiveHour.low) return { provider, window: "fiveHour", critical: fiveHour.critical, low: fiveHour.low };
+    if (sevenDay.weeklyFloor >= sevenDay.critical) return { provider, window: "sevenDay", weeklyFloor: sevenDay.weeklyFloor, critical: sevenDay.critical };
+  }
+  return null;
+}
+
 export function resolveRouteThresholds(saved) {
   const valid = isValidRouteThresholds(saved);
   return Object.fromEntries(routeProviders.map(provider => [
