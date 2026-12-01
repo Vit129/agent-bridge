@@ -1,6 +1,7 @@
 import { decideRoute, readAllQuota, resolveAgyPool } from "../lib/quota-state.mjs";
 import { assessJob, chooseRoute, isRouteOffPersisted, parseRouteMode, readRouteThresholds } from "../lib/quota-route.mjs";
 import { briefText, findProgressBrief, recommendationMessage } from "../lib/route-brief.mjs";
+import { runningLoad } from "../lib/running-load.mjs";
 import { resolveStateDir } from "../lib/state.mjs";
 import { appendUsageLog } from "../lib/usage.mjs";
 import { outputResult, parseCommandInput } from "./shared.mjs";
@@ -51,7 +52,7 @@ function formatWindow(w) {
   return `${w.effectiveRemainingPct}% rem (${w.state})`;
 }
 
-export function renderRouteReport(decision, quota, recommendation, job) {
+export function renderRouteReport(decision, quota, recommendation, job, aodd) {
   const lines = [
     "# Quota Route Decision",
     "",
@@ -65,6 +66,7 @@ export function renderRouteReport(decision, quota, recommendation, job) {
     `- agy:3p — 5h: ${formatWindow(quota.agy.pools["3p"]["5h"])}, 7d: ${formatWindow(quota.agy.pools["3p"]["7d"])}`
   ];
   if (recommendation?.target === "agy") lines.push(`Auto-route recommends delegating to agy. ${recommendation.reason}`);
+  if (aodd) lines.push(`Open AODD task: ${aodd.nextTask} (${aodd.progressFile}). Size the job against this task.`);
   if (job) lines.push(`Job: ${job.decision}${job.target ? ` → ${job.target}` : ""}. ${job.checks.map(check => `${check.provider} ${check.fits ? "fits" : "does not fit"}${check.five === undefined ? "" : ` (5h ${check.five.toFixed(1)}%, 7d ${check.week.toFixed(1)}% after job)`}`).join("; ")}.`);
   return `${lines.join("\n")}\n`;
 }
@@ -94,13 +96,16 @@ export function handleRoute(argv) {
     if (!Number.isFinite(sessions) || sessions <= 0 || !Number.isFinite(costPerSession) || costPerSession <= 0) {
       throw new Error("--sessions and --cost must be positive numbers.");
     }
+    const reserved = runningLoad();
+    payload.reserved = reserved;
     payload.job = assessJob(quota, {
-      requested: "agy", agyPool: resolveAgyPool(options.model), sessions, costPerSession, thresholds: readRouteThresholds(),
+      requested: "agy", agyPool: resolveAgyPool(options.model), sessions, costPerSession, reserved, thresholds: readRouteThresholds(),
     });
+    payload.aodd = findProgressBrief(process.cwd());
   }
 
   outputResult(
-    options.json ? payload : renderRouteReport(decision, quota, recommendation, payload.job),
+    options.json ? payload : renderRouteReport(decision, quota, recommendation, payload.job, payload.aodd),
     options.json
   );
 }

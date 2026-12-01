@@ -138,8 +138,25 @@ test("[TC-QAR-16][BE-IT] route --sessions reports whether a job fits on either p
   assert.equal(run("--sessions", "0").status, 1);
 });
 
-test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors an explicit override", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {  const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-auto-route-"));  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const log = path.join(dir, "calls");
+test("[TC-QAR-17][BE-IT] route --sessions names the open AODD task from the progress file", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-aodd-route-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const plans = path.join(dir, "plans", "per-job-route");
+  fs.mkdirSync(plans, { recursive: true });
+  fs.writeFileSync(path.join(plans, "ai-sdlc-task-progress.md"), "- [x] Done step\n- [ ] Wire the job panel\n");
+  const script = fileURLToPath(new URL("../plugins/agy/scripts/agy-companion.mjs", import.meta.url));
+  const env = { ...process.env, CLAUDECODE: "1", AI_QUOTA_DIR: dir, AGENT_USAGE_STATE_DIR: dir, AGENT_MEMORY_ROOT: dir };
+  const now = Math.floor(Date.now() / 1000);
+  const window = { remaining_pct: 90, resets_at: now + 600 };
+  fs.writeFileSync(path.join(dir, "claude.json"), JSON.stringify({ captured_at: now, pools: { default: { "5h": window, "7d": window } } }));
+  fs.writeFileSync(path.join(dir, "agy.json"), JSON.stringify({ captured_at: now, pools: { gemini: { "5h": window, "7d": window } } }));
+  const result = spawnSync(process.execPath, [script, "route", "--sessions", "1", "--json"], { cwd: dir, env, encoding: "utf8" });
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.aodd.nextTask, "Wire the job panel");
+  assert.equal(payload.aodd.progressFile, path.join(plans, "ai-sdlc-task-progress.md"));
+});
+
+test("[TC-QAR-03][BE-IT] Claude companion diverts before spawning agy and honors an explicit override", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, t => {  const dir = fs.mkdtempSync(path.join(tmpdir(), "agy-auto-route-"));  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));  const log = path.join(dir, "calls");
   const data = path.join(dir, "data");
   const script = fileURLToPath(new URL("../plugins/agy/scripts/agy-companion.mjs", import.meta.url));
   const env = {
