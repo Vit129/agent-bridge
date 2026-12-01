@@ -43,13 +43,16 @@ export function briefText(brief) {
 const provider = name => (name === "agy" ? "agy" : "Claude");
 
 // Advisory text: names the deciding window and numbers, says nothing was started, how to proceed anyway.
-export function recommendationMessage(prefix, requested, decision, brief) {
+// userFacing: the text reaches the user directly (hook), so it says what the user can choose.
+export function recommendationMessage(prefix, requested, decision, brief, userFacing = false) {
   const { five, week, critical, low, weeklyFloor } = decision.detail ?? {};
   const numbers = decision.detail ? ` ${provider(requested)} 5h ${five}%, 7d ${week}% (Critical ${critical}%, Low ${low}%, weekly floor ${weeklyFloor}%).` : "";
   return [
     `${prefix} to ${provider(decision.target)}. Recommend: run this job in ${provider(decision.target)} instead of ${provider(requested)}; it was not started.`,
     `${decision.reason}${numbers}`,
-    `To run it in ${provider(requested)} anyway, repeat the command with --route off. Relay this to the user and ask which to use; do not decide alone.`,
+    userFacing
+      ? `The user can choose to run it in ${provider(requested)} anyway with --route off.`
+      : `To run it in ${provider(requested)} anyway, repeat the command with --route off. Relay this to the user and ask which to use; do not decide alone.`,
     briefText(brief)
   ].filter(Boolean).join(" ");
 }

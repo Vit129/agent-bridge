@@ -11,14 +11,14 @@ export function autoRoute(requested, { env = process.env, nowSec, model } = {}) 
   return chooseRoute(quota, { requested, agyPool, enabled: !isRouteOffPersisted(env) });
 }
 
-export function recordDiversion(cwd, kind, requested, decision, env = process.env) {
+export function recordDiversion(cwd, kind, requested, decision, env = process.env, userFacing = false) {
   const event = { kind, status: "diverted", requested, ...decision };
   try {
     appendUsageLog(cwd, { at: nowIso(), ...event }, env);
   } catch (error) {
     process.stderr.write(`Quota diversion ledger: ${error.code ?? error.name}\n`);
   }
-  return { ...event, message: recommendationMessage(DIVERSION_PREFIX, requested, decision, findProgressBrief(cwd, env)) };
+  return { ...event, message: recommendationMessage(DIVERSION_PREFIX, requested, decision, findProgressBrief(cwd, env), userFacing) };
 }
 
 function recordOverride(cwd, kind, decision, env = process.env) {

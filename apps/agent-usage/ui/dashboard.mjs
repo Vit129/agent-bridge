@@ -8,7 +8,6 @@ const form = document.querySelector('#quota-settings');
 const providerSwitches = [...form.querySelectorAll('[data-monitor-provider]')];
 const titleProviders = [...form.querySelectorAll('[data-title-provider]')];
 const settingToggles = [...form.querySelectorAll('[data-setting-toggle]')];
-const settingMirrors = [...form.querySelectorAll('[data-setting-mirror]')];
 const accountSettings = form.querySelector('.account-settings');
 const accountGroups = [...accountSettings.querySelectorAll('[data-account-provider]')];
 const manualGroups = [...accountSettings.querySelectorAll('[data-manual-provider]')];
@@ -306,12 +305,6 @@ settingsNav.addEventListener('keydown', event => {
   settingsTabs[target].focus();
 });
 
-for (const mirror of settingMirrors) {
-  const field = form.elements.namedItem(mirror.dataset.settingMirror);
-  field.addEventListener('input', () => { mirror.value = field.value; });
-  mirror.addEventListener('input', () => { field.value = mirror.value; });
-}
-
 function syncTitleProviders() {
   const states = titleProviderStates(
     Object.fromEntries(providerSwitches.map(input => [input.dataset.monitorProvider, input.checked])),
@@ -324,7 +317,6 @@ for (const input of providerSwitches) input.addEventListener('change', syncTitle
 function openSettings(tab = null) {
   if (!settings || dialog.open) return;
   for (const field of form.querySelectorAll('input[type="number"][name]')) field.value = settings[field.name];
-  for (const mirror of settingMirrors) mirror.value = settings[mirror.dataset.settingMirror];
   for (const input of providerSwitches) input.checked = settings.providers[input.dataset.monitorProvider];
   for (const input of titleProviders) input.checked = settings.titleProviders?.[input.dataset.titleProvider] ?? true;
   syncTitleProviders();
