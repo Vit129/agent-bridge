@@ -4,11 +4,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { findDesktopClaudeBinary, resolveClaudeBinary, describeSurface as ccSurface } from "../plugins/cc-for-agy/scripts/lib/claude.mjs";
 import { buildDoctorReport, describeSurface as agySurface, renderDoctorReport } from "../plugins/agy/scripts/features/info.mjs";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LAUNCHERS = ["plugins/agy/scripts/run-node.sh", "plugins/cc-for-agy/scripts/run-node.sh"].map((p) => path.join(ROOT, p));
 
 function tmp() {

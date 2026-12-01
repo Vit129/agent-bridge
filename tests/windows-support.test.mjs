@@ -4,11 +4,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { resolveClaudeBinary } from "../plugins/cc-for-agy/scripts/lib/claude.mjs";
 import { notifyDesktop } from "../apps/agent-usage/server.mjs";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CMD_LAUNCHERS = [
   "plugins/agy/scripts/run-node.cmd",
   "plugins/cc-for-agy/scripts/run-node.cmd"
