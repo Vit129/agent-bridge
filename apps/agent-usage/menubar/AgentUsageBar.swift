@@ -112,7 +112,13 @@ private final class StatusBar: NSObject, NSApplicationDelegate {
         let rows = snapshot?.quota ?? []
         let active = snapshot?.activeProviders ?? []
         let calendar = Calendar.autoupdatingCurrent
-        let clock = QuotaClock(now: now, calendar: calendar)
+        let settings = snapshot?.settings
+        let clock = QuotaClock(
+            now: now,
+            calendar: calendar,
+            use12HourClock: settings?.use12HourClock ?? false,
+            showTimeRemaining: settings?.showTimeRemaining ?? false
+        )
         let details = rows.map { row in
             let windows = row.windows.map { window in
                 let amount = window.knownRemaining.map { "\(Int($0))% left" } ?? "Unavailable"
@@ -123,11 +129,12 @@ private final class StatusBar: NSObject, NSApplicationDelegate {
         }.joined(separator: "\n\n")
         button.toolTip = details.isEmpty ? "Agent Usage" : details
 
-        let settings = snapshot?.settings
         let titles = StatusTitle.select(rows: rows.map(\.titleSource), active: active, now: now, calendar: calendar,
                                         thresholds: settings?.titleThresholds ?? .init(),
                                         titleProviders: settings?.titleProviders ?? [:],
-                                        monitored: settings?.providers)
+                                        monitored: settings?.providers,
+                                        use12HourClock: settings?.use12HourClock ?? false,
+                                        showTimeRemaining: settings?.showTimeRemaining ?? false)
         guard !titles.isEmpty else {
             item.length = NSStatusItem.variableLength
             button.title = "—"

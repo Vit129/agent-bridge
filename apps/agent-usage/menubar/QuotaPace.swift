@@ -97,18 +97,43 @@ struct QuotaClock {
     private let formatter: DateFormatter
     private let calendar: Calendar
     private let now: Date
+    private let use12HourClock: Bool
+    private let showTimeRemaining: Bool
 
-    init(now: Date, calendar: Calendar) {
+    init(now: Date, calendar: Calendar, use12HourClock: Bool = false, showTimeRemaining: Bool = false) {
         self.now = now
         self.calendar = calendar
+        self.use12HourClock = use12HourClock
+        self.showTimeRemaining = showTimeRemaining
         formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = calendar.timeZone
     }
 
     func label(_ date: Date, full: Bool = false) -> String {
-        formatter.dateFormat = full ? "d MMM yyyy 'at' HH:mm"
-            : (calendar.isDate(date, inSameDayAs: now) ? "E HH:mm" : "E d MMM HH:mm")
-        return formatter.string(from: date)
+        let time = use12HourClock ? "h:mm a" : "HH:mm"
+        formatter.dateFormat = full ? "d MMM yyyy 'at' \(time)"
+            : (calendar.isDate(date, inSameDayAs: now) ? "E \(time)" : "E d MMM \(time)")
+        let formatted = formatter.string(from: date)
+        guard !full, showTimeRemaining, let remaining = remainingLabel(until: date) else {
+            return formatted
+        }
+        return "\(remaining) \(formatted)"
+    }
+
+    private func remainingLabel(until date: Date) -> String? {
+        let seconds = Int(date.timeIntervalSince(now))
+        guard seconds > 0 else { return nil }
+        let totalMinutes = max(1, seconds / 60)
+        let days = totalMinutes / (24 * 60)
+        let hours = (totalMinutes % (24 * 60)) / 60
+        let minutes = totalMinutes % 60
+        if days > 0 {
+            return hours > 0 ? "\(days)d\(hours)h" : "\(days)d"
+        }
+        if hours > 0 {
+            return minutes > 0 ? "\(hours)h\(minutes)m" : "\(hours)h"
+        }
+        return "\(minutes)m"
     }
 }

@@ -54,7 +54,12 @@ struct UsagePanel: View {
     private var calendar: Calendar { .autoupdatingCurrent }
 
     var body: some View {
-        let clock = QuotaClock(now: now, calendar: calendar)
+        let clock = QuotaClock(
+            now: now,
+            calendar: calendar,
+            use12HourClock: snapshot?.settings?.use12HourClock ?? false,
+            showTimeRemaining: snapshot?.settings?.showTimeRemaining ?? false
+        )
         VStack(spacing: 0) {
             tabs.padding(.horizontal, 12).padding(.vertical, 8)
             Divider()
