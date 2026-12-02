@@ -350,7 +350,10 @@ function openSettings(tab = null) {
   for (const input of providerSwitches) input.checked = settings.providers[input.dataset.monitorProvider];
   for (const input of titleProviders) input.checked = settings.titleProviders?.[input.dataset.titleProvider] ?? true;
   syncTitleProviders();
-  const toggleDefaults = { thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true };
+  const toggleDefaults = {
+    thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true,
+    showTimeRemaining: false, use12HourClock: false,
+  };
   for (const input of settingToggles) input.checked = settings[input.dataset.settingToggle] ?? toggleDefaults[input.dataset.settingToggle];
   for (const input of routeThresholdInputs) {
     const { routeProvider, routeWindow, routeThreshold } = input.dataset;

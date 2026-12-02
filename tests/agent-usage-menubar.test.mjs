@@ -104,6 +104,23 @@ describe('Agent Usage status title', { skip: swift.error?.code === 'ENOENT' && '
     assert.equal(titles[1].longest.label, 'W');
   });
 
+  test('[TC-AGU-120][FE-UT] supports optional remaining-time countdown and 12-hour clock settings', () => {
+    const { titles } = model({
+      rows: [claude],
+      active: ['claude'],
+      settings: { showTimeRemaining: true, use12HourClock: true },
+    });
+    assert.equal(titles[0].session.reset, '2h Sat 9:00 PM');
+    assert.equal(titles[0].longest.reset, '2d Mon 30 Nov 7:00 PM');
+
+    const mins = model({
+      rows: [{ provider: 'claude', windows: [window('5h', 80, now + 1500)] }],
+      active: ['claude'],
+      settings: { showTimeRemaining: true, use12HourClock: false },
+    });
+    assert.equal(mins.titles[0].session.reset, '25m Sat 19:25');
+  });
+
   test('[TC-AGU-31][FE-UT] keeps missing reset percentages and selects the lowest account quota per window', () => {
     const { titles } = model({
       rows: [claude, { provider: 'claude', windows: [window('5h', 92.8, null)] }], active: ['claude'],

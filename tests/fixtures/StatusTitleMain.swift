@@ -46,7 +46,9 @@ enum StatusTitleMain {
         let titles = StatusTitle.select(rows: input.rows, active: input.active, now: input.now, calendar: calendar,
                                         thresholds: input.settings?.titleThresholds ?? .init(),
                                         titleProviders: input.settings?.titleProviders ?? [:],
-                                        monitored: input.settings?.providers)
+                                        monitored: input.settings?.providers,
+                                        use12HourClock: input.settings?.use12HourClock ?? false,
+                                        showTimeRemaining: input.settings?.showTimeRemaining ?? false)
         let fit = StatusTitle.fit(titles, maxWidth: input.width, spacing: 8) { title, compact in
             [title.session, title.longest].compactMap { $0?.text(compact: compact).count }.max().map {
                 Double(12 + $0 * 6)

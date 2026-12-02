@@ -67,6 +67,8 @@ struct Snapshot: Decodable {
         let providers: [String: Bool]?
         let titleProviders: [String: Bool]?
         let autoRoute: Bool?
+        let showTimeRemaining: Bool?
+        let use12HourClock: Bool?
 
         var titleThresholds: StatusTitle.Thresholds { .init(warning: low, critical: critical) }
     }

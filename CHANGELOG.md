@@ -3,6 +3,11 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.6.6] - 2026-12-02
+
+### Added
+- Add time remaining and 12-hour clock options ([`2658ce4`](https://github.com/Vit129/agent-bridge/commit/2658ce4284bfb1cec62f1000ed9c1b4b0e2a8be8))
+
 ## [2.6.5] - 2026-12-02
 
 ### Added
