@@ -1,0 +1,22 @@
+apps/agent-usage/provider-quota.mjs
+  s_55bb797e7b954c::t_fb023373f2aac0 47-50
+tests/agent-usage.test.mjs
+  s_55bb797e7b954c::t_65178833e483b9 198
+  s_55bb797e7b954c::t_7fedcbc09126e4 210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "eeb7b60dd5f5042b54d188f6947cffc7ef049ea1",
+  "prompts": {},
+  "sessions": {
+    "s_55bb797e7b954c": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "a34dbe6d-189d-4690-b8e5-da77053fba0f",
+        "model": "deepseek"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
