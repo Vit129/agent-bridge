@@ -95,12 +95,12 @@ describe('Agent Usage status title', { skip: swift.error?.code === 'ENOENT' && '
     assert.equal(compact, false);
     assert.deepEqual(titles.map(title => title.provider), ['copilot', 'claude']);
     assert.equal(titles[0].session, undefined);
-    assert.equal(titles[0].longest.reset, '1 Dec 19:00');
+    assert.equal(titles[0].longest.reset, 'Tue 1 Dec 19:00');
     assert.equal(titles[0].longest.label, 'M');
-    assert.equal(titles[1].session.reset, '21:00');
+    assert.equal(titles[1].session.reset, 'Sat 21:00');
     assert.equal(titles[1].session.label, '5h');
     assert.equal(titles[1].session.amount, '93%');
-    assert.equal(titles[1].longest.reset, '30 Nov 19:00');
+    assert.equal(titles[1].longest.reset, 'Mon 30 Nov 19:00');
     assert.equal(titles[1].longest.label, 'W');
   });
 

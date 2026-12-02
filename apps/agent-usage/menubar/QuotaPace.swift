@@ -108,7 +108,7 @@ struct QuotaClock {
 
     func label(_ date: Date, full: Bool = false) -> String {
         formatter.dateFormat = full ? "d MMM yyyy 'at' HH:mm"
-            : (calendar.isDate(date, inSameDayAs: now) ? "HH:mm" : "d MMM HH:mm")
+            : (calendar.isDate(date, inSameDayAs: now) ? "E HH:mm" : "E d MMM HH:mm")
         return formatter.string(from: date)
     }
 }
