@@ -308,3 +308,6 @@ h2 { font-size: var(--text-title); letter-spacing: -.038em; line-height: 1.2; }
 .codex { --meter-color: var(--accent); }
 .plan-row[data-provider="copilot"] .window { grid-column: span 2; }
 .window[data-window="monthly"] .mobile-window { display: inline; color: var(--muted); font-size: var(--text-micro); }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 8px; padding: 11px 16px; border: 1px solid var(--done); border-radius: 10px; color: var(--ink); background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); font-size: var(--text-body); }
+.toast[hidden] { display: none; }

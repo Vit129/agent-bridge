@@ -220,14 +220,14 @@ test('[TC-AGU-07][BE-IT] uses one configurable refresh interval for all provider
     const windows = provider === 'copilot' ? { monthly: { remaining: 21, resetsAt: null } } : { '5h': { remaining: 80, resetsAt }, '7d': { remaining: 50, resetsAt } };
     return { captured: now, windows };
   } });
-  const initial = await read(defaultSettings);
+  const initial = await read({ ...defaultSettings, refreshMinutes: 30 });
   assert.equal(initial[0].windows[0].remaining, 80);
   assert.equal(initial[0].windows[1].source, 'claude-cli');
   assert.equal(initial[2].windows[0].remaining, 21);
   assert.equal(initial[0].capacity, 10);
   assert.deepEqual(attempts, ['claude', 'agy', 'copilot']);
   now += 90_000;
-  await read(defaultSettings);
+  await read({ ...defaultSettings, refreshMinutes: 30 });
   assert.equal(attempts.length, 3);
   await read({ ...defaultSettings, refreshMinutes: 1 });
   assert.deepEqual(attempts.slice(3), ['claude', 'agy', 'copilot']);

@@ -44,6 +44,8 @@ const accountResult = document.querySelector('#account-result');
 const accountTemplate = form.querySelector('#account-row-template');
 const creditSettings = form.querySelector('#claude-credit-settings');
 const dialog = document.querySelector('.settings-dialog');
+const settingsToast = document.querySelector('#settings-toast');
+let settingsToastTimer;
 const settingsNav = form.querySelector('.settings-nav');
 const settingsTabs = [...settingsNav.querySelectorAll('[role="tab"]')];
 const narrowSettings = matchMedia('(max-width: 620px)');
@@ -67,6 +69,13 @@ async function request(endpoint, options) {
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error);
   return payload;
+}
+
+function showToast(message) {
+  clearTimeout(settingsToastTimer);
+  settingsToast.textContent = message;
+  settingsToast.hidden = false;
+  settingsToastTimer = setTimeout(() => { settingsToast.hidden = true; }, 3000);
 }
 
 function chip(level, label = levelLabels[level]) {
@@ -453,6 +462,7 @@ form.addEventListener('submit', async event => {
     return;
   }
   values.routeThresholds = routeThresholds;
+  const claudeFullReset = {};
   for (const row of creditSettings.querySelectorAll('[data-credit-account]')) {
     const id = row.dataset.creditAccount;
     const field = row.querySelector('input');
@@ -486,6 +496,7 @@ form.addEventListener('submit', async event => {
     const response = await request('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values) });
     if (quotaRequest === current) renderQuota(response);
     void loadModels(Number(modelButtons.find(button => button.getAttribute('aria-pressed') === 'true').dataset.modelDays));
+    showToast(text.settingsSaved);
     closeSettings();
   } catch (error) {
     formError.textContent = error.message;

@@ -4,7 +4,7 @@ import { readState } from './state.mjs';
 import { accountsForProvider, normalizeAccounts } from './accounts.mjs';
 import { normalizeClaudeFullResets } from './claude-reset-credit.mjs';
 
-const numericDefaults = { watch: 80, critical: 30, low: 60, cost: 5, target: 6, refreshMinutes: 4 };
+const numericDefaults = { watch: 80, critical: 30, low: 60, cost: 5, target: 6, refreshMinutes: 1 };
 const providerDefaults = Object.freeze({ claude: true, agy: true, copilot: true, codex: false });
 const titleProviderDefaults = Object.freeze({ claude: true, agy: true, copilot: true, codex: true });
 const toggleDefaults = {

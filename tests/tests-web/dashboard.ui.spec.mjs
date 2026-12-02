@@ -26,6 +26,18 @@ test('[TC-AGU-109][FE-IT][Success] Auto-Route shows saved route thresholds with 
   await expect(page.getByTestId('txt_routeClaudeCritical_monitorPage')).toHaveValue('');
 });
 
+test('[TC-AGU-121][FE-IT][Success] saving settings sends the update and closes the dialog', async ({ page }) => {
+  const view = await dashboard(page);
+  await view.openSettings();
+  await page.getByTestId('txt_refreshMinutes_monitorPage').fill('1');
+  const update = page.waitForRequest(request => request.url().includes('/api/settings') && request.method() === 'PUT');
+  await page.getByTestId('btn_saveAlertSettings_monitorPage').click();
+  await update;
+  await expect(view.dialog).not.toBeVisible();
+  await expect(page.getByTestId('lbl_settingsToast_monitorPage')).toHaveText('Settings saved.');
+  await expect(view.formError).toHaveText('');
+});
+
 test('[TC-AGU-114][FE-IT][Alternative] rejects a 7d weekly floor at or above critical, naming the window and numbers', async ({ page }) => {
   const view = await dashboard(page);
   await view.openSettings();

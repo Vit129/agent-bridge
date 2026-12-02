@@ -151,6 +151,7 @@ export const text = {
   thresholdOrder: `${levelLabels.critical} must be below ${levelLabels.low}, and ${levelLabels.low} below ${levelLabels.watch}.`,
   routeProviderNames: { claude: 'Claude Code', agy: 'Antigravity' },
   invalidExpiry: 'Enter a valid expiry in your local time.',
+  settingsSaved: 'Settings saved.',
   remove: 'Remove',
   claudeFullResetExpires: 'Claude full reset expires',
 };

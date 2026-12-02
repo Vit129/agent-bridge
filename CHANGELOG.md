@@ -3,6 +3,14 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.6.7] - 2026-12-02
+
+### Fixed
+- Save dashboard settings again and confirm success with a toast.
+
+### Changed
+- Default the refresh interval to one minute.
+
 ## [2.6.6] - 2026-12-02
 
 ### Added
