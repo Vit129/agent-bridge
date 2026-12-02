@@ -195,7 +195,7 @@ test('[TC-AGU-05][BE-IT] serves local quota, persists notification state and rec
   }
 });
 
-test('[TC-AGU-06][BE-UT] selects native Gemini windows and leaves Copilot reset unknown when the CLI reports observation time', () => {
+test('[TC-AGU-06][BE-UT] selects native Gemini windows and derives the Copilot reset from its monthly cycle despite observation time in resetDate', () => {
   const now = Date.parse('2026-11-27T21:00:00+07:00');
   const reset = new Date(now + 60_000).toISOString();
   const report = { status: 'SUCCESS', command: { name: 'usage', data: { groups: [{ buckets: [
@@ -207,7 +207,7 @@ test('[TC-AGU-06][BE-UT] selects native Gemini windows and leaves Copilot reset 
   assert.equal(parseAgyQuota(report, now).windows['7d'].remaining, 49);
   const copilot = parseCopilotQuota({ quotaSnapshots: { premium_interactions: { remainingPercentage: 21.2, resetDate: new Date(now).toISOString() } } }, now);
   assert.equal(copilot.windows.monthly.remaining, 21.2);
-  assert.equal(copilot.windows.monthly.resetsAt, null);
+  assert.equal(copilot.windows.monthly.resetsAt, 1796083200);
   assert.equal(copilot.windows.monthly.cycle, '2026-11');
 });
 

@@ -44,8 +44,10 @@ export function parseCopilotQuota(report, now) {
   const quota = report?.quotaSnapshots?.premium_interactions;
   if (!quota || quota.isUnlimitedEntitlement) return null;
   const reported = Date.parse(quota.resetDate);
-  // Current Copilot CLI builds can return an observation time in resetDate.
-  const reset = reported > now + 60_000 ? quota.resetDate : null;
+  // Copilot CLI builds report an observation time in resetDate; premium requests actually
+  // reset at 00:00 UTC on the first day of each month, so derive the reset from that cycle.
+  const current = new Date(now);
+  const reset = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() + 1, 1)).toISOString();
   const monthly = windowValue(quota.remainingPercentage, reset, now);
   if (!monthly) return null;
   const captured = Number.isFinite(reported) && reported <= now ? reported : now;
