@@ -1,0 +1,39 @@
+apps/agent-usage/menubar/AgentUsageBar.swift
+  s_616326aefd095d::t_577dbb2252204e 115-121,135-137
+apps/agent-usage/menubar/QuotaPace.swift
+  s_616326aefd095d::t_dc452cb75ce9a2 100-101,103,106-107,114-137
+apps/agent-usage/menubar/StatusTitle.swift
+  s_616326aefd095d::t_210d0db4f097d0 68-69,81
+apps/agent-usage/menubar/UsagePanel.swift
+  s_616326aefd095d::t_cd885e2704284e 57-62
+apps/agent-usage/menubar/UsageSnapshot.swift
+  s_616326aefd095d::t_99606b7e76c205 70-71
+apps/agent-usage/quota.mjs
+  s_616326aefd095d::t_6ed25f0e84885b 10-13
+apps/agent-usage/ui/dashboard.mjs
+  s_616326aefd095d::t_9693a8e2c926cd 353-356
+apps/agent-usage/ui/index.html
+  s_616326aefd095d::t_49a48613b6393b 107-108
+apps/agent-usage/ui/strings.mjs
+  s_616326aefd095d::t_bf6eee45618214 61-64
+tests/agent-usage-menubar.test.mjs
+  s_616326aefd095d::t_df8b2552752671 107-123
+tests/fixtures/StatusTitleMain.swift
+  s_616326aefd095d::t_83bdb428aecf18 49-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2658ce4284bfb1cec62f1000ed9c1b4b0e2a8be8",
+  "prompts": {},
+  "sessions": {
+    "s_616326aefd095d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ed56a6a-71c5-4758-ab2d-c00a618edcd8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
