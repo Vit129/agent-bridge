@@ -6,10 +6,8 @@ All notable changes to agent-bridge are documented here. The format is based on
 ## [2.6.7] - 2026-12-02
 
 ### Fixed
-- Save dashboard settings again and confirm success with a toast.
-
-### Changed
-- Default the refresh interval to one minute.
+- Derive Copilot reset from its monthly cycle ([`eeb7b60`](https://github.com/Vit129/agent-bridge/commit/eeb7b60dd5f5042b54d188f6947cffc7ef049ea1))
+- Restore settings save, toast on success, and 1-minute refresh default ([`a0a8f3c`](https://github.com/Vit129/agent-bridge/commit/a0a8f3cc529801a62e3c69d113cbccdd5d0a0bff))
 
 ## [2.6.6] - 2026-12-02
 
