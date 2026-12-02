@@ -3,6 +3,11 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.6.5] - 2026-12-02
+
+### Added
+- Include weekday in quota reset timestamps ([`8d30135`](https://github.com/Vit129/agent-bridge/commit/8d301353a0f6b0870b511b29e36bd7f5e695976e))
+
 ## [2.6.4] - 2026-12-01
 
 ### Fixed
