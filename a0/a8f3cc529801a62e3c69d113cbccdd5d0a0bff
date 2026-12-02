@@ -1,0 +1,62 @@
+apps/agent-usage/ui/dashboard.mjs
+  s_e8e39de957d24e::t_12ea87e3e28f5d 74-80
+  s_e8e39de957d24e::t_314d90cbabb2cc 47-48
+  s_e8e39de957d24e::t_570abe4ce249d1 499
+  s_e8e39de957d24e::t_15b748d517a3dd 465
+plugins/cc-for-agy/package.json
+  s_e8e39de957d24e::t_6329de7c489b20 3
+.agy-plugin/marketplace.json
+  s_e8e39de957d24e::t_6329de7c489b20 9,15
+apps/agent-usage/quota.mjs
+  s_e8e39de957d24e::t_e2e6228f6ce6d8 7
+tests/agent-usage.test.mjs
+  s_e8e39de957d24e::t_c13d0b60bc238d 223,230
+plugins/cc-for-agy/.antigravity-plugin/plugin.json
+  s_e8e39de957d24e::t_6329de7c489b20 3
+plugins/cc-for-agy/scripts/ask-claude-mcp.mjs
+  s_e8e39de957d24e::t_6329de7c489b20 44
+apps/agent-usage/ui/index.html
+  s_e8e39de957d24e::t_669df0fb8818fb 277
+package.json
+  s_e8e39de957d24e::t_6329de7c489b20 3
+plugins/agy/.claude-plugin/plugin.json
+  s_e8e39de957d24e::t_6329de7c489b20 3
+.claude-plugin/plugin.json
+  s_e8e39de957d24e::t_6329de7c489b20 3
+CHANGELOG.md
+  s_e8e39de957d24e::t_05895f4d97e0d6 6-13
+apps/agent-usage/ui/strings.mjs
+  s_e8e39de957d24e::t_0453ddb7b3cd25 154
+plugins/agy/.codex-plugin/plugin.json
+  s_e8e39de957d24e::t_6329de7c489b20 3
+plugins/agy/scripts/lib/git-update-check.mjs
+  s_e8e39de957d24e::t_6329de7c489b20 10
+plugins/cc-for-agy/README.md
+  s_e8e39de957d24e::t_6329de7c489b20 3
+apps/agent-usage/ui/styles.css
+  s_e8e39de957d24e::t_a1e15cb35b506a 311-313
+tests/tests-web/dashboard.ui.spec.mjs
+  s_e8e39de957d24e::t_91a6499d24b679 29
+  s_e8e39de957d24e::t_8804b80e3a0a38 30-36,38-40
+  s_e8e39de957d24e::t_44b96a254d2269 37
+.claude-plugin/marketplace.json
+  s_e8e39de957d24e::t_6329de7c489b20 9,15
+version.json
+  s_e8e39de957d24e::t_6329de7c489b20 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a0a8f3cc529801a62e3c69d113cbccdd5d0a0bff",
+  "prompts": {},
+  "sessions": {
+    "s_e8e39de957d24e": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "a20ccfd0-8bc9-43c2-90bf-85070e1f024a",
+        "model": "deepseek"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
