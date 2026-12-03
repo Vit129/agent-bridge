@@ -28,7 +28,8 @@ const files = [
   "scripts/package-cc-for-agy.mjs",
   "scripts/install.mjs",
   ...mjsFiles("apps/agent-usage"),
-  ...mjsFiles("apps/agent-usage/ui")
+  ...mjsFiles("apps/agent-usage/ui"),
+  ...mjsFiles("apps/agent-bridge")
 ];
 
 for (const file of files) {

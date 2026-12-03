@@ -323,6 +323,19 @@ Cancel an active background job.
 
 ---
 
+### `agent-bridge pr-feedback`
+
+Collect failing/cancelled CI checks (with the tail of failed GitHub Actions job logs, up to 60 lines) and unresolved PR review threads for a worktree's current branch, and format a ready-to-paste prompt for a coding agent:
+
+```bash
+agent-bridge pr-feedback --cwd /path/to/worktree
+agent-bridge pr-feedback --cwd /path/to/worktree --json
+```
+
+Exit codes: `0` on success (even when there are no failures or unresolved comments), `2` when no open PR exists for the branch, `3` when `gh` is missing or unauthenticated.
+
+---
+
 ## Stop-Time Review Gate
 
 When enabled, `agy` runs a review before each session ends and blocks if it finds issues.
