@@ -1,0 +1,27 @@
+CHANGELOG.md
+  s_0eafa5e56c406d::t_4ba638e3700838 6-10
+README.md
+  s_0eafa5e56c406d::t_418dde2bf1fa77 337-348
+apps/agent-bridge/cli.mjs
+  s_0eafa5e56c406d::t_64fb7b4b974966 8,10-11,15,19,22-26,30-61,68,72-75,88,119-129
+apps/agent-bridge/quota.mjs
+  s_0eafa5e56c406d::t_231d8871f4de19 1-242
+tests/agent-bridge-quota.test.mjs
+  s_0eafa5e56c406d::t_4640ded837bdd5 1-291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "977f82bad2a4bb2bfdca7bb5b050f87a2a8e3956",
+  "prompts": {},
+  "sessions": {
+    "s_0eafa5e56c406d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_0eafa5e56c406d",
+        "model": "unknown"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
