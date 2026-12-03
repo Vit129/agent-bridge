@@ -8,6 +8,7 @@
     ".claude-plugin/plugin.json",
     "plugins/agy",
     "apps/agent-usage",
+    "apps/agent-bridge",
     "THIRD-PARTY-NOTICES.md",
     "!apps/agent-usage/__pycache__"
   ],
@@ -33,7 +34,8 @@
   "license": "Apache-2.0",
   "private": true,
   "bin": {
-    "agent-usage": "apps/agent-usage/cli.mjs"
+    "agent-usage": "apps/agent-usage/cli.mjs",
+    "agent-bridge": "apps/agent-bridge/cli.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1"
