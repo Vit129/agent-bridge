@@ -41,7 +41,7 @@ async function handleRequest(req) {
       result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "cc-plugin-agy", version: "2.6.8" }
+        serverInfo: { name: "cc-plugin-agy", version: "2.6.9" }
       }
     });
     return;

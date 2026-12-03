@@ -3,10 +3,10 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-## [Unreleased]
+## [2.6.9] - 2026-12-03
 
 ### Added
-- Add `agent-bridge quota [--json] [--refresh]` command reading the shared Agent Usage quota cache and Auto-Route state
+- Add agent-bridge quota command ([#105](https://github.com/Vit129/agent-bridge/pull/105)) ([`f06f9e1`](https://github.com/Vit129/agent-bridge/commit/f06f9e15fdfdaca9fb237b3ce0b40d25983f7a9c))
 
 ## [2.6.8] - 2026-12-03
 
