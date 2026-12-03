@@ -3,11 +3,10 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased]
+## [2.6.10] - 2026-12-03
 
 ### Added
-- Add `agent-bridge proc-stats` command to aggregate CPU%, RSS memory, and top descendant process per root PID
+- Add agent-bridge proc-stats command ([#106](https://github.com/Vit129/agent-bridge/pull/106)) ([`c13e52f`](https://github.com/Vit129/agent-bridge/commit/c13e52ff3040b93b8bed91e69a425393aa22a5f6))
 
 ## [2.6.9] - 2026-12-03
 
