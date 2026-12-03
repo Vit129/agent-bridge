@@ -3,11 +3,10 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased]
+## [2.6.8] - 2026-12-03
 
 ### Added
-- Add `agent-bridge pr-feedback --cwd <worktree> [--json]` CLI command to collect failing checks, failed GitHub Actions job log tails, and unresolved PR review threads.
+- Add agent-bridge pr-feedback command ([#104](https://github.com/Vit129/agent-bridge/pull/104)) ([`71101c8`](https://github.com/Vit129/agent-bridge/commit/71101c8c2704a15d3a0059bd8ce0ab9538aff71e))
 
 ## [2.6.7] - 2026-12-02
 
