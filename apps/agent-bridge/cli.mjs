@@ -5,23 +5,58 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "../../plugins/agy/scripts/lib/args.mjs";
 import { collectPrFeedback, PrFeedbackError } from "./pr-feedback.mjs";
+import { collectQuota, formatQuotaTable } from "./quota.mjs";
 
-function printUsage() {
-  console.log(
+function printUsage(stdout = process.stdout) {
+  stdout.write(
     [
       "Usage:",
       "  agent-bridge pr-feedback [--cwd <worktree>] [--json]",
+      "  agent-bridge quota [--json] [--refresh]",
       "",
       "Commands:",
       "  pr-feedback    Collect failed CI checks and unresolved PR review threads",
+      "  quota          Read per-provider quota and routing status from the shared cache",
       "",
       "Exit codes:",
-      "  0  Success (even when nothing needs fixing)",
-      "  1  Invalid arguments or non-Git directory",
-      "  2  No open PR for the current branch",
-      "  3  gh CLI missing or unauthenticated"
-    ].join("\n")
+      "  0  Success (even when nothing needs fixing or quota cache is empty)",
+      "  1  Invalid arguments or error",
+      "  2  No open PR for the current branch (pr-feedback)",
+      "  3  gh CLI missing or unauthenticated (pr-feedback)"
+    ].join("\n") + "\n"
   );
+}
+
+async function runQuotaCommand(rest, deps, stdout, stderr) {
+  const { options, positionals } = parseArgs(rest, {
+    booleanOptions: ["json", "refresh", "help"],
+    aliasMap: { h: "help" }
+  });
+
+  if (options.help) {
+    printUsage(stdout);
+    return 0;
+  }
+
+  if (positionals.length > 0) {
+    stderr.write(`Unexpected argument: ${positionals[0]}\n`);
+    return 1;
+  }
+
+  const snapshot = await collectQuota({
+    env: deps.env ?? process.env,
+    now: deps.now ?? Date.now,
+    refresh: Boolean(options.refresh),
+    probe: deps.probe,
+    stderr
+  });
+
+  if (options.json) {
+    stdout.write(`${JSON.stringify(snapshot, null, 2)}\n`);
+  } else {
+    stdout.write(`${formatQuotaTable(snapshot, { now: deps.now ?? Date.now })}\n`);
+  }
+  return 0;
 }
 
 export function runCli(argv = process.argv.slice(2), deps = {}) {
@@ -30,8 +65,12 @@ export function runCli(argv = process.argv.slice(2), deps = {}) {
   const [subcommand, ...rest] = argv;
 
   if (!subcommand || subcommand === "help" || subcommand === "--help" || subcommand === "-h") {
-    printUsage();
+    printUsage(stdout);
     return 0;
+  }
+
+  if (subcommand === "quota") {
+    return runQuotaCommand(rest, deps, stdout, stderr);
   }
 
   if (subcommand !== "pr-feedback") {
@@ -46,7 +85,7 @@ export function runCli(argv = process.argv.slice(2), deps = {}) {
   });
 
   if (options.help) {
-    printUsage();
+    printUsage(stdout);
     return 0;
   }
 
@@ -77,12 +116,15 @@ if (process.argv[1]) {
   }
 }
 if (isMain) {
-  try {
-    process.exitCode = runCli(process.argv.slice(2));
-  } catch (error) {
-    const code = error instanceof PrFeedbackError ? error.exitCode : 1;
-    const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`${message}\n`);
-    process.exitCode = code;
-  }
+  Promise.resolve()
+    .then(() => runCli(process.argv.slice(2)))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((error) => {
+      const code = error instanceof PrFeedbackError ? error.exitCode : 1;
+      const message = error instanceof Error ? error.message : String(error);
+      process.stderr.write(`${message}\n`);
+      process.exitCode = code;
+    });
 }
