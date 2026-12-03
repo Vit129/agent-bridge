@@ -346,6 +346,17 @@ agent-bridge quota --json --refresh
 
 Exits `0` even when the quota cache is empty or missing (`providers: []`). Exit `1` is reserved for invalid arguments or runtime errors.
 
+### `agent-bridge proc-stats`
+
+Aggregate CPU% and RSS memory across each root PID and its full descendant process tree using a single `ps` snapshot:
+
+```bash
+agent-bridge proc-stats --pid 12345 --pid 67890
+agent-bridge proc-stats --pid 12345 --pid 67890 --json
+```
+
+Exits `0` normally (reporting `alive: false` and zeros for missing PIDs). Exit `1` is reserved for invalid arguments.
+
 ---
 
 ## Stop-Time Review Gate
