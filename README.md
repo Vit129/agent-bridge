@@ -334,6 +334,18 @@ agent-bridge pr-feedback --cwd /path/to/worktree --json
 
 Exit codes: `0` on success (even when there are no failures or unresolved comments), `2` when no open PR exists for the branch, `3` when `gh` is missing or unauthenticated.
 
+### `agent-bridge quota`
+
+Read per-provider quota windows, Critical/Low status thresholds, and Auto-Route decisions from the shared Agent Usage quota cache (fast and offline by default; pass `--refresh` to run native CLI probes first):
+
+```bash
+agent-bridge quota
+agent-bridge quota --json
+agent-bridge quota --json --refresh
+```
+
+Exits `0` even when the quota cache is empty or missing (`providers: []`). Exit `1` is reserved for invalid arguments or runtime errors.
+
 ---
 
 ## Stop-Time Review Gate
