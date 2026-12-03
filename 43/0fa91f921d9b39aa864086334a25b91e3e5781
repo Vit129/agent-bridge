@@ -1,0 +1,27 @@
+CHANGELOG.md
+  s_eb38f73d35e347::t_8e2214b2d93fc5 6-11
+README.md
+  s_eb38f73d35e347::t_46d04c02f3043f 349-359
+apps/agent-bridge/cli.mjs
+  s_eb38f73d35e347::t_278c236e1c741a 8,17,22,65-124,139-142
+apps/agent-bridge/proc-stats.mjs
+  s_eb38f73d35e347::t_98582696ee4f80 1-217
+tests/proc-stats.test.mjs
+  s_eb38f73d35e347::t_47a5fe401000d7 1-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "430fa91f921d9b39aa864086334a25b91e3e5781",
+  "prompts": {},
+  "sessions": {
+    "s_eb38f73d35e347": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_eb38f73d35e347",
+        "model": "unknown"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
