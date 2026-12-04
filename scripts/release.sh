@@ -42,7 +42,17 @@ echo "Releasing $TAG (was $CURRENT_VERSION)..."
 node scripts/set-release-version.mjs "$NEW_VERSION"
 
 git-cliff --tag "$TAG" --output CHANGELOG.md
-git add -A
+untracked="$(git ls-files --others --exclude-standard)"
+if [[ -n "$untracked" ]]; then
+  echo "Untracked files found; commit them yourself or remove/ignore them, then rerun:" >&2
+  echo "$untracked" >&2
+  exit 1
+fi
+tracked=()
+while IFS= read -r -d '' file; do
+  tracked+=("$file")
+done < <(git ls-files -z --modified --deleted)
+if ((${#tracked[@]})); then git add -- "${tracked[@]}"; fi
 git commit -m "chore(release): ${TAG}"
 npm run release:check
 if [[ "$BRANCH" != "main" ]]; then
