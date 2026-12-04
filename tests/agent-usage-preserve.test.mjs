@@ -397,6 +397,7 @@ test('[TC-AGU-145][FE-UT] Settings accounts UI exposes preservePreviousAccounts 
   assert.ok(text.domLabels['accounts.preservePrevious']);
   assert.match(dashboard, /preservePreviousAccounts/);
   assert.match(html, /data-testid="btn_signInAnotherClaudeAccount_monitorPage"/);
+  assert.match(html, /data-testid="btn_signInAnotherAgyAccount_monitorPage"/);
   assert.match(html, /data-testid="btn_signInAnotherCopilotAccount_monitorPage"/);
   assert.match(html, /data-testid="btn_signInAnotherCodexAccount_monitorPage"/);
   assert.equal(text.domLabels['account.addAnother'], 'Sign in another');

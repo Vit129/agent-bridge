@@ -514,7 +514,8 @@ test('[TC-AGU-23][BE-IT] launches provider login in private managed homes and di
   const providers = { ...off, claude: true };
   await app.save({ providers });
   for (const [provider, variable, args] of [
-    ['claude', 'CLAUDE_CONFIG_DIR', ['auth', 'login']], ['codex', 'CODEX_HOME', ['login']], ['copilot', 'COPILOT_HOME', ['login']],
+    ['claude', 'CLAUDE_CONFIG_DIR', ['auth', 'login']], ['codex', 'CODEX_HOME', ['login']],
+    ['copilot', 'COPILOT_HOME', ['login']], ['agy', 'HOME', []],
   ]) {
     const response = await app.post('/api/accounts/sign-in', { provider });
     assert.equal(response.status, 201);
@@ -526,12 +527,6 @@ test('[TC-AGU-23][BE-IT] launches provider login in private managed homes and di
     assert.equal(launches.at(-1).variable, variable);
     assert.deepEqual(launches.at(-1).args, args);
   }
-  const agy = await app.post('/api/accounts/sign-in', { provider: 'agy' });
-  assert.equal(agy.status, 200);
-  assert.deepEqual(await agy.json(), { opened: true });
-  assert.equal(launches.at(-1).provider, 'agy');
-  assert.deepEqual(launches.at(-1).args, []);
-  await assert.rejects(stat(path.join(app.directory, 'accounts', 'agy')), { code: 'ENOENT' });
   const { home } = launches[0];
   const pending = await app.quota();
   assert.deepEqual(pending.quota.map(row => row.accountId), [undefined]);

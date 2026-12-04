@@ -12,7 +12,7 @@ import { discoverAccounts } from './account-identity.mjs';
 import { identityKey, reconcilePreservedAccounts } from './account-preserve.mjs';
 import { jobCheck } from './job-check.mjs';
 import { addClaudeFullReset, claudeFullResetAccounts, normalizeClaudeFullResets } from './claude-reset-credit.mjs';
-import { createManagedHome, isManagedId, isManagedProvider, managedHomes, openAgySignIn, openTerminalLogin, readManagedMeta, removeManagedHome } from './managed-accounts.mjs';
+import { createManagedHome, isManagedId, isManagedProvider, managedHomes, openTerminalLogin, readManagedMeta, removeManagedHome } from './managed-accounts.mjs';
 import { buildMenuModel } from './menu-model.mjs';
 import { collectProviderProcStats } from './provider-processes.mjs';
 import { defaultSettings, enabledProviders, loadSettings, planQuotaAlerts, providerLabel, validSettings } from './quota.mjs';
@@ -363,8 +363,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
       } else if (request.method === 'POST' && ['/api/accounts/sign-in', '/api/accounts/remove'].includes(url.pathname)) {
         const body = await parseJSON(request);
         const removing = url.pathname === '/api/accounts/remove';
-        const agySignIn = !removing && body?.provider === 'agy';
-        if ((!agySignIn && !isManagedProvider(body?.provider)) || Object.keys(body).length !== (removing ? 3 : 1) ||
+        if (!isManagedProvider(body?.provider) || Object.keys(body).length !== (removing ? 3 : 1) ||
             (removing && (!isManagedId(body.id) || body.confirm !== true))) {
           sendJSON(response, 400, { error: 'Invalid account request.' });
           return;
@@ -373,9 +372,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
           const removed = removeManagedHome(directory, body.provider, body.id);
           sendJSON(response, removed ? 200 : 404, removed ? { removed: true } : { error: 'Managed account not found.' });
         } else {
-          const { status, ...result } = agySignIn
-            ? await openAgySignIn(env, openLogin)
-            : await createManagedHome(directory, body.provider, env, openLogin);
+          const { status, ...result } = await createManagedHome(directory, body.provider, env, openLogin);
           sendJSON(response, status, result);
         }
       } else if (request.method === 'POST' && url.pathname === '/api/notifications/test' && request.headers['content-type'] === 'application/json') {

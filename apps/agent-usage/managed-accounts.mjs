@@ -12,7 +12,7 @@ import { executable } from './provider-quota.mjs';
 const run = promisify(execFile);
 const marker = '.agent-usage-managed';
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const commands = { claude: ['auth', 'login'], codex: ['login'], copilot: ['login'] };
+const commands = { claude: ['auth', 'login'], codex: ['login'], copilot: ['login'], agy: [] };
 const shellQuote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 
 const maxPreservedPerProvider = 5;
@@ -28,8 +28,9 @@ export function isManagedId(id) {
 export async function openTerminalLogin({ provider, home, variable, args, env }) {
   if (process.platform !== 'darwin') throw new Error('Terminal is unavailable.');
   const envArgs = (accountAuthOverrides(provider) ?? []).flatMap(key => ['-u', key]);
+  if (provider === 'agy' && variable === 'HOME') envArgs.push('-u', 'AGY_HOME');
   if (variable) envArgs.push(`${variable}=${home}`);
-  if (provider === 'agy' && env.AGY_HOME) envArgs.push(`AGY_HOME=${path.resolve(env.AGY_HOME)}`);
+  if (provider === 'agy' && variable !== 'HOME' && env.AGY_HOME) envArgs.push(`AGY_HOME=${path.resolve(env.AGY_HOME)}`);
   const argv = ['/usr/bin/env', ...envArgs, executable(provider, env), ...args];
   const command = `cd ${shellQuote(home)} && ${argv.map(shellQuote).join(' ')}`;
   await run('/usr/bin/osascript', ['-e', `on run argv
@@ -94,7 +95,8 @@ export async function createManagedHome(directory, provider, env, openLogin) {
   const home = path.join(parent, id);
   mkdirSync(home, { mode: 0o700 });
   try {
-    await openLogin({ provider, home, variable: accountHomeVariables[provider], args: commands[provider], env });
+    const variable = provider === 'agy' ? 'HOME' : accountHomeVariables[provider];
+    await openLogin({ provider, home, variable, args: commands[provider], env });
     writeFileSync(path.join(home, marker), '', { mode: 0o600, flag: 'wx' });
     return { status: 201, id };
   } catch {
