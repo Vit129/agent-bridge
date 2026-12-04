@@ -185,7 +185,8 @@ h2 { font-size: var(--text-title); letter-spacing: -.038em; line-height: 1.2; }
 .startup-content { display: flex; flex-wrap: wrap; align-items: center; padding: 0 16px 12px; gap: 5px 8px; color: var(--muted); font-size: var(--text-body); }
 .startup-content code { background: var(--inset); color: var(--ink); border-radius: 4px; padding: 2px 5px; font: 12px var(--mono); }
 .settings-dialog { color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; width: min(840px, calc(100% - 32px)); max-block-size: calc(100dvh - 32px); padding: 0; }
-.settings-dialog::backdrop { background: var(--backdrop); }
+.settings-dialog:modal { overscroll-behavior: contain; }
+.settings-dialog::backdrop { background: var(--backdrop); overflow: hidden; overscroll-behavior: contain; }
 .settings-header, .settings-footer { padding: 16px 22px; }
 .settings-header { border-bottom: 1px solid var(--line); }
 .settings-header h2 { font-size: var(--text-heading-lg); }
@@ -208,6 +209,8 @@ h2 { font-size: var(--text-title); letter-spacing: -.038em; line-height: 1.2; }
 .setting-group > .setting-row, .setting-number { padding: 7px 11px; }
 .setting-group > .setting-row ~ .setting-row { border-top: 1px solid var(--line); }
 .setting-group > .settings-fields { padding: 0 11px 9px; }
+.setting-group > .plan-caption { padding: 2px 11px 4px; }
+.setting-group > .settings-advanced { padding: 4px 11px 10px; }
 .setting-number input { width: 4.4em; margin-inline-end: 2px; }
 .switch { appearance: none; display: grid; align-items: center; flex: 0 0 38px; width: 38px; height: 22px; margin: 0; padding: 0 3px; border: 1px solid var(--muted); border-radius: 20px; background: var(--track); cursor: pointer; }
 .switch::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); }
@@ -232,6 +235,7 @@ h2 { font-size: var(--text-title); letter-spacing: -.038em; line-height: 1.2; }
 .settings-advanced, .account-advanced { font-size: var(--text-body); }
 .settings-advanced { border-top: 1px solid var(--line); }
 .settings-advanced summary, .account-advanced summary { padding-block: 7px; cursor: pointer; color: var(--muted); font-weight: 650; }
+.settings-configurations-heading { padding-block: 7px; color: var(--muted); font-weight: 650; font-size: var(--text-body); margin: 0; }
 .settings-advanced > :not(summary) { margin-bottom: 8px; }
 .settings-advanced > :last-child { margin-bottom: 0; }
 .provider-settings > .setting-row { border-bottom: 1px solid var(--line); }

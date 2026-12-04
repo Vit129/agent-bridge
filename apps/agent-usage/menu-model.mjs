@@ -18,6 +18,14 @@ export function buildMenuModel(rows, active) {
   const idle = [...lowest.keys()].reduce((first, provider) =>
     first === undefined || lowest.get(provider) < lowest.get(first) ? provider : first, undefined);
   const selected = active.length ? active.map(entry => entry.provider) : idle ? [idle] : [];
+  const inUseByProvider = new Map();
+  for (const row of rows) {
+    const existing = inUseByProvider.get(row.provider);
+    if (!existing || (row.inUse && !existing.inUse) || (!row.accountId && existing.accountId)) {
+      inUseByProvider.set(row.provider, row);
+    }
+  }
+  const groupRows = [...inUseByProvider.values()];
   return {
     status: selected.map(provider => ({
       provider,
@@ -25,7 +33,8 @@ export function buildMenuModel(rows, active) {
       amount: amountLabel(lowest.get(provider)),
       dimmed: active.length === 0,
     })),
-    groups: rows.map(({ label, login, windows }) => ({
+    totalAccounts: rows.length,
+    groups: groupRows.map(({ label, login, windows }) => ({
       label,
       ...(login ? { secondary: ` — ${login}` } : {}),
       windows: windows.map(({ short, remaining, resetsAt, state, level }) => ({

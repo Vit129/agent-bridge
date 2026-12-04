@@ -227,12 +227,14 @@ function renderAccountInventory(accounts) {
     group.querySelector('[data-sign-in]').hidden = Boolean(primary?.login);
     const manual = manualGroups.find(group => group.dataset.manualProvider === provider);
     if (!manual) continue;
+    if (provider === 'codex') manual.hidden = profiles.length === 0;
     manual.querySelector('.detected-accounts').innerHTML = profiles.map(profile => {
       const login = profile.login ?? text.waitingForSignIn;
       const remove = profile.kind === 'managed'
         ? `<button class="action" type="button" data-remove-managed="${profile.id}" aria-label="${escapeHTML(format.removeAccount(login))}" data-testid="btn_removeManagedAccount-${profile.id}_monitorPage">${text.remove}</button>`
         : '';
-      return `<li><div><span class="account-login">${escapeHTML(login)}</span><small>${accountKindLabels[profile.kind]}</small></div>${remove}</li>`;
+      const kindKey = profile.origin === 'preserved' ? 'preserved' : profile.kind;
+      return `<li><div><span class="account-login">${escapeHTML(login)}</span><small>${accountKindLabels[kindKey]}</small></div>${remove}</li>`;
     }).join('');
   }
 }
@@ -398,7 +400,7 @@ function openSettings(tab = null) {
   syncTitleProviders();
   const toggleDefaults = {
     thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true,
-    showTimeRemaining: false, use12HourClock: false,
+    showTimeRemaining: false, use12HourClock: false, preservePreviousAccounts: false,
   };
   for (const input of settingToggles) input.checked = settings[input.dataset.settingToggle] ?? toggleDefaults[input.dataset.settingToggle];
   for (const input of routeThresholdInputs) {
@@ -407,7 +409,9 @@ function openSettings(tab = null) {
     input.value = saved?.[routeWindow]?.[routeThreshold] ?? (routeProvider ? '' : routeDefaults[routeWindow][routeThreshold]);
   }
   for (const group of manualGroups) {
-    group.querySelector('.account-rows').replaceChildren();
+    const rows = group.querySelector('.account-rows');
+    if (!rows) continue;
+    rows.replaceChildren();
     for (const account of settings.accounts?.[group.dataset.manualProvider] ?? []) addAccount(group, account);
   }
   renderClaudeCreditSettings();

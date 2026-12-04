@@ -565,7 +565,8 @@ test('[TC-AGU-24][BE-IT] account mutations validate origin, method, provider and
     assert.equal((await app.post(endpoint, { provider: 'claude' }, { 'Content-Type': 'text/plain' })).status, 400);
   }
   assert.equal((await app.post(signIn, { provider: 'agy', home: app.directory })).status, 400);
-  assert.equal((await app.post(remove, { provider: 'agy', id: '12345678-1234-4123-8123-123456789abc', confirm: true })).status, 400);
+  assert.equal((await app.post(remove, { provider: 'unknown', id: '12345678-1234-4123-8123-123456789abc', confirm: true })).status, 400);
+  assert.equal((await app.post(remove, { provider: 'agy', id: '12345678-1234-4123-8123-123456789abc', confirm: true })).status, 404);
   assert.equal((await app.post(signIn, { provider: 'claude', home: app.directory })).status, 400);
   assert.equal((await app.post(remove, { provider: 'claude', id: '../escape', confirm: true })).status, 400);
   const { id } = await app.post(signIn, { provider: 'claude' }).then(response => response.json());

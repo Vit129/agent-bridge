@@ -5,7 +5,10 @@ export const stateLabels = { live: 'Live', aging: 'Stale', reset_assumed: 'Await
 export const windowNames = { '5h': '5-hour window', '7d': '7-day window', monthly: 'Monthly credits' };
 export const routeNames = { claudeToAgy: 'Claude→agy', agyToClaude: 'agy→Claude' };
 export const creditStatusLabels = { available: 'Available', used: 'Used', unknown: 'Status unknown' };
-export const accountKindLabels = { current: 'Current CLI account', default: 'Default folder', manual: 'Configured folder', managed: 'Managed account' };
+export const accountKindLabels = {
+  current: 'Current CLI account', default: 'Default folder', manual: 'Configured folder',
+  managed: 'Managed account', preserved: 'Preserved account',
+};
 
 export const text = {
   jobUnknown: 'unavailable',
@@ -62,6 +65,7 @@ export const text = {
     'general.showTimeRemainingHint': 'Prefix reset times with countdown like 4h28m.',
     'general.use12HourClock': '12-hour clock',
     'general.use12HourClockHint': 'Display times like 1:29 PM instead of 13:29.',
+    'general.sessionEstimation': 'Session estimation',
     'advanced': 'Advanced',
     'general.sessionCost': 'Quota per session (%)',
     'general.sessionTarget': 'Target sessions per provider',
@@ -76,18 +80,23 @@ export const text = {
     'notify.soundHint': 'Play a sound with notifications.',
     'notify.creditPromptLead': 'Add your Claude full reset expiry from',
     'notify.creditPromptLink': 'claude.ai/settings/usage',
+    'notify.thresholdAndTest': 'Watch threshold & test',
     'notify.watchThreshold': 'threshold',
     'notify.watchAria': 'Watch threshold percentage',
     'notify.testButton': 'Test macOS notification',
     'accounts.caption': 'View CLI accounts or sign in via Terminal.',
+    'accounts.preservePrevious': 'Preserve previous accounts on sign-in switch',
+    'accounts.preservePreviousHint': 'Keep a private 0600 copy of the active CLI credentials so previous logins stay monitored.',
     'account.noSignIn': 'No sign-in detected',
     'account.signIn': 'Sign in',
     'account.signInClaude': 'Sign in to Claude Code',
     'account.signInAgy': 'Sign in to Antigravity',
     'account.signInCopilot': 'Sign in to GitHub Copilot',
     'account.signInCodex': 'Sign in to OpenAI Codex',
+    'accounts.configurations': 'Configurations',
     'accounts.advancedCaption': 'Manage CLI accounts and add configuration folders.',
     'accounts.claudeList': 'Claude Code accounts',
+    'accounts.agyList': 'Antigravity accounts',
     'accounts.copilotList': 'GitHub Copilot accounts',
     'accounts.codexList': 'OpenAI Codex accounts',
     'account.addFolder': 'Add configuration folder',

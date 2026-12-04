@@ -50,6 +50,7 @@ function formatters(timeZone) {
   const options = { dateStyle: 'medium', timeStyle: 'short' };
   return {
     clock: new Intl.DateTimeFormat(locale, options),
+    hhmm: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone }),
     zoned: new Intl.DateTimeFormat(locale, { ...options, timeZone }),
     zoneName: new Intl.DateTimeFormat(locale, { timeZone, timeStyle: 'long' }),
   };
@@ -63,12 +64,19 @@ function zoneLabel(formatter, when) {
   return formatter.formatToParts(when).find(part => part.type === 'timeZoneName')?.value ?? '';
 }
 
-function windowModel(window, row, clock) {
+function windowModel(window, row, zones, now) {
   const live = window.state === 'live';
   const level = live ? window.level : 'unknown';
   const label = live ? levelLabels[level] : stateLabels[window.state] || stateLabels.unknown;
   const hasReset = Number.isFinite(window.resetsAt) && window.resetsAt > 0;
   const prefix = window.state === 'reset_assumed' ? text.lastReportedReset : text.resets;
+  const resetAtMs = hasReset ? window.resetsAt * 1000 : null;
+  const timeText = hasReset ? zones.hhmm.format(resetAtMs) : null;
+  const resetStatus = !hasReset
+    ? text.resetUnavailable
+    : window.remaining === 100 && resetAtMs <= now
+      ? `Reset to 100% at ${timeText}`
+      : `Resets ${timeText}`;
   return {
     short: window.short, level, label,
     amount: window.remaining === null ? '—' : `${displayQuotaPercent(window.remaining)}%`,
@@ -76,21 +84,24 @@ function windowModel(window, row, clock) {
       percent: window.remaining, value: displayQuotaPercent(window.remaining), label: format.meterLabel(row.label, window.short),
     },
     mobileName: window.short === 'monthly' ? text.monthly : window.short,
-    resetText: hasReset ? format.resetAt(prefix, clock.format(window.resetsAt * 1000)) : text.resetUnavailable,
+    resetText: hasReset ? format.resetAt(prefix, zones.clock.format(resetAtMs)) : text.resetUnavailable,
+    resetStatus,
   };
 }
 
-function rowModel(row, settings, active, clock) {
+function rowModel(row, settings, active, zones, now) {
   const alerts = [];
   const windows = row.windows.map(window => {
     if (window.state === 'live' && severity[window.level]) alerts.push({ ...window, provider: row.label });
-    return windowModel(window, row, clock);
+    return windowModel(window, row, zones, now);
   });
-  const captured = Number.isFinite(row.capturedAt) ? format.updated(clock.format(row.capturedAt * 1000)) : text.waitingForSnapshot;
+  const captured = Number.isFinite(row.capturedAt) ? format.updated(zones.clock.format(row.capturedAt * 1000)) : text.waitingForSnapshot;
   return {
     alerts,
     row: {
       provider: row.provider, label: row.label, login: row.login ?? null, state: row.state ?? 'ready',
+      inUse: row.inUse ?? !row.accountId,
+      expiredSession: row.state === 'error',
       active: active.has(row.provider), windows,
       status: row.state === 'error' ? { level: 'critical', text: format.rowError(row.error) } : { text: captured },
       capacity: {
@@ -143,7 +154,7 @@ export function quotaViewModel(data, { now = Date.now(), timeZone = localTimeZon
   const { quota, schedule, checks = {}, routes, settings } = data;
   const active = new Set(data.active?.map(entry => entry.provider));
   const zones = formatters(timeZone);
-  const built = quota.map(row => rowModel(row, settings, active, zones.clock));
+  const built = quota.map(row => rowModel(row, settings, active, zones, now));
   const alerts = built.flatMap(entry => entry.alerts).sort((first, second) => severity[second.level] - severity[first.level]);
   const anyLive = quota.some(row => row.windows.some(window => window.state === 'live'));
   const details = alerts.map(alert => format.alertLine(alert.provider, alert.short, displayQuotaPercent(alert.remaining), alert.level));
