@@ -412,6 +412,7 @@ test('[TC-AGU-145][FE-UT] Settings accounts UI exposes preservePreviousAccounts 
   assert.equal(text.domLabels['account.addAnother'], 'Sign in another');
   assert.match(dashboard, /provider === 'codex'/);
   assert.match(dashboard, /data-sign-in-another/);
+  assert.match(dashboard, /manualGroups\.filter\(group => group\.querySelector\('\.account-rows'\)\)/);
   assert.match(css, /\.settings-dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/);
   assert.match(css, /\.settings-dialog::backdrop\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*contain/);
 });
