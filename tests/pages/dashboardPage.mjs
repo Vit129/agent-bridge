@@ -26,6 +26,7 @@ export class DashboardPage {
 
   tab(name) { return this.page.getByTestId(tabIds[name]); }
   signInButton(provider) { return this.page.getByTestId(`btn_signIn${provider}Account_monitorPage`); }
+  signInAnotherButton(provider) { return this.page.getByTestId(`btn_signInAnother${provider}Account_monitorPage`); }
   row(provider) { return this.page.locator(`#quota-rows .plan-row[data-provider="${provider}"]`); }
 
   monitorSwitch(provider) { return this.page.getByTestId(`chk_${provider}Provider_monitorPage`); }

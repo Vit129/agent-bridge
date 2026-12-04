@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { claudeCreditPromptResponse, emptyQuotaResponse, quotaResponse, settings } from '../fixtures/agent-usage/quotaData.mjs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { startServer } from '../../apps/agent-usage/server.mjs';
+import { claudeCreditPromptResponse, emptyQuotaResponse, NOW, quotaResponse, settings } from '../fixtures/agent-usage/quotaData.mjs';
 import { startFixtureServer } from '../fixtures/agent-usage/fixtureServer.mjs';
 import { DashboardPage } from '../pages/dashboardPage.mjs';
 
@@ -200,4 +204,212 @@ test('[TC-AGU-96][FE-IT][Alternative] Escape closes settings and clears the hash
   await page.keyboard.press('Escape');
   await expect(view.dialog).toBeHidden();
   expect(await view.hash()).toBe('');
+});
+
+test('[TC-AGU-147][FE-IT][Success] preservePreviousAccounts defaults on and Save sends valid accounts without agy', async ({ page }) => {
+  const view = await dashboard(page, '#settings/accounts');
+  const toggle = page.getByTestId('chk_preserveAccounts_monitorPage');
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  const [request] = await Promise.all([
+    page.waitForRequest(req => req.url().includes('/api/settings') && req.method() === 'PUT'),
+    page.getByTestId('btn_saveAlertSettings_monitorPage').click(),
+  ]);
+  const payload = request.postDataJSON();
+  expect(payload.preservePreviousAccounts).toBe(false);
+  expect(Object.keys(payload.accounts).sort()).toEqual(['claude', 'codex', 'copilot']);
+  await expect(view.dialog).toBeHidden();
+});
+
+test('[TC-AGU-148][FE-IT][Success] offers Sign in another only for signed-in providers and calls /api/accounts/sign-in', async ({ page }) => {
+  await page.route('**/api/accounts/sign-in', route => route.fulfill({ status: 201, json: { id: 'new-id' } }));
+  const view = await dashboard(page, '#settings/accounts');
+  await expect(view.signInAnotherButton('Claude')).toBeVisible();
+  for (const provider of ['Agy', 'Copilot', 'Codex']) await expect(view.signInAnotherButton(provider)).toBeHidden();
+  const [request] = await Promise.all([
+    page.waitForRequest(req => req.url().endsWith('/api/accounts/sign-in') && req.method() === 'POST'),
+    view.signInAnotherButton('Claude').click(),
+  ]);
+  expect(request.postDataJSON()).toEqual({ provider: 'claude' });
+});
+
+test('[TC-AGU-149][FE-IT][Success] shows all account names, keeps Configurations open with agy, hides codex until signed in, and removes preserved accounts', async ({ page }) => {
+  const multiAccounts = {
+    claude: [{ id: 'cli', login: 'dev@example.com', kind: 'current' }],
+    agy: [
+      { id: 'cli', login: 'primary@example.com', kind: 'current' },
+      { id: '11111111-1111-4111-8111-111111111111', login: 'second@example.com', kind: 'managed', origin: 'preserved' },
+    ],
+    copilot: [],
+    codex: [],
+  };
+  const view = await dashboard(page, '#settings/accounts', quotaResponse({ accounts: multiAccounts }));
+  await expect(page.locator('[data-account-provider="agy"] .account-login')).toHaveText('primary@example.com, second@example.com');
+  await expect(page.getByTestId('sec_accountConfigurations_monitorPage')).toBeVisible();
+  await expect(page.getByTestId('btn_advancedAgyAccounts_monitorPage')).toBeVisible();
+  await expect(page.locator('[data-manual-provider="codex"]')).toBeHidden();
+
+  await page.getByTestId('btn_advancedAgyAccounts_monitorPage').click();
+  await expect(page.locator('[data-manual-provider="agy"] .detected-accounts')).toContainText('Preserved account');
+  await page.route('**/api/accounts/remove', route => route.fulfill({ status: 200, json: { removed: true } }));
+  page.once('dialog', dialog => dialog.accept());
+  const [removeReq] = await Promise.all([
+    page.waitForRequest(req => req.url().endsWith('/api/accounts/remove') && req.method() === 'POST'),
+    page.getByTestId('btn_removeManagedAccount-11111111-1111-4111-8111-111111111111_monitorPage').click(),
+  ]);
+  expect(removeReq.postDataJSON()).toEqual({
+    provider: 'agy', id: '11111111-1111-4111-8111-111111111111', confirm: true,
+  });
+});
+
+test('[TC-AGU-150][FE-IT][Success] General Session estimation and Notifications Watch threshold & test are open by default', async ({ page }) => {
+  const view = await dashboard(page, '#settings/general');
+  await expect(page.getByTestId('sec_generalSessionEstimation_monitorPage')).toBeVisible();
+  await expect(page.getByTestId('txt_sessionCost_monitorPage')).toBeVisible();
+  await view.selectTab('notifications');
+  await expect(page.getByTestId('sec_notificationWatchAndTest_monitorPage')).toBeVisible();
+  await expect(page.getByTestId('txt_watchThreshold_monitorPage')).toBeVisible();
+});
+
+test('[TC-AGU-151][FE-IT][Success] real API + UI round-trip for claude, agy, copilot, codex Sign in another, Save, quota, and Remove', async ({ page }) => {
+  const makeJwt = payload => `${Buffer.from('{"alg":"none"}').toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-e2e-'));
+  const env = { HOME: dir, AGENT_USAGE_STATE_DIR: dir, AI_QUOTA_DIR: dir };
+  await writeFile(path.join(dir, 'settings.json'), JSON.stringify({
+    providers: { claude: true, agy: true, copilot: true, codex: true },
+  }));
+  await mkdir(path.join(dir, '.claude'), { recursive: true });
+  await writeFile(path.join(dir, '.claude', '.claude.json'), JSON.stringify({
+    oauthAccount: { accountUuid: 'u-c1', emailAddress: 'c1@example.com' },
+  }));
+  await mkdir(path.join(dir, '.gemini', 'antigravity-cli'), { recursive: true });
+  await writeFile(path.join(dir, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'), JSON.stringify({
+    token: 'tok-1', id_token_email: 'agy1@example.com',
+  }));
+  await mkdir(path.join(dir, '.copilot'), { recursive: true });
+  await writeFile(path.join(dir, '.copilot', 'config.json'), JSON.stringify({
+    lastLoggedInUser: { host: 'https://github.com', login: 'g1' },
+  }));
+  await mkdir(path.join(dir, '.codex'), { recursive: true });
+  await writeFile(path.join(dir, '.codex', 'auth.json'), JSON.stringify({
+    tokens: { id_token: makeJwt({ email: 'x1@example.com' }) },
+  }));
+
+  const sec = Math.floor(NOW / 1000);
+  const realServer = await startServer({
+    port: 0,
+    env,
+    now: () => NOW,
+    notify: async () => {},
+    openLogin: async ({ provider, home }) => {
+      if (provider === 'claude') {
+        await writeFile(path.join(home, '.claude.json'), JSON.stringify({
+          oauthAccount: { accountUuid: 'u-c2', emailAddress: 'c2@example.com' },
+        }));
+      } else if (provider === 'agy') {
+        await mkdir(path.join(home, '.gemini', 'antigravity-cli'), { recursive: true });
+        await writeFile(path.join(home, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'), JSON.stringify({
+          token: 'tok-2', id_token_email: 'agy2@example.com',
+        }));
+      } else if (provider === 'copilot') {
+        await writeFile(path.join(home, 'config.json'), JSON.stringify({
+          lastLoggedInUser: { host: 'https://github.com', login: 'g2' },
+        }));
+      } else if (provider === 'codex') {
+        await writeFile(path.join(home, 'auth.json'), JSON.stringify({
+          tokens: { id_token: makeJwt({ email: 'x2@example.com' }) },
+        }));
+      }
+    },
+    probeQuota: async (provider, probeEnv) => {
+      const isSecond = {
+        claude: Boolean(probeEnv.CLAUDE_CONFIG_DIR),
+        agy: probeEnv.HOME !== dir,
+        copilot: Boolean(probeEnv.COPILOT_HOME),
+        codex: Boolean(probeEnv.CODEX_HOME),
+      }[provider];
+      if (provider === 'copilot') {
+        return { captured: NOW, windows: { monthly: { remaining: isSecond ? 51 : 81, resetsAt: sec + 3600 } } };
+      }
+      const base = { claude: [88, 64], agy: [76, 31], codex: [92, 71] }[provider];
+      return {
+        captured: NOW,
+        windows: {
+          '5h': { remaining: isSecond ? base[0] - 30 : base[0], resetsAt: sec + 3600 },
+          '7d': { remaining: isSecond ? base[1] - 15 : base[1], resetsAt: sec + 7200 },
+        },
+      };
+    },
+  });
+
+  try {
+    const baseUrl = `http://127.0.0.1:${realServer.address().port}`;
+    await page.clock.install({ time: NOW });
+    await page.goto(`${baseUrl}#settings/accounts`);
+    await expect(page.getByTestId('dlg_alertSettings_monitorPage')).toBeVisible();
+
+    const addedIds = {};
+    for (const [label, key] of [['Claude', 'claude'], ['Agy', 'agy'], ['Copilot', 'copilot'], ['Codex', 'codex']]) {
+      const [signInRes] = await Promise.all([
+        page.waitForResponse(res => res.url().endsWith('/api/accounts/sign-in') && res.request().method() === 'POST'),
+        page.getByTestId(`btn_signInAnother${label}Account_monitorPage`).click(),
+      ]);
+      expect(signInRes.status()).toBe(201);
+      addedIds[key] = (await signInRes.json()).id;
+    }
+
+    // Real Save settings (PUT /api/settings).
+    const [saveRes] = await Promise.all([
+      page.waitForResponse(res => res.url().endsWith('/api/settings') && res.request().method() === 'PUT'),
+      page.getByTestId('btn_saveAlertSettings_monitorPage').click(),
+    ]);
+    expect(saveRes.status()).toBe(200);
+    await expect(page.getByTestId('dlg_alertSettings_monitorPage')).toBeHidden();
+
+    // Hit real GET /api/quota and assert UI matches API response for all 4 providers.
+    const apiData = await page.request.get(`${baseUrl}/api/quota`).then(r => r.json());
+    await page.reload();
+    await page.locator('#alert-title').filter({ hasNotText: 'Loading' }).waitFor();
+
+    for (const [provider, expectedLogins] of [
+      ['claude', ['c1@example.com', 'c2@example.com']],
+      ['agy', ['agy1@example.com', 'agy2@example.com']],
+      ['copilot', ['g1', 'g2']],
+      ['codex', ['x1@example.com', 'x2@example.com']],
+    ]) {
+      const apiRows = apiData.quota.filter(r => r.provider === provider);
+      expect(apiRows.map(r => r.login)).toEqual(expectedLogins);
+      const uiRows = page.locator(`#quota-rows .plan-row[data-provider="${provider}"]`);
+      await expect(uiRows).toHaveCount(apiRows.length);
+      for (let i = 0; i < apiRows.length; i += 1) {
+        await expect(uiRows.nth(i)).toContainText(apiRows[i].login);
+        for (const win of apiRows[i].windows) {
+          await expect(uiRows.nth(i)).toContainText(`${Math.floor(win.remaining)}%`);
+        }
+      }
+    }
+
+    // Open Settings -> Accounts, verify all 4 show both names, and remove the managed agy account via real API.
+    await page.getByTestId('btn_openAlertSettings_monitorPage').click();
+    await page.getByTestId('tab_settingsAccounts_monitorPage').click();
+    await expect(page.locator('[data-account-provider="claude"] .account-login')).toHaveText('c1@example.com, c2@example.com');
+    await expect(page.locator('[data-account-provider="agy"] .account-login')).toHaveText('agy1@example.com, agy2@example.com');
+    await expect(page.locator('[data-account-provider="copilot"] .account-login')).toHaveText('g1, g2');
+    await expect(page.locator('[data-account-provider="codex"] .account-login')).toHaveText('x1@example.com, x2@example.com');
+    await expect(page.locator('[data-manual-provider="codex"]')).toBeVisible();
+
+    await page.getByTestId('btn_advancedAgyAccounts_monitorPage').click();
+    page.once('dialog', dialog => dialog.accept());
+    const [rmRes] = await Promise.all([
+      page.waitForResponse(res => res.url().endsWith('/api/accounts/remove') && res.request().method() === 'POST'),
+      page.getByTestId(`btn_removeManagedAccount-${addedIds.agy}_monitorPage`).click(),
+    ]);
+    expect(rmRes.status()).toBe(200);
+
+    const afterApi = await page.request.get(`${baseUrl}/api/quota`).then(r => r.json());
+    expect(afterApi.quota.filter(r => r.provider === 'agy').length).toBe(1);
+  } finally {
+    await new Promise(resolve => realServer.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
 });
