@@ -1,0 +1,14 @@
+tests/agent-usage-preserve.test.mjs
+  h_d82339d8725694 1-390
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "52b146986f93df6494e921ae7acc0feeacb6d136",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
