@@ -385,9 +385,14 @@ test('[TC-AGU-145][FE-UT] Settings accounts UI exposes preservePreviousAccounts 
   const dashboard = await readFile(new URL('../apps/agent-usage/ui/dashboard.mjs', import.meta.url), 'utf8');
   const css = await readFile(new URL('../apps/agent-usage/ui/styles.css', import.meta.url), 'utf8');
   assert.match(html, /data-testid="chk_preserveAccounts_monitorPage"/);
+  assert.match(html, /data-testid="sec_accountConfigurations_monitorPage"/);
+  assert.match(html, /data-manual-provider="agy"/);
+  assert.match(html, /data-manual-provider="codex" hidden/);
+  assert.equal(text.domLabels['accounts.configurations'], 'Configurations');
   assert.equal(accountKindLabels.preserved, 'Preserved account');
   assert.ok(text.domLabels['accounts.preservePrevious']);
   assert.match(dashboard, /preservePreviousAccounts/);
+  assert.match(dashboard, /provider === 'codex'/);
   assert.match(css, /\.settings-dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/);
   assert.match(css, /\.settings-dialog::backdrop\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*contain/);
 });

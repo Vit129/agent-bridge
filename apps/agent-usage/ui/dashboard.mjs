@@ -227,6 +227,7 @@ function renderAccountInventory(accounts) {
     group.querySelector('[data-sign-in]').hidden = Boolean(primary?.login);
     const manual = manualGroups.find(group => group.dataset.manualProvider === provider);
     if (!manual) continue;
+    if (provider === 'codex') manual.hidden = profiles.length === 0;
     manual.querySelector('.detected-accounts').innerHTML = profiles.map(profile => {
       const login = profile.login ?? text.waitingForSignIn;
       const remove = profile.kind === 'managed'
@@ -408,7 +409,9 @@ function openSettings(tab = null) {
     input.value = saved?.[routeWindow]?.[routeThreshold] ?? (routeProvider ? '' : routeDefaults[routeWindow][routeThreshold]);
   }
   for (const group of manualGroups) {
-    group.querySelector('.account-rows').replaceChildren();
+    const rows = group.querySelector('.account-rows');
+    if (!rows) continue;
+    rows.replaceChildren();
     for (const account of settings.accounts?.[group.dataset.manualProvider] ?? []) addAccount(group, account);
   }
   renderClaudeCreditSettings();

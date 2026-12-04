@@ -161,8 +161,8 @@
             </div>
           </div>
           <p class="plan-caption" id="account-result" role="status"></p>
-          <details class="settings-advanced">
-            <summary data-testid="btn_advancedAccounts_monitorPage" data-label="advanced"></summary>
+          <div class="settings-advanced" data-testid="sec_accountConfigurations_monitorPage">
+            <h4 class="settings-configurations-heading" data-label="accounts.configurations"></h4>
             <p class="plan-caption" data-label="accounts.advancedCaption"></p>
             <details class="account-advanced" data-manual-provider="claude">
               <summary data-testid="btn_advancedClaudeAccounts_monitorPage" data-label="provider.claude"></summary>
@@ -170,19 +170,23 @@
               <div class="account-rows"></div>
               <button class="action" type="button" data-add-account data-testid="btn_addClaudeAccount_monitorPage" data-label="account.addFolder"></button>
             </details>
+            <details class="account-advanced" data-manual-provider="agy">
+              <summary data-testid="btn_advancedAgyAccounts_monitorPage" data-label="provider.agy"></summary>
+              <ul class="detected-accounts" data-label-aria="accounts.agyList"></ul>
+            </details>
             <details class="account-advanced" data-manual-provider="copilot">
               <summary data-testid="btn_advancedCopilotAccounts_monitorPage" data-label="provider.copilot"></summary>
               <ul class="detected-accounts" data-label-aria="accounts.copilotList"></ul>
               <div class="account-rows"></div>
               <button class="action" type="button" data-add-account data-testid="btn_addCopilotAccount_monitorPage" data-label="account.addFolder"></button>
             </details>
-            <details class="account-advanced" data-manual-provider="codex">
+            <details class="account-advanced" data-manual-provider="codex" hidden>
               <summary data-testid="btn_advancedCodexAccounts_monitorPage" data-label="provider.codex"></summary>
               <ul class="detected-accounts" data-label-aria="accounts.codexList"></ul>
               <div class="account-rows"></div>
               <button class="action" type="button" data-add-account data-testid="btn_addCodexAccount_monitorPage" data-label="account.addFolder"></button>
             </details>
-          </details>
+          </div>
         </section>
         <section class="settings-section" id="settings-route" role="tabpanel" aria-labelledby="settings-tab-route" tabindex="0" hidden>
           <header><h3 data-label="tab.route"></h3><p class="plan-caption" data-label="route.caption"></p></header>
