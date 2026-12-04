@@ -413,6 +413,7 @@ test('[TC-AGU-145][FE-UT] Settings accounts UI exposes preservePreviousAccounts 
   assert.match(dashboard, /provider === 'codex'/);
   assert.match(dashboard, /data-sign-in-another/);
   assert.match(dashboard, /manualGroups\.filter\(group => group\.querySelector\('\.account-rows'\)\)/);
+  assert.equal(dashboard.includes('accountMore'), false);
   assert.match(css, /\.settings-dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/);
   assert.match(css, /\.settings-dialog::backdrop\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*contain/);
 });
