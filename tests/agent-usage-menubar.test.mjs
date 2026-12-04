@@ -189,6 +189,15 @@ describe('Agent Usage status title', { skip: swift.error?.code === 'ENOENT' && '
     assert.deepEqual(model({ ...input, settings: { titleProviders: { copilot: false, claude: false } } }).titles, []);
   });
 
+  test('[TC-AGU-146][FE-UT] menu bar title and tab bar show only the active (inUse) account when inactive accounts exist', () => {
+    const activeRow = { provider: 'claude', inUse: true, windows: [window('5h', 93, now + 2 * hour), window('7d', 33, now + 48 * hour)] };
+    const inactiveRow = { provider: 'claude', inUse: false, windows: [window('5h', 12, now + hour), window('7d', 5, now + 24 * hour)] };
+    const { titles } = model({ rows: [activeRow, inactiveRow], active: ['claude'] });
+    assert.equal(titles[0].session.amount, '93%');
+    assert.equal(titles[0].longest.amount, '33%');
+    assert.equal(model({ rows: [activeRow, inactiveRow], tabProvider: 'claude' }), 0.93);
+  });
+
   test('[TC-AGU-49][FE-UT] tab bar fraction uses the lowest session window, else the monthly window', () => {
     const second = { provider: 'claude', windows: [window('5h', 40, now + hour), window('7d', 90, now + 48 * hour)] };
     assert.equal(model({ rows: [claude, second, copilot], tabProvider: 'claude' }), 0.4);

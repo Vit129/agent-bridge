@@ -36,7 +36,7 @@ struct Snapshot: Decodable {
             accountId == nil ? UsageProvider(rawValue: provider)?.name ?? label : label
         }
 
-        var titleSource: StatusTitle.Source { .init(provider: provider, windows: windows) }
+        var titleSource: StatusTitle.Source { .init(provider: provider, windows: windows, inUse: isInUse) }
     }
 
     struct Routes: Decodable {
