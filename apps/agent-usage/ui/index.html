@@ -106,13 +106,13 @@
           </fieldset>
           <label class="setting-row"><span><span data-label="general.showTimeRemaining"></span><small data-label="general.showTimeRemainingHint"></small></span><input class="switch" data-setting-toggle="showTimeRemaining" type="checkbox" role="switch" data-label-aria="general.showTimeRemaining" data-testid="chk_showTimeRemaining_monitorPage"></label>
           <label class="setting-row"><span><span data-label="general.use12HourClock"></span><small data-label="general.use12HourClockHint"></small></span><input class="switch" data-setting-toggle="use12HourClock" type="checkbox" role="switch" data-label-aria="general.use12HourClock" data-testid="chk_use12HourClock_monitorPage"></label>
-          <details class="settings-advanced">
-            <summary data-testid="btn_advancedGeneralSettings_monitorPage" data-label="advanced"></summary>
+          <div class="settings-advanced" data-testid="sec_generalSessionEstimation_monitorPage">
+            <h4 class="settings-configurations-heading" data-label="general.sessionEstimation"></h4>
             <div class="settings-fields">
               <label><span data-label="general.sessionCost"></span><input name="cost" type="number" min="1" max="100" step="1" required data-testid="txt_sessionCost_monitorPage"></label>
               <label><span data-label="general.sessionTarget"></span><input name="target" type="number" min="1" max="100" step="1" required data-testid="txt_sessionTarget_monitorPage"></label>
             </div>
-          </details>
+          </div>
         </section>
         <section class="settings-section" id="settings-notifications" role="tabpanel" aria-labelledby="settings-tab-notifications" tabindex="0" hidden>
           <header><h3 data-label="tab.notifications"></h3><p class="plan-caption" data-label="notifications.caption"></p></header>
@@ -128,12 +128,12 @@
           </div>
           <p id="claude-credit-prompt" class="plan-caption" hidden><span data-label="notify.creditPromptLead"></span> <a href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer"><span data-label="notify.creditPromptLink"></span></a></p>
           <div id="claude-credit-settings"></div>
-          <details class="settings-advanced">
-            <summary data-testid="btn_advancedNotificationSettings_monitorPage" data-label="advanced"></summary>
+          <div class="settings-advanced" data-testid="sec_notificationWatchAndTest_monitorPage">
+            <h4 class="settings-configurations-heading" data-label="notify.thresholdAndTest"></h4>
             <label class="setting-row setting-number"><span data-label="level.watch"></span> <span data-label="notify.watchThreshold"></span> <span><input name="watch" type="number" min="2" max="100" step="1" required data-label-aria="notify.watchAria" data-testid="txt_watchThreshold_monitorPage"> %</span></label>
             <button type="button" class="action" id="test-notification" data-testid="btn_testNotification_monitorPage" data-label="notify.testButton"></button>
             <p id="notification-result" class="plan-caption" role="status"></p>
-          </details>
+          </div>
         </section>
         <section class="settings-section account-settings" id="settings-accounts" role="tabpanel" aria-labelledby="settings-tab-accounts" tabindex="0" hidden>
           <header><h3 data-label="tab.accounts"></h3><p class="plan-caption" data-label="accounts.caption"></p></header>

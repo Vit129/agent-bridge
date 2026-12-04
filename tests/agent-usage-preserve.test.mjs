@@ -386,6 +386,10 @@ test('[TC-AGU-145][FE-UT] Settings accounts UI exposes preservePreviousAccounts 
   const css = await readFile(new URL('../apps/agent-usage/ui/styles.css', import.meta.url), 'utf8');
   assert.match(html, /data-testid="chk_preserveAccounts_monitorPage"/);
   assert.match(html, /data-testid="sec_accountConfigurations_monitorPage"/);
+  assert.match(html, /data-testid="sec_generalSessionEstimation_monitorPage"/);
+  assert.match(html, /data-testid="sec_notificationWatchAndTest_monitorPage"/);
+  assert.equal(text.domLabels['general.sessionEstimation'], 'Session estimation');
+  assert.equal(text.domLabels['notify.thresholdAndTest'], 'Watch threshold & test');
   assert.match(html, /data-manual-provider="agy"/);
   assert.match(html, /data-manual-provider="codex" hidden/);
   assert.equal(text.domLabels['accounts.configurations'], 'Configurations');
