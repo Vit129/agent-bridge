@@ -1,0 +1,20 @@
+tests/agent-usage-proc-stats.test.mjs
+  s_ac59a1528097ea::t_c889b280409159 1-137,139-154,156-177
+  s_ac59a1528097ea::t_052f5cb0ee274e 138,155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8432388031d767fbe489d4291ce14e7383dbff2e",
+  "prompts": {},
+  "sessions": {
+    "s_ac59a1528097ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "20f4bc0e-c6c1-4cec-902d-bc46713fd265",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
