@@ -225,6 +225,8 @@ function renderAccountInventory(accounts) {
       ? format.accountMore(login, profiles.length - 1)
       : login;
     group.querySelector('[data-sign-in]').hidden = Boolean(primary?.login);
+    const addAnother = group.querySelector('[data-sign-in-another]');
+    if (addAnother) addAnother.hidden = !primary?.login;
     const manual = manualGroups.find(group => group.dataset.manualProvider === provider);
     if (!manual) continue;
     if (provider === 'codex') manual.hidden = profiles.length === 0;
@@ -340,7 +342,7 @@ accountSettings.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   const group = button.closest('[data-manual-provider]');
-  if (button.matches('[data-sign-in]')) void changeManagedAccount(button.closest('[data-account-provider]').dataset.accountProvider, button);
+  if (button.matches('[data-sign-in], [data-sign-in-another]')) void changeManagedAccount(button.closest('[data-account-provider]').dataset.accountProvider, button);
   if (button.matches('[data-remove-managed]')) void changeManagedAccount(group.dataset.manualProvider, button);
   if (button.hasAttribute('data-add-account')) addAccount(group).focus();
   if (button.hasAttribute('data-remove-account')) {

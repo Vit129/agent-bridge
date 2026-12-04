@@ -89,6 +89,7 @@ export const text = {
     'accounts.preservePreviousHint': 'Keep a private 0600 copy of the active CLI credentials so previous logins stay monitored.',
     'account.noSignIn': 'No sign-in detected',
     'account.signIn': 'Sign in',
+    'account.addAnother': 'Sign in another',
     'account.signInClaude': 'Sign in to Claude Code',
     'account.signInAgy': 'Sign in to Antigravity',
     'account.signInCopilot': 'Sign in to GitHub Copilot',
