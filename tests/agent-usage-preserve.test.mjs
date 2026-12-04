@@ -383,8 +383,11 @@ test('[TC-AGU-144][FE-UT] buildMenuModel shows in-use account per provider and c
 test('[TC-AGU-145][FE-UT] Settings accounts UI exposes preservePreviousAccounts toggle and preserved account label', async () => {
   const html = await readFile(new URL('../apps/agent-usage/ui/index.html', import.meta.url), 'utf8');
   const dashboard = await readFile(new URL('../apps/agent-usage/ui/dashboard.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../apps/agent-usage/ui/styles.css', import.meta.url), 'utf8');
   assert.match(html, /data-testid="chk_preserveAccounts_monitorPage"/);
   assert.equal(accountKindLabels.preserved, 'Preserved account');
   assert.ok(text.domLabels['accounts.preservePrevious']);
   assert.match(dashboard, /preservePreviousAccounts/);
+  assert.match(css, /\.settings-dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/);
+  assert.match(css, /\.settings-dialog::backdrop\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*contain/);
 });

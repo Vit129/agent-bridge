@@ -185,7 +185,8 @@ h2 { font-size: var(--text-title); letter-spacing: -.038em; line-height: 1.2; }
 .startup-content { display: flex; flex-wrap: wrap; align-items: center; padding: 0 16px 12px; gap: 5px 8px; color: var(--muted); font-size: var(--text-body); }
 .startup-content code { background: var(--inset); color: var(--ink); border-radius: 4px; padding: 2px 5px; font: 12px var(--mono); }
 .settings-dialog { color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; width: min(840px, calc(100% - 32px)); max-block-size: calc(100dvh - 32px); padding: 0; }
-.settings-dialog::backdrop { background: var(--backdrop); }
+.settings-dialog:modal { overscroll-behavior: contain; }
+.settings-dialog::backdrop { background: var(--backdrop); overflow: hidden; overscroll-behavior: contain; }
 .settings-header, .settings-footer { padding: 16px 22px; }
 .settings-header { border-bottom: 1px solid var(--line); }
 .settings-header h2 { font-size: var(--text-heading-lg); }
