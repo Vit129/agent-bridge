@@ -1,0 +1,33 @@
+ARCHITECTURE.md
+  s_83884958c9c3f9::t_92a7f3494b23f4 65
+apps/agent-usage/README.md
+  s_83884958c9c3f9::t_75ca6424d84708 8
+apps/agent-usage/provider-processes.mjs
+  s_83884958c9c3f9::t_73825d27cf4df6 1-174
+apps/agent-usage/server.mjs
+  s_83884958c9c3f9::t_e4bd56130b2b59 16,132,320-321
+apps/agent-usage/ui/dashboard.mjs
+  s_83884958c9c3f9::t_a6688e63db1969 4,60-61,116-123,127-128,163-188,555,559
+apps/agent-usage/ui/strings.mjs
+  s_83884958c9c3f9::t_b554558b705886 157-159,185-188
+apps/agent-usage/ui/styles.css
+  s_83884958c9c3f9::t_bf0b58ea320cc4 148-151
+apps/agent-usage/view-model.mjs
+  s_83884958c9c3f9::t_89372b3a1ad645 8-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f1ead3304579fb64c09048af381528464fff4bc4",
+  "prompts": {},
+  "sessions": {
+    "s_83884958c9c3f9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cf091cba-8d4e-46ed-8b94-e476964209eb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
