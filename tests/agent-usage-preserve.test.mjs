@@ -255,6 +255,15 @@ test('[TC-AGU-141][BE-UT] Antigravity.app flat key agy.onboarding.lastLoginUsern
   }));
   const nested = await discoverAccounts('agy', [], [], env, 'darwin');
   assert.equal(nested.current.login, 'nested@example.com');
+
+  // Managed agy home with only antigravity-oauth-token (no google_accounts.json).
+  const managedAgyHome = path.join(directory, 'accounts', 'agy', '11111111-1111-4111-8111-111111111111');
+  await mkdir(path.join(managedAgyHome, '.gemini', 'antigravity-cli'), { recursive: true });
+  await writeFile(path.join(managedAgyHome, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'), JSON.stringify({
+    token: 'tok', id_token_email: 'oauth-only@example.com',
+  }));
+  const discovered = await discoverAccounts('agy', [], [{ id: '11111111-1111-4111-8111-111111111111', home: managedAgyHome }], env, 'darwin');
+  assert.equal(discovered.profiles.find(p => p.kind === 'managed')?.login, 'oauth-only@example.com');
 });
 
 test('[TC-AGU-142][BE-IT] server keeps both accounts on login switch for all 4 providers and remove deletes preserved one', async t => {
