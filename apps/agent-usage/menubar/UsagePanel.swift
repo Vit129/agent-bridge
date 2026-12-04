@@ -238,8 +238,17 @@ struct UsagePanel: View {
             }
             Text(updatedLabel(row.capturedAt)).font(.caption).foregroundStyle(.secondary)
             if let login = row.login {
-                Text(login).font(.caption).foregroundStyle(.secondary)
-                    .lineLimit(2).help(login)
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(row.isInUse ? Color.green : Color.secondary.opacity(0.45))
+                        .frame(width: 6, height: 6)
+                        .accessibilityHidden(true)
+                    Text(login).font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(2).help(login)
+                    Text(row.isInUse ? "Active" : "Inactive")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(row.isInUse ? .green : .secondary)
+                }
             }
         }
     }

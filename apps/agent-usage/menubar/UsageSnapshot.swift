@@ -24,10 +24,13 @@ struct Snapshot: Decodable {
         let accountId: String?
         let login: String?
         let plan: String?
+        let inUse: Bool?
         let capturedAt: TimeInterval?
         let windows: [QuotaWindow]
         let error: String?
         let rateLimitResetCredits: ResetCredits?
+
+        var isInUse: Bool { inUse ?? (accountId == nil) }
 
         var title: String {
             accountId == nil ? UsageProvider(rawValue: provider)?.name ?? label : label

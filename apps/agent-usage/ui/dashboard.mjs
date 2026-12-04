@@ -402,7 +402,7 @@ function openSettings(tab = null) {
   syncTitleProviders();
   const toggleDefaults = {
     thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true,
-    showTimeRemaining: false, use12HourClock: false, preservePreviousAccounts: false,
+    showTimeRemaining: false, use12HourClock: false, preservePreviousAccounts: true,
   };
   for (const input of settingToggles) input.checked = settings[input.dataset.settingToggle] ?? toggleDefaults[input.dataset.settingToggle];
   for (const input of routeThresholdInputs) {

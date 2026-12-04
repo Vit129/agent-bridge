@@ -210,9 +210,9 @@ test('[TC-AGU-138][BE-UT] security guards reject symlinks, keep secrets out of s
   assert.equal(await lstat(stateFile).catch(() => null), null);
 });
 
-test('[TC-AGU-139][BE-UT] preservePreviousAccounts defaults false, validates boolean, and empty marker remains owned', async t => {
-  assert.equal(defaultSettings.preservePreviousAccounts, false);
-  assert.equal(validSettings({ ...defaultSettings, preservePreviousAccounts: true }), true);
+test('[TC-AGU-139][BE-UT] preservePreviousAccounts defaults true, validates boolean, and empty marker remains owned', async t => {
+  assert.equal(defaultSettings.preservePreviousAccounts, true);
+  assert.equal(validSettings({ ...defaultSettings, preservePreviousAccounts: false }), true);
   assert.equal(validSettings({ ...defaultSettings, preservePreviousAccounts: 'yes' }), false);
 
   const { directory } = await makeTempEnv(t);
