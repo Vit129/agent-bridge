@@ -3,6 +3,11 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.6.11] - 2026-12-04
+
+### Added
+- Show CPU/RAM per provider so heavy CLI and app sessions are visible on the dashboard ([`f1ead33`](https://github.com/Vit129/agent-bridge/commit/f1ead3304579fb64c09048af381528464fff4bc4))
+
 ## [2.6.10] - 2026-12-03
 
 ### Added
