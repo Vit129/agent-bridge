@@ -124,12 +124,15 @@ export function planQuotaAlerts(rows, previous, {
 } = {}) {
   const state = { ...previous };
   const alerts = [];
-  function observe(key, cycle, rank, enabled, alert) {
+  function observe(key, cycle, rank, enabled, alert, { resetMessage } = {}) {
     const prior = state[key];
     const priorCycle = prior?.cycle ?? prior?.resetsAt;
     const ongoing = Number.isFinite(cycle) && Number.isFinite(priorCycle) && priorCycle * 1000 > now;
     if (priorCycle !== cycle && !ongoing) {
       state[key] = { cycle, observed: rank, notified: -1 };
+      if (prior && enabled && !baseline && resetMessage) {
+        alerts.push({ key, ...alert, message: resetMessage });
+      }
       return;
     }
     const crossed = enabled && !baseline && rank > prior.observed && rank > prior.notified;
@@ -144,7 +147,8 @@ export function planQuotaAlerts(rows, previous, {
       const scope = row.accountId ? `${row.provider}:${row.accountId}` : row.provider;
       const key = `${scope}:${row.pool}:${window.short}`;
       const alert = { provider: row.label, ...window };
-      observe(key, cycle, severity[window.level], thresholdWarnings, alert);
+      const resetMessage = window.remaining === 100 ? `${row.label} ${window.short}: reset to 100%.` : undefined;
+      observe(key, cycle, severity[window.level], thresholdWarnings, alert, { resetMessage });
       if (paceWarnings) {
         const message = `${row.label} ${window.short}: ${Math.floor(window.remaining)}% remaining · quota is running out ahead of reset.`;
         observe(`${key}:pace`, cycle, Number(behindPace(window, now)), true, { ...alert, message });
