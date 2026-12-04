@@ -1,0 +1,14 @@
+tests/tests-web/dashboard.ui.spec.mjs
+  h_d82339d8725694 274-275,279,289-296,305-309,314-321,325-332,334,338-339,351-359,369,373-388,392,395,397-400,405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7ade91ab49be840a15cfd41f0df296e6e32216ba",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
