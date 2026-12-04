@@ -62,7 +62,7 @@ Standard: `dev-qa-pattern` (BE = logic and data with no UI; FE = what the user s
 | FE presentation | `apps/agent-usage/ui/dashboard.mjs`, `index.html`, `menubar/UsagePanel.swift`, `AgentUsageBar.swift`, `DashboardLink.swift` | Renders the view-model; no rules. The menu bar Settings button opens `#settings` (or `#settings/<general\|notifications\|accounts\|auto-route>`). |
 | QA | `tests/*.test.mjs` (node:test, BE/FE-UT/BL/IT), `tests/fixtures/agent-usage/` (scenario data and fixture server), `tests/pages/` (page object), `tests/tests-web/` (Playwright), `tests/architecture-guard.test.mjs` | `npm test`, `npx playwright test`. The guard fails on rogue hex, raw font sizes, rules or fixed time zones in the dashboard, untagged or duplicate test ids, and a test that spawns `launchctl`. |
 
-The `/api/quota` route decisions carry `routeStatus` (Off, Allowed, Diverted). The dashboard and menu bar derive it themselves when an older server omits it.
+The `/api/quota` route decisions carry `routeStatus` (Off, Allowed, Diverted). The dashboard and menu bar derive it themselves when an older server omits it. `GET /api/proc-stats` reads a single `ps` snapshot via `provider-processes.mjs` to report per-provider CPU, RAM, and process counts.
 
 ## Verification Invariants
 

@@ -145,6 +145,10 @@ h2 { font-size: var(--text-title); letter-spacing: -.038em; line-height: 1.2; }
 .plan-provider .provider { white-space: normal; }
 .plan-provider h3 { font-size: var(--text-label); line-height: 1.15; overflow-wrap: anywhere; }
 .plan-provider small { color: var(--muted); display: block; margin-top: 4px; font-size: var(--text-micro); }
+.proc-stats[data-proc-state="running"] { color: var(--ink); }
+.proc-stats[data-proc-state="off"] { color: var(--muted); }
+.proc-stats[data-proc-state="error"] { color: var(--critical); }
+.proc-stats-detail { display: block; color: var(--muted); font-size: var(--text-micro); }
 .account-login { overflow-wrap: anywhere; }
 .window { min-width: 0; }
 .window-head { display: flex; align-items: center; justify-content: space-between; gap: 4px 7px; flex-wrap: wrap; margin-bottom: 5px; }

@@ -13,6 +13,7 @@ import { jobCheck } from './job-check.mjs';
 import { addClaudeFullReset, claudeFullResetAccounts, normalizeClaudeFullResets } from './claude-reset-credit.mjs';
 import { createManagedHome, isManagedId, isManagedProvider, managedHomes, openAgySignIn, openTerminalLogin, removeManagedHome } from './managed-accounts.mjs';
 import { buildMenuModel } from './menu-model.mjs';
+import { collectProviderProcStats } from './provider-processes.mjs';
 import { defaultSettings, enabledProviders, loadSettings, planQuotaAlerts, providerLabel, validSettings } from './quota.mjs';
 import { createLiveQuotaReader } from './live-quota.mjs';
 import { routeStatus } from './view-model.mjs';
@@ -128,7 +129,7 @@ async function parseSettings(request) {
 const accountProviders = [...Object.keys(accountHomeVariables), 'agy'];
 
 export async function startServer({ port = defaultPort, env = process.env, notify = notifyDesktop, now = Date.now,
-  probeQuota, openLogin = openTerminalLogin } = {}) {
+  probeQuota, openLogin = openTerminalLogin, procRunner } = {}) {
   const directory = path.resolve(stateDirectory(env));
   let settings = loadSettings(directory);
   const dispatchNotification = alert => notify({ ...alert, ...(settings.notificationSound ? { sound: true } : {}) });
@@ -316,6 +317,8 @@ export async function startServer({ port = defaultPort, env = process.env, notif
         sendJSON(response, 200, { service: 'agent-usage', status: 'ready' });
       } else if (request.method === 'GET' && ['/api/quota', '/api/settings'].includes(url.pathname)) {
         sendJSON(response, 200, await refresh());
+      } else if (request.method === 'GET' && url.pathname === '/api/proc-stats') {
+        sendJSON(response, 200, await collectProviderProcStats({ ...(procRunner ? { run: procRunner } : {}), now }));
       } else if (request.method === 'GET' && url.pathname === '/api/models') {
         const days = Number(url.searchParams.get('days') ?? 7);
         if (![7, 30].includes(days)) { sendJSON(response, 400, { error: 'Expected 7 or 30 days.' }); return; }
