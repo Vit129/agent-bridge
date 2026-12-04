@@ -154,6 +154,9 @@ export const text = {
   settingsSaved: 'Settings saved.',
   remove: 'Remove',
   claudeFullResetExpires: 'Claude full reset expires',
+  procNotRunning: 'Not running',
+  procUnavailable: 'CPU/RAM unavailable',
+  procPartLabels: { cli: 'CLI', vscode: 'VS Code', deepseek: 'DeepSeek' },
 };
 
 export const format = {
@@ -179,4 +182,8 @@ export const format = {
   scheduleTime: (when, zone) => `${when} ${zone}`,
   removeAccount: login => `Remove ${login}`,
   accountMore: (login, more) => `${login} · +${more} more`,
+  procSummary: (cpu, ram, count) => `CPU ${cpu}% · RAM ${ram} · ${count} ${count === 1 ? 'process' : 'processes'}`,
+  procTop: (name, cpu) => `${name} · ${cpu}% CPU`,
+  procPartRunning: (label, cpu) => `${label} ${cpu}%`,
+  procPartOff: label => `${label} —`,
 };

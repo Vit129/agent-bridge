@@ -5,6 +5,37 @@ import { format, levelLabels, routeNames, stateLabels, text } from './ui/strings
 
 const severity = { watch: 1, low: 2, critical: 3 };
 const locale = 'en-GB';
+export const PROC_STATS_INTERVAL_MS = 60_000;
+
+function formatCpu(value) {
+  return String(Math.round((Number(value) || 0) * 10) / 10);
+}
+
+function formatRam(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const kb = 1024;
+  const mb = kb * 1024;
+  const gb = mb * 1024;
+  if (bytes < kb) return `${Math.round(bytes)} B`;
+  if (bytes < mb) return `${Math.round(bytes / kb)} KB`;
+  if (bytes < gb) return `${Math.round(bytes / mb)} MB`;
+  return `${(bytes / gb).toFixed(1)} GB`;
+}
+
+export function procStatsLine(stats, { error } = {}) {
+  if (error) return { state: 'error', text: text.procUnavailable, title: '', detail: '' };
+  if (!stats?.running) return { state: 'off', text: text.procNotRunning, title: '', detail: '' };
+  const summary = format.procSummary(formatCpu(stats.cpuPercent), formatRam(stats.rssBytes), stats.processCount);
+  const title = stats.top ? format.procTop(stats.top.name, formatCpu(stats.top.cpuPercent)) : '';
+  const detail = stats.parts
+    ? ['cli', 'vscode', 'deepseek'].map(key => {
+        const part = stats.parts[key];
+        const label = text.procPartLabels[key];
+        return part?.running ? format.procPartRunning(label, formatCpu(part.cpuPercent)) : format.procPartOff(label);
+      }).join(' · ')
+    : '';
+  return { state: 'running', text: summary, title, detail };
+}
 
 export function routeStatus(decision, autoRoute) {
   if (autoRoute === false) return 'Off';

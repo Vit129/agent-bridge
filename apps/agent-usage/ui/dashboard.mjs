@@ -1,7 +1,7 @@
 import { providerMark } from './provider-icons.mjs';
 import { routeThresholdProblem } from './ui/route-thresholds.mjs';
 import { accountKindLabels, creditStatusLabels, format, levelLabels, routeLabels, text } from './ui/strings.mjs';
-import { parseSettingsHash, quotaViewModel, titleProviderStates } from './view-model.mjs';
+import { PROC_STATS_INTERVAL_MS, parseSettingsHash, procStatsLine, quotaViewModel, titleProviderStates } from './view-model.mjs';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 });
 const notificationError = document.querySelector('#alert-details');
@@ -57,6 +57,8 @@ let settings;
 let claudeCreditAccounts = [];
 let modelRequest = 0;
 let quotaRequest = 0;
+let procStatsRequest = 0;
+let procStatsState = null;
 let savingSettings = false;
 const inventoryKeys = new WeakMap();
 
@@ -111,10 +113,19 @@ function renderWindow(window) {
   return `<div class="window level" data-window="${window.short}" data-level="${window.level}"><div class="window-head"><span><span class="mobile-window">${window.mobileName} · </span><strong>${window.amount}</strong></span>${chip(window.level, window.label)}</div>${bar}<p class="reset">${window.resetText}</p></div>`;
 }
 
+function procLineMarkup(provider) {
+  if (!procStatsState) return '<small class="proc-stats" hidden></small>';
+  const line = procStatsLine(procStatsState.providers?.[provider], { error: procStatsState.error });
+  const title = line.title ? ` title="${escapeHTML(line.title)}"` : '';
+  const detail = line.detail ? `<span class="proc-stats-detail">${escapeHTML(line.detail)}</span>` : '';
+  return `<small class="proc-stats" data-proc-state="${line.state}"${title}>${escapeHTML(line.text)}${detail}</small>`;
+}
+
 function renderRow(row) {
   const status = row.status.level ? chip(row.status.level, row.status.text) : row.status.text;
   const login = row.login ? `<small class="account-login">${escapeHTML(row.login)}</small>` : '';
-  return `<div class="plan-grid plan-row" data-provider="${row.provider}" data-state="${row.state}"><div class="plan-provider ${row.provider}"><h3 class="provider"><span class="provider-mark" aria-hidden="true">${providerMark(row.provider)}</span>${escapeHTML(row.label)}</h3>${login}<small>${status}</small></div>${row.windows.map(renderWindow).join('')}<div class="capacity" data-target="${row.capacity.target}"><strong>${row.capacity.value}</strong><span>${row.capacity.note}</span></div></div>`;
+  const proc = procLineMarkup(row.provider);
+  return `<div class="plan-grid plan-row" data-provider="${row.provider}" data-state="${row.state}"><div class="plan-provider ${row.provider}"><h3 class="provider"><span class="provider-mark" aria-hidden="true">${providerMark(row.provider)}</span>${escapeHTML(row.label)}</h3>${login}<small>${status}</small>${proc}</div>${row.windows.map(renderWindow).join('')}<div class="capacity" data-target="${row.capacity.target}"><strong>${row.capacity.value}</strong><span>${row.capacity.note}</span></div></div>`;
 }
 
 function renderQuota(data) {
@@ -146,6 +157,32 @@ async function loadQuota() {
     if (quotaRequest === current) renderQuota(data);
   } catch {
     if (quotaRequest === current) document.querySelector('#alert-title').textContent = text.localQuotaUnavailable;
+  }
+}
+
+function updateProcStatsRows() {
+  for (const row of document.querySelectorAll('#quota-rows .plan-row[data-provider]')) {
+    const existing = row.querySelector('.proc-stats');
+    if (!existing) continue;
+    const temp = document.createElement('div');
+    temp.innerHTML = procLineMarkup(row.dataset.provider);
+    existing.replaceWith(temp.firstElementChild);
+  }
+}
+
+async function loadProcStats() {
+  const current = ++procStatsRequest;
+  try {
+    const data = await request('/api/proc-stats');
+    if (procStatsRequest === current) {
+      procStatsState = data;
+      updateProcStatsRows();
+    }
+  } catch (error) {
+    if (procStatsRequest === current) {
+      procStatsState = { error: error?.message || text.procUnavailable };
+      updateProcStatsRows();
+    }
   }
 }
 
@@ -515,6 +552,8 @@ function applyTheme(dark) {
 theme.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme !== 'dark'));
 applyTheme(true);
 const firstQuota = loadQuota();
+void loadProcStats();
 void loadModels(7);
 void applySettingsHash();
 setInterval(loadQuota, 15_000);
+setInterval(loadProcStats, PROC_STATS_INTERVAL_MS);
