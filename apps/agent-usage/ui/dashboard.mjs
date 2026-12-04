@@ -220,10 +220,9 @@ function renderAccountInventory(accounts) {
     if (inventoryKeys.get(group) === key) continue;
     inventoryKeys.set(group, key);
     const primary = profiles[0];
-    const login = primary ? primary.login ?? text.waitingForSignIn : text.noSignIn;
-    group.querySelector('.account-login').textContent = profiles.length > 1
-      ? format.accountMore(login, profiles.length - 1)
-      : login;
+    group.querySelector('.account-login').textContent = profiles.length
+      ? profiles.map(profile => profile.login ?? text.waitingForSignIn).join(', ')
+      : text.noSignIn;
     group.querySelector('[data-sign-in]').hidden = Boolean(primary?.login);
     const addAnother = group.querySelector('[data-sign-in-another]');
     if (addAnother) addAnother.hidden = !primary?.login;
