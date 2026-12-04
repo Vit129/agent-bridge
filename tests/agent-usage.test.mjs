@@ -564,7 +564,7 @@ test('[TC-AGU-117][BE-IT] /api/route/job reserves the load of jobs already runni
     { kind: 'task', status: 'running', provider: 'claude', sessions: 3, costPerSession: 5 },
   ] }));
   const server = await startServer({
-    port: 0, env: { AI_QUOTA_DIR: directory, AGENT_USAGE_STATE_DIR: directory, CLAUDE_PLUGIN_DATA: jobData },
+    port: 0, env: { HOME: directory, AI_QUOTA_DIR: directory, AGENT_USAGE_STATE_DIR: directory, CLAUDE_PLUGIN_DATA: jobData },
     now: () => 1_800_000_000_000, probeQuota: async () => null,
   });
   try {
@@ -572,8 +572,9 @@ test('[TC-AGU-117][BE-IT] /api/route/job reserves the load of jobs already runni
     assert.deepEqual(payload.reserved, { agy: 10, claude: 15 }, 'running task load is reserved per provider; the done job is not');
     assert.equal(payload.sessions, 1);
   } finally {
-    server.close();
+    const closing = new Promise(resolve => server.close(resolve));
     server.closeAllConnections?.();
+    await closing;
   }
 });
 
@@ -581,7 +582,7 @@ test('[TC-AGU-118][BE-IT] /api/route/job accepts from=claude and rejects an unkn
   const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-job-from-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const server = await startServer({
-    port: 0, env: { AI_QUOTA_DIR: directory, AGENT_USAGE_STATE_DIR: directory, CLAUDE_PLUGIN_DATA: path.join(directory, 'plugin-data') },
+    port: 0, env: { HOME: directory, AI_QUOTA_DIR: directory, AGENT_USAGE_STATE_DIR: directory, CLAUDE_PLUGIN_DATA: path.join(directory, 'plugin-data') },
     now: () => 1_800_000_000_000, probeQuota: async () => null,
   });
   try {

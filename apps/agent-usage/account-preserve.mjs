@@ -145,8 +145,10 @@ export function reconcilePreservedAccounts({
     if (!key) continue;
 
     const prev = state[provider];
+    const home = cliHome(provider, env);
+    const defaultHome = defaultCliHome(provider, env);
     const stageDir = path.join(directory, snapshotsDirName, provider);
-    if (prev?.identityKey && prev.identityKey !== key && safeIsDir(stageDir)) {
+    if (prev?.identityKey && prev.identityKey !== key && (!prev.home || prev.home === home) && safeIsDir(stageDir)) {
       const manualOwns = (accounts.profiles ?? []).some(
         profile => profile.kind === 'manual' && identityKey(provider, profile) === prev.identityKey,
       );
@@ -160,19 +162,18 @@ export function reconcilePreservedAccounts({
       }
     }
 
-    const home = cliHome(provider, env);
-    const defaultHome = defaultCliHome(provider, env);
     const sourceFiles = resolveSourceFiles(provider, home, defaultHome);
-    const needsStage = prev?.identityKey !== key || filesChanged(prev?.files, sourceFiles);
+    const needsStage = prev?.identityKey !== key || prev?.home !== home || filesChanged(prev?.files, sourceFiles);
     if (needsStage && sourceFiles.length > 0 && stageSnapshot(directory, provider, sourceFiles)) {
       staged.push(provider);
       state[provider] = {
         identityKey: key,
+        home,
         files: Object.fromEntries(sourceFiles.map(file => [file.name, { mtimeMs: file.mtimeMs, size: file.size }])),
       };
       stateChanged = true;
-    } else if (prev?.identityKey !== key) {
-      state[provider] = { identityKey: key, files: {} };
+    } else if (prev?.identityKey !== key || prev?.home !== home) {
+      state[provider] = { identityKey: key, home, files: {} };
       stateChanged = true;
     }
   }
