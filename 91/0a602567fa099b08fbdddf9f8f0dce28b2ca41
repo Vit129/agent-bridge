@@ -1,0 +1,38 @@
+apps/agent-usage/account-identity.mjs
+  h_d82339d8725694 73-77,144
+apps/agent-usage/account-preserve.mjs
+  h_d82339d8725694 1-182
+apps/agent-usage/accounts.mjs
+  h_d82339d8725694 73-77
+apps/agent-usage/managed-accounts.mjs
+  h_d82339d8725694 3-5,18-19,21,109-173
+apps/agent-usage/menu-model.mjs
+  h_d82339d8725694 21-28,36-37
+apps/agent-usage/quota.mjs
+  h_d82339d8725694 12
+apps/agent-usage/server.mjs
+  h_d82339d8725694 12,15,154-161,170-181,217-219,223,225-226,284,289
+apps/agent-usage/ui/dashboard.mjs
+  h_d82339d8725694 235-236,402
+apps/agent-usage/ui/index.html
+  h_d82339d8725694 140
+apps/agent-usage/ui/strings.mjs
+  h_d82339d8725694 8-11,86-87
+apps/agent-usage/view-model.mjs
+  h_d82339d8725694 53,67,73-79,87-88,92,96,98,103-104,157
+tests/agent-usage-accounts.test.mjs
+  h_d82339d8725694 568-569
+tests/agent-usage-preserve.test.mjs
+  h_d82339d8725694 357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "910a602567fa099b08fbdddf9f8f0dce28b2ca41",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
