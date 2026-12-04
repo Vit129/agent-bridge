@@ -70,7 +70,11 @@ async function readCliIdentity(provider, home, env) {
   if (provider === 'agy') {
     const scoped = await readConfig(path.join(home, 'google_accounts.json'));
     const login = email(scoped?.active);
-    if (login || home !== defaultCliHome(provider, env)) return { login };
+    if (login) return { login };
+    if (home !== defaultCliHome(provider, env)) {
+      const nested = await readConfig(path.join(home, '.gemini', 'antigravity-cli', 'google_accounts.json'));
+      return { login: email(nested?.active) };
+    }
     return { login: email((await readConfig(path.join(home, '..', 'google_accounts.json')))?.active) };
   }
   return {};
@@ -137,7 +141,7 @@ async function readDesktopIdentity(provider, env, platform) {
   }
   if (provider === 'agy') {
     const storage = await readConfig(path.join(appData, 'Antigravity', 'app_storage.json'));
-    return { login: email(storage?.jetski?.onboarding?.lastLoginUsername) };
+    return { login: email(storage?.['agy.onboarding.lastLoginUsername'] ?? storage?.jetski?.onboarding?.lastLoginUsername) };
   }
   if (provider === 'claude') {
     const claudeDir = path.join(appData, 'Claude');

@@ -232,7 +232,8 @@ function renderAccountInventory(accounts) {
       const remove = profile.kind === 'managed'
         ? `<button class="action" type="button" data-remove-managed="${profile.id}" aria-label="${escapeHTML(format.removeAccount(login))}" data-testid="btn_removeManagedAccount-${profile.id}_monitorPage">${text.remove}</button>`
         : '';
-      return `<li><div><span class="account-login">${escapeHTML(login)}</span><small>${accountKindLabels[profile.kind]}</small></div>${remove}</li>`;
+      const kindKey = profile.origin === 'preserved' ? 'preserved' : profile.kind;
+      return `<li><div><span class="account-login">${escapeHTML(login)}</span><small>${accountKindLabels[kindKey]}</small></div>${remove}</li>`;
     }).join('');
   }
 }
@@ -398,7 +399,7 @@ function openSettings(tab = null) {
   syncTitleProviders();
   const toggleDefaults = {
     thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true,
-    showTimeRemaining: false, use12HourClock: false,
+    showTimeRemaining: false, use12HourClock: false, preservePreviousAccounts: false,
   };
   for (const input of settingToggles) input.checked = settings[input.dataset.settingToggle] ?? toggleDefaults[input.dataset.settingToggle];
   for (const input of routeThresholdInputs) {

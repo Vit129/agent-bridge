@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -13,8 +15,10 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const commands = { claude: ['auth', 'login'], codex: ['login'], copilot: ['login'] };
 const shellQuote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 
+const maxPreservedPerProvider = 5;
+
 export function isManagedProvider(provider) {
-  return typeof provider === 'string' && Object.hasOwn(accountHomeVariables, provider);
+  return typeof provider === 'string' && (provider === 'agy' || Object.hasOwn(accountHomeVariables, provider));
 }
 
 export function isManagedId(id) {
@@ -99,6 +103,71 @@ export async function createManagedHome(directory, provider, env, openLogin) {
       rmSync(home, { recursive: true, force: true });
     }
     return { status: 503, error: 'Could not open the CLI sign-in in macOS Terminal.' };
+  }
+}
+
+export function readManagedMeta(home) {
+  if (!ownsHome(home)) return null;
+  try {
+    const raw = readFileSync(path.join(home, marker), 'utf8').trim();
+    if (!raw) return { origin: 'terminal' };
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? { origin: 'terminal', ...parsed } : { origin: 'terminal' };
+  } catch {
+    return { origin: 'terminal' };
+  }
+}
+
+function copyDirFiles(sourceDir, targetDir) {
+  mkdirSync(targetDir, { recursive: true, mode: 0o700 });
+  for (const name of readdirSync(sourceDir)) {
+    if (name.startsWith('.tmp-')) continue;
+    const src = path.join(sourceDir, name);
+    const info = lstatSync(src);
+    if (info.isSymbolicLink() || !info.isFile()) continue;
+    writeFileSync(path.join(targetDir, name), readFileSync(src), { mode: 0o600 });
+  }
+}
+
+export function promotePreservedHome(directory, provider, snapshotDir, meta) {
+  if (!isManagedProvider(provider)) return null;
+  const parent = providerDirectory(directory, provider, true);
+  if (!parent) return null;
+  const snapInfo = lstatSync(snapshotDir, { throwIfNoEntry: false });
+  if (!snapInfo || snapInfo.isSymbolicLink() || !snapInfo.isDirectory()) return null;
+
+  const existing = managedHomes(directory, provider).map(({ id, home }) => ({
+    id, home, meta: readManagedMeta(home),
+  }));
+  const matched = existing.find(entry => entry.meta?.origin === 'preserved' && entry.meta?.identityKey === meta.identityKey);
+  if (matched) {
+    const targetSubdir = provider === 'agy' ? path.join(matched.home, '.gemini', 'antigravity-cli') : matched.home;
+    copyDirFiles(snapshotDir, targetSubdir);
+    writeFileSync(path.join(matched.home, marker), JSON.stringify(meta), { mode: 0o600 });
+    return { id: matched.id, home: matched.home, updated: true };
+  }
+
+  const preserved = existing
+    .filter(entry => entry.meta?.origin === 'preserved')
+    .sort((a, b) => (a.meta?.preservedAt ?? 0) - (b.meta?.preservedAt ?? 0));
+  while (preserved.length >= maxPreservedPerProvider) {
+    const oldest = preserved.shift();
+    if (oldest && ownsHome(oldest.home)) rmSync(oldest.home, { recursive: true, force: true });
+  }
+
+  const id = randomUUID();
+  const home = path.join(parent, id);
+  const temp = path.join(parent, `.tmp-${id}`);
+  mkdirSync(temp, { mode: 0o700 });
+  try {
+    const targetSubdir = provider === 'agy' ? path.join(temp, '.gemini', 'antigravity-cli') : temp;
+    copyDirFiles(snapshotDir, targetSubdir);
+    writeFileSync(path.join(temp, marker), JSON.stringify(meta), { mode: 0o600, flag: 'wx' });
+    renameSync(temp, home);
+    return { id, home, updated: false };
+  } catch (error) {
+    rmSync(temp, { recursive: true, force: true });
+    throw error;
   }
 }
 

@@ -5,7 +5,10 @@ export const stateLabels = { live: 'Live', aging: 'Stale', reset_assumed: 'Await
 export const windowNames = { '5h': '5-hour window', '7d': '7-day window', monthly: 'Monthly credits' };
 export const routeNames = { claudeToAgy: 'Claude→agy', agyToClaude: 'agy→Claude' };
 export const creditStatusLabels = { available: 'Available', used: 'Used', unknown: 'Status unknown' };
-export const accountKindLabels = { current: 'Current CLI account', default: 'Default folder', manual: 'Configured folder', managed: 'Managed account' };
+export const accountKindLabels = {
+  current: 'Current CLI account', default: 'Default folder', manual: 'Configured folder',
+  managed: 'Managed account', preserved: 'Preserved account',
+};
 
 export const text = {
   jobUnknown: 'unavailable',
@@ -80,6 +83,8 @@ export const text = {
     'notify.watchAria': 'Watch threshold percentage',
     'notify.testButton': 'Test macOS notification',
     'accounts.caption': 'View CLI accounts or sign in via Terminal.',
+    'accounts.preservePrevious': 'Preserve previous accounts on sign-in switch',
+    'accounts.preservePreviousHint': 'Keep a private 0600 copy of the active CLI credentials so previous logins stay monitored.',
     'account.noSignIn': 'No sign-in detected',
     'account.signIn': 'Sign in',
     'account.signInClaude': 'Sign in to Claude Code',

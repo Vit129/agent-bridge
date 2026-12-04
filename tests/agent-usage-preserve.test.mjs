@@ -354,7 +354,7 @@ test('[TC-AGU-143][BE-BL] view-model marks inUse, window reset-to-100% status, R
   assert.match(vm.rows[0].windows[1].resetStatus, /^Resets 07:00/);
   assert.equal(vm.rows[1].inUse, false);
   assert.equal(vm.rows[1].expiredSession, true);
-  assert.equal(vm.credits.rows.length, 1);
+  assert.equal(vm.credits.rows.length, 2);
 });
 
 test('[TC-AGU-144][FE-UT] buildMenuModel shows in-use account per provider and counts all accounts in footer', () => {

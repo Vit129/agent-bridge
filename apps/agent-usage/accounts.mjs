@@ -70,6 +70,11 @@ export function accountAuthOverrides(provider) {
 
 export function accountEnvironment(provider, account, env) {
   if (!account) return env;
+  if (provider === 'agy') {
+    const scoped = { ...env, HOME: account.home };
+    delete scoped.AGY_HOME;
+    return scoped;
+  }
   const scoped = { ...env, [accountHomeVariables[provider]]: account.home };
   // Use the profile's saved authentication, which inherited tokens can override.
   for (const key of accountAuthOverrides(provider)) delete scoped[key];

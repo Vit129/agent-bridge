@@ -9,9 +9,10 @@ import { runningLoad } from '../../plugins/agy/scripts/lib/running-load.mjs';
 import { readAllQuota, writeNativeQuota } from '../../plugins/agy/scripts/lib/quota-state.mjs';
 import { accountEnvironment, accountHomeVariables, accountsForProvider, cliHome, normalizeAccounts } from './accounts.mjs';
 import { discoverAccounts } from './account-identity.mjs';
+import { identityKey, reconcilePreservedAccounts } from './account-preserve.mjs';
 import { jobCheck } from './job-check.mjs';
 import { addClaudeFullReset, claudeFullResetAccounts, normalizeClaudeFullResets } from './claude-reset-credit.mjs';
-import { createManagedHome, isManagedId, isManagedProvider, managedHomes, openAgySignIn, openTerminalLogin, removeManagedHome } from './managed-accounts.mjs';
+import { createManagedHome, isManagedId, isManagedProvider, managedHomes, openAgySignIn, openTerminalLogin, readManagedMeta, removeManagedHome } from './managed-accounts.mjs';
 import { buildMenuModel } from './menu-model.mjs';
 import { collectProviderProcStats } from './provider-processes.mjs';
 import { defaultSettings, enabledProviders, loadSettings, planQuotaAlerts, providerLabel, validSettings } from './quota.mjs';
@@ -150,7 +151,14 @@ export async function startServer({ port = defaultPort, env = process.env, notif
   async function getAccounts(configured = settings.accounts) {
     return Object.fromEntries(await Promise.all(accountProviders.map(async provider => {
       const manual = configured?.[provider] ?? [];
-      const managed = managedHomes(directory, provider).map(profile => ({ ...profile, label: 'Managed account' }));
+      const managed = managedHomes(directory, provider).map(profile => {
+        const meta = readManagedMeta(profile.home);
+        return {
+          ...profile,
+          origin: meta?.origin ?? 'terminal',
+          label: meta?.origin === 'preserved' ? 'Preserved account' : 'Managed account',
+        };
+      });
       return [provider, await discoverAccounts(provider, manual, managed, env)];
     })));
   }
@@ -159,9 +167,18 @@ export async function startServer({ port = defaultPort, env = process.env, notif
     const managedAccounts = Object.fromEntries(accountProviders.map(provider => {
       const manual = settings.accounts?.[provider] ?? [];
       const excluded = new Set([...manual.map(account => account.home), cliHome(provider, env)]);
-      return [provider, accounts[provider].profiles.filter(profile =>
-        profile.kind === 'managed' && profile.login && !excluded.has(profile.home) &&
-        !manual.some(account => account.id === profile.id))];
+      const activeKeys = new Set([
+        identityKey(provider, accounts[provider].current),
+        ...accounts[provider].profiles
+          .filter(profile => profile.kind === 'manual')
+          .map(profile => identityKey(provider, profile)),
+      ].filter(Boolean));
+      return [provider, accounts[provider].profiles.filter(profile => {
+        if (profile.kind !== 'managed' || !profile.login || excluded.has(profile.home)) return false;
+        if (manual.some(account => account.id === profile.id)) return false;
+        const key = identityKey(provider, profile);
+        return !key || !activeKeys.has(key);
+      })];
     }));
     return { ...settings, managedAccounts };
   }
@@ -197,14 +214,16 @@ export async function startServer({ port = defaultPort, env = process.env, notif
           else writeFileSync(marker, '', { mode: 0o600, flag: 'wx' });
         }
       }
-      const effectiveSettings = quotaSettings(accounts);
+      const reconciled = reconcilePreservedAccounts({ directory, env, settings, accountsByProvider: accounts, now });
+      const currentAccounts = reconciled.promoted.length ? await getAccounts(settings.accounts) : accounts;
+      const effectiveSettings = quotaSettings(currentAccounts);
       const providers = enabledProviders(settings);
       quota = await readLiveQuota(effectiveSettings);
       const time = now();
-      const claudeCredits = claudeFullResetAccounts(accounts.claude.profiles, settings.claudeFullReset, time);
+      const claudeCredits = claudeFullResetAccounts(currentAccounts.claude.profiles, settings.claudeFullReset, time);
       const accountForRow = row => row.accountId
-        ? accounts[row.provider].profiles.find(profile => profile.id === row.accountId)
-        : accounts[row.provider].current;
+        ? currentAccounts[row.provider].profiles.find(profile => profile.id === row.accountId)
+        : currentAccounts[row.provider].current;
       quota = addClaudeFullReset(quota, accountForRow, claudeCredits, time);
       const shared = readAllQuota({ env, nowSec: Math.floor(time / 1000) });
       const autoRoute = !isRouteOffPersisted(env);
@@ -262,12 +281,12 @@ export async function startServer({ port = defaultPort, env = process.env, notif
       }
       const rows = quota.map(({ creditsObservedAt, ...row }) => {
         const { login, plan } = accountForRow(row) ?? {};
-        return { ...row, login, plan };
+        return { ...row, login, plan, inUse: !row.accountId };
       });
       const active = await getActivity(effectiveSettings, providers, time);
       const menu = buildMenuModel(rows, active);
       const discovered = Object.fromEntries(accountProviders.map(provider => [
-        provider, accounts[provider].profiles.map(({ accountUuid, resetCache, ...profile }) => profile),
+        provider, currentAccounts[provider].profiles.map(({ accountUuid, resetCache, ...profile }) => profile),
       ]));
       const { claudeFullReset, ...publicSettings } = settings;
       return {

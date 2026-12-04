@@ -9,7 +9,7 @@ const providerDefaults = Object.freeze({ claude: true, agy: true, copilot: true,
 const titleProviderDefaults = Object.freeze({ claude: true, agy: true, copilot: true, codex: true });
 const toggleDefaults = {
   thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true,
-  showTimeRemaining: false, use12HourClock: false,
+  showTimeRemaining: false, use12HourClock: false, preservePreviousAccounts: false,
 };
 export const defaultSettings = Object.freeze({
   ...numericDefaults, ...toggleDefaults, providers: providerDefaults, titleProviders: titleProviderDefaults,
