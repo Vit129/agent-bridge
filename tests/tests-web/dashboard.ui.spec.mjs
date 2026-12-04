@@ -201,3 +201,68 @@ test('[TC-AGU-96][FE-IT][Alternative] Escape closes settings and clears the hash
   await expect(view.dialog).toBeHidden();
   expect(await view.hash()).toBe('');
 });
+
+test('[TC-AGU-147][FE-IT][Success] preservePreviousAccounts defaults on and Save sends valid accounts without agy', async ({ page }) => {
+  const view = await dashboard(page, '#settings/accounts');
+  const toggle = page.getByTestId('chk_preserveAccounts_monitorPage');
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  const [request] = await Promise.all([
+    page.waitForRequest(req => req.url().includes('/api/settings') && req.method() === 'PUT'),
+    page.getByTestId('btn_saveAlertSettings_monitorPage').click(),
+  ]);
+  const payload = request.postDataJSON();
+  expect(payload.preservePreviousAccounts).toBe(false);
+  expect(Object.keys(payload.accounts).sort()).toEqual(['claude', 'codex', 'copilot']);
+  await expect(view.dialog).toBeHidden();
+});
+
+test('[TC-AGU-148][FE-IT][Success] offers Sign in another only for signed-in providers and calls /api/accounts/sign-in', async ({ page }) => {
+  await page.route('**/api/accounts/sign-in', route => route.fulfill({ status: 201, json: { id: 'new-id' } }));
+  const view = await dashboard(page, '#settings/accounts');
+  await expect(view.signInAnotherButton('Claude')).toBeVisible();
+  for (const provider of ['Agy', 'Copilot', 'Codex']) await expect(view.signInAnotherButton(provider)).toBeHidden();
+  const [request] = await Promise.all([
+    page.waitForRequest(req => req.url().endsWith('/api/accounts/sign-in') && req.method() === 'POST'),
+    view.signInAnotherButton('Claude').click(),
+  ]);
+  expect(request.postDataJSON()).toEqual({ provider: 'claude' });
+});
+
+test('[TC-AGU-149][FE-IT][Success] shows all account names, keeps Configurations open with agy, hides codex until signed in, and removes preserved accounts', async ({ page }) => {
+  const multiAccounts = {
+    claude: [{ id: 'cli', login: 'dev@example.com', kind: 'current' }],
+    agy: [
+      { id: 'cli', login: 'primary@example.com', kind: 'current' },
+      { id: '11111111-1111-4111-8111-111111111111', login: 'second@example.com', kind: 'managed', origin: 'preserved' },
+    ],
+    copilot: [],
+    codex: [],
+  };
+  const view = await dashboard(page, '#settings/accounts', quotaResponse({ accounts: multiAccounts }));
+  await expect(page.locator('[data-account-provider="agy"] .account-login')).toHaveText('primary@example.com, second@example.com');
+  await expect(page.getByTestId('sec_accountConfigurations_monitorPage')).toBeVisible();
+  await expect(page.getByTestId('btn_advancedAgyAccounts_monitorPage')).toBeVisible();
+  await expect(page.locator('[data-manual-provider="codex"]')).toBeHidden();
+
+  await page.getByTestId('btn_advancedAgyAccounts_monitorPage').click();
+  await expect(page.locator('[data-manual-provider="agy"] .detected-accounts')).toContainText('Preserved account');
+  await page.route('**/api/accounts/remove', route => route.fulfill({ status: 200, json: { removed: true } }));
+  page.once('dialog', dialog => dialog.accept());
+  const [removeReq] = await Promise.all([
+    page.waitForRequest(req => req.url().endsWith('/api/accounts/remove') && req.method() === 'POST'),
+    page.getByTestId('btn_removeManagedAccount-11111111-1111-4111-8111-111111111111_monitorPage').click(),
+  ]);
+  expect(removeReq.postDataJSON()).toEqual({
+    provider: 'agy', id: '11111111-1111-4111-8111-111111111111', confirm: true,
+  });
+});
+
+test('[TC-AGU-150][FE-IT][Success] General Session estimation and Notifications Watch threshold & test are open by default', async ({ page }) => {
+  const view = await dashboard(page, '#settings/general');
+  await expect(page.getByTestId('sec_generalSessionEstimation_monitorPage')).toBeVisible();
+  await expect(page.getByTestId('txt_sessionCost_monitorPage')).toBeVisible();
+  await view.selectTab('notifications');
+  await expect(page.getByTestId('sec_notificationWatchAndTest_monitorPage')).toBeVisible();
+  await expect(page.getByTestId('txt_watchThreshold_monitorPage')).toBeVisible();
+});
