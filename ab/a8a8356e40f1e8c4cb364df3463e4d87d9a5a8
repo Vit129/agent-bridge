@@ -1,0 +1,16 @@
+apps/agent-usage/account-preserve.mjs
+  h_d82339d8725694 148-149,151,166,171,175-176
+tests/agent-usage.test.mjs
+  h_d82339d8725694 567,575,577,585
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aba8a8356e40f1e8c4cb364df3463e4d87d9a5a8",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
