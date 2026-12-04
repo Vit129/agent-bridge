@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { claudeCreditPromptResponse, emptyQuotaResponse, quotaResponse, settings } from '../fixtures/agent-usage/quotaData.mjs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { startServer } from '../../apps/agent-usage/server.mjs';
+import { claudeCreditPromptResponse, emptyQuotaResponse, NOW, quotaResponse, settings } from '../fixtures/agent-usage/quotaData.mjs';
 import { startFixtureServer } from '../fixtures/agent-usage/fixtureServer.mjs';
 import { DashboardPage } from '../pages/dashboardPage.mjs';
 
@@ -265,4 +269,112 @@ test('[TC-AGU-150][FE-IT][Success] General Session estimation and Notifications 
   await view.selectTab('notifications');
   await expect(page.getByTestId('sec_notificationWatchAndTest_monitorPage')).toBeVisible();
   await expect(page.getByTestId('txt_watchThreshold_monitorPage')).toBeVisible();
+});
+
+test('[TC-AGU-151][FE-IT][Success] real API + UI round-trip for agy Sign in another, Save settings, quota rendering, and Remove', async ({ page }) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-e2e-'));
+  const env = { HOME: dir, AGENT_USAGE_STATE_DIR: dir, AI_QUOTA_DIR: dir };
+  await writeFile(path.join(dir, 'settings.json'), JSON.stringify({
+    providers: { claude: true, agy: true, copilot: false, codex: false },
+  }));
+  await mkdir(path.join(dir, '.claude'), { recursive: true });
+  await writeFile(path.join(dir, '.claude', '.claude.json'), JSON.stringify({
+    oauthAccount: { accountUuid: 'u-c1', emailAddress: 'c1@example.com' },
+  }));
+  await mkdir(path.join(dir, '.gemini', 'antigravity-cli'), { recursive: true });
+  await writeFile(path.join(dir, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'), JSON.stringify({
+    token: 'tok-1', id_token_email: 'agy1@example.com',
+  }));
+
+  const sec = Math.floor(NOW / 1000);
+  const realServer = await startServer({
+    port: 0,
+    env,
+    now: () => NOW,
+    notify: async () => {},
+    openLogin: async ({ provider, home }) => {
+      if (provider === 'agy') {
+        await mkdir(path.join(home, '.gemini', 'antigravity-cli'), { recursive: true });
+        await writeFile(path.join(home, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'), JSON.stringify({
+          token: 'tok-2', id_token_email: 'agy2@example.com',
+        }));
+      }
+    },
+    probeQuota: async (provider, probeEnv) => {
+      if (provider === 'agy') {
+        const isSecond = probeEnv.HOME !== dir;
+        return {
+          captured: NOW,
+          windows: {
+            '5h': { remaining: isSecond ? 42 : 76, resetsAt: sec + 3600 },
+            '7d': { remaining: isSecond ? 18 : 31, resetsAt: sec + 7200 },
+          },
+        };
+      }
+      return {
+        captured: NOW,
+        windows: {
+          '5h': { remaining: 88, resetsAt: sec + 3600 },
+          '7d': { remaining: 64, resetsAt: sec + 7200 },
+        },
+      };
+    },
+  });
+
+  try {
+    const baseUrl = `http://127.0.0.1:${realServer.address().port}`;
+    await page.clock.install({ time: NOW });
+    await page.goto(`${baseUrl}#settings/accounts`);
+    await expect(page.getByTestId('dlg_alertSettings_monitorPage')).toBeVisible();
+
+    // Real Sign in another for agy.
+    const [signInRes] = await Promise.all([
+      page.waitForResponse(res => res.url().endsWith('/api/accounts/sign-in') && res.request().method() === 'POST'),
+      page.getByTestId('btn_signInAnotherAgyAccount_monitorPage').click(),
+    ]);
+    expect(signInRes.status()).toBe(201);
+    const { id: newAgyId } = await signInRes.json();
+
+    // Real Save settings (PUT /api/settings).
+    const [saveRes] = await Promise.all([
+      page.waitForResponse(res => res.url().endsWith('/api/settings') && res.request().method() === 'PUT'),
+      page.getByTestId('btn_saveAlertSettings_monitorPage').click(),
+    ]);
+    expect(saveRes.status()).toBe(200);
+    await expect(page.getByTestId('dlg_alertSettings_monitorPage')).toBeHidden();
+
+    // Hit real GET /api/quota and assert UI matches API response.
+    const apiData = await page.request.get(`${baseUrl}/api/quota`).then(r => r.json());
+    const agyApiRows = apiData.quota.filter(r => r.provider === 'agy');
+    expect(agyApiRows.map(r => r.login)).toEqual(['agy1@example.com', 'agy2@example.com']);
+
+    await page.reload();
+    await page.locator('#alert-title').filter({ hasNotText: 'Loading' }).waitFor();
+    const uiAgyRows = page.locator('#quota-rows .plan-row[data-provider="agy"]');
+    await expect(uiAgyRows).toHaveCount(agyApiRows.length);
+    for (let i = 0; i < agyApiRows.length; i += 1) {
+      await expect(uiAgyRows.nth(i)).toContainText(agyApiRows[i].login);
+      for (const win of agyApiRows[i].windows) {
+        await expect(uiAgyRows.nth(i)).toContainText(`${Math.floor(win.remaining)}%`);
+      }
+    }
+
+    // Open Settings -> Accounts, verify both names shown, and remove the managed agy account via real API.
+    await page.getByTestId('btn_openAlertSettings_monitorPage').click();
+    await page.getByTestId('tab_settingsAccounts_monitorPage').click();
+    await expect(page.locator('[data-account-provider="agy"] .account-login')).toHaveText('agy1@example.com, agy2@example.com');
+    await page.getByTestId('btn_advancedAgyAccounts_monitorPage').click();
+    page.once('dialog', dialog => dialog.accept());
+    const [rmRes] = await Promise.all([
+      page.waitForResponse(res => res.url().endsWith('/api/accounts/remove') && res.request().method() === 'POST'),
+      page.getByTestId(`btn_removeManagedAccount-${newAgyId}_monitorPage`).click(),
+    ]);
+    expect(rmRes.status()).toBe(200);
+
+    const afterApi = await page.request.get(`${baseUrl}/api/quota`).then(r => r.json());
+    expect(afterApi.quota.filter(r => r.provider === 'agy').length).toBe(1);
+  } finally {
+    await new Promise(resolve => realServer.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
 });
