@@ -1,0 +1,22 @@
+apps/agent-usage/managed-accounts.mjs
+  h_d82339d8725694 15,31,33,98-99
+apps/agent-usage/server.mjs
+  h_d82339d8725694 15,366,375
+apps/agent-usage/ui/index.html
+  h_d82339d8725694 152
+tests/agent-usage-accounts.test.mjs
+  h_d82339d8725694 517-518
+tests/agent-usage-preserve.test.mjs
+  h_d82339d8725694 400
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "672fc36906244cbe0c9eeda95cafbbc732172973",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
