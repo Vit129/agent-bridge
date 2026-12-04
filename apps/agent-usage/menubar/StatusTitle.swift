@@ -14,6 +14,13 @@ struct StatusTitle: Encodable {
     struct Source: Decodable {
         let provider: String
         let windows: [QuotaWindow]
+        let inUse: Bool?
+
+        init(provider: String, windows: [QuotaWindow], inUse: Bool? = nil) {
+            self.provider = provider
+            self.windows = windows
+            self.inUse = inUse
+        }
     }
 
     struct Line: Encodable {
@@ -54,10 +61,18 @@ struct StatusTitle: Encodable {
     let session: Line?
     let longest: Line?
 
+    private static func activeRows(from rows: [Source]) -> [Source] {
+        let byProvider = Dictionary(grouping: rows, by: \.provider)
+        return rows.filter { row in
+            let hasActive = byProvider[row.provider, default: []].contains { $0.inUse == true }
+            return hasActive ? row.inUse == true : row.inUse != false
+        }
+    }
+
     /// Fraction (0...1) for a provider tab's mini bar: the lowest session (5h) remaining across its
-    /// accounts, or its lowest other window when it has no session window (Copilot's monthly).
+    /// active accounts, or its lowest other window when it has no session window (Copilot's monthly).
     static func tabFraction(rows: [Source], provider: String) -> Double? {
-        let windows = rows.filter { $0.provider == provider }.flatMap(\.windows)
+        let windows = activeRows(from: rows).filter { $0.provider == provider }.flatMap(\.windows)
         let session = windows.filter { $0.short == "5h" }.compactMap(\.knownRemaining)
         let pool = session.isEmpty ? windows.compactMap(\.knownRemaining) : session
         return pool.min().map { $0 / 100 }
@@ -69,7 +84,7 @@ struct StatusTitle: Encodable {
                        use12HourClock: Bool = false, showTimeRemaining: Bool = false) -> [StatusTitle] {
         // A provider with monitoring off never shows, whatever its title switch says.
         func shown(_ provider: String) -> Bool { titleProviders[provider] != false && monitored?[provider] != false }
-        let eligible = rows.filter { shown($0.provider) }
+        let eligible = activeRows(from: rows).filter { shown($0.provider) }
         var providers = active.filter(shown)
         if providers.isEmpty {
             let idle = eligible.flatMap { row in

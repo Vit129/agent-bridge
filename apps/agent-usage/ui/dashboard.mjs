@@ -402,7 +402,7 @@ function openSettings(tab = null) {
   syncTitleProviders();
   const toggleDefaults = {
     thresholdWarnings: true, paceWarnings: false, resetCreditReminders: true, notificationSound: false, autoRoute: true,
-    showTimeRemaining: false, use12HourClock: false, preservePreviousAccounts: false,
+    showTimeRemaining: false, use12HourClock: false, preservePreviousAccounts: true,
   };
   for (const input of settingToggles) input.checked = settings[input.dataset.settingToggle] ?? toggleDefaults[input.dataset.settingToggle];
   for (const input of routeThresholdInputs) {
@@ -523,7 +523,7 @@ form.addEventListener('submit', async event => {
   values.providers = Object.fromEntries(providerSwitches.map(input => [input.dataset.monitorProvider, input.checked]));
   values.titleProviders = Object.fromEntries(titleProviders.map(input => [input.dataset.titleProvider, input.checked]));
   for (const input of settingToggles) values[input.dataset.settingToggle] = input.checked;
-  values.accounts = Object.fromEntries(manualGroups.map(group => [
+  values.accounts = Object.fromEntries(manualGroups.filter(group => group.querySelector('.account-rows')).map(group => [
     group.dataset.manualProvider,
     [...group.querySelectorAll('.account-row')].map(row => ({
       id: row.dataset.accountId,

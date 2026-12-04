@@ -210,9 +210,9 @@ test('[TC-AGU-138][BE-UT] security guards reject symlinks, keep secrets out of s
   assert.equal(await lstat(stateFile).catch(() => null), null);
 });
 
-test('[TC-AGU-139][BE-UT] preservePreviousAccounts defaults false, validates boolean, and empty marker remains owned', async t => {
-  assert.equal(defaultSettings.preservePreviousAccounts, false);
-  assert.equal(validSettings({ ...defaultSettings, preservePreviousAccounts: true }), true);
+test('[TC-AGU-139][BE-UT] preservePreviousAccounts defaults true, validates boolean, and empty marker remains owned', async t => {
+  assert.equal(defaultSettings.preservePreviousAccounts, true);
+  assert.equal(validSettings({ ...defaultSettings, preservePreviousAccounts: false }), true);
   assert.equal(validSettings({ ...defaultSettings, preservePreviousAccounts: 'yes' }), false);
 
   const { directory } = await makeTempEnv(t);
@@ -255,6 +255,15 @@ test('[TC-AGU-141][BE-UT] Antigravity.app flat key agy.onboarding.lastLoginUsern
   }));
   const nested = await discoverAccounts('agy', [], [], env, 'darwin');
   assert.equal(nested.current.login, 'nested@example.com');
+
+  // Managed agy home with only antigravity-oauth-token (no google_accounts.json).
+  const managedAgyHome = path.join(directory, 'accounts', 'agy', '11111111-1111-4111-8111-111111111111');
+  await mkdir(path.join(managedAgyHome, '.gemini', 'antigravity-cli'), { recursive: true });
+  await writeFile(path.join(managedAgyHome, '.gemini', 'antigravity-cli', 'antigravity-oauth-token'), JSON.stringify({
+    token: 'tok', id_token_email: 'oauth-only@example.com',
+  }));
+  const discovered = await discoverAccounts('agy', [], [{ id: '11111111-1111-4111-8111-111111111111', home: managedAgyHome }], env, 'darwin');
+  assert.equal(discovered.profiles.find(p => p.kind === 'managed')?.login, 'oauth-only@example.com');
 });
 
 test('[TC-AGU-142][BE-IT] server keeps both accounts on login switch for all 4 providers and remove deletes preserved one', async t => {
@@ -403,6 +412,7 @@ test('[TC-AGU-145][FE-UT] Settings accounts UI exposes preservePreviousAccounts 
   assert.equal(text.domLabels['account.addAnother'], 'Sign in another');
   assert.match(dashboard, /provider === 'codex'/);
   assert.match(dashboard, /data-sign-in-another/);
+  assert.match(dashboard, /manualGroups\.filter\(group => group\.querySelector\('\.account-rows'\)\)/);
   assert.match(css, /\.settings-dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/);
   assert.match(css, /\.settings-dialog::backdrop\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*contain/);
 });

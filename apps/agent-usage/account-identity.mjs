@@ -68,12 +68,13 @@ async function readCliIdentity(provider, home, env) {
     return { login: typeof login === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(login) ? login : undefined };
   }
   if (provider === 'agy') {
-    const scoped = await readConfig(path.join(home, 'google_accounts.json'));
-    const login = email(scoped?.active);
+    const readAgyLogin = async dir =>
+      email((await readConfig(path.join(dir, 'google_accounts.json')))?.active) ??
+      email((await readConfig(path.join(dir, 'antigravity-oauth-token')))?.id_token_email);
+    const login = await readAgyLogin(home);
     if (login) return { login };
     if (home !== defaultCliHome(provider, env)) {
-      const nested = await readConfig(path.join(home, '.gemini', 'antigravity-cli', 'google_accounts.json'));
-      return { login: email(nested?.active) };
+      return { login: await readAgyLogin(path.join(home, '.gemini', 'antigravity-cli')) };
     }
     return { login: email((await readConfig(path.join(home, '..', 'google_accounts.json')))?.active) };
   }
