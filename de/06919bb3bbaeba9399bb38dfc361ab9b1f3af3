@@ -1,0 +1,16 @@
+apps/agent-usage/quota.mjs
+  h_d82339d8725694 127,133-135,150-151
+tests/agent-usage.test.mjs
+  h_d82339d8725694 83-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "de06919bb3bbaeba9399bb38dfc361ab9b1f3af3",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
