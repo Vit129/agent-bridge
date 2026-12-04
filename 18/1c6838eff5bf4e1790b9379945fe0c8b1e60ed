@@ -1,0 +1,22 @@
+apps/agent-usage/ui/dashboard.mjs
+  h_d82339d8725694 230,412-414
+apps/agent-usage/ui/index.html
+  h_d82339d8725694 164-165,173-176,183,189
+apps/agent-usage/ui/strings.mjs
+  h_d82339d8725694 94,97
+apps/agent-usage/ui/styles.css
+  h_d82339d8725694 236
+tests/agent-usage-preserve.test.mjs
+  h_d82339d8725694 388-391,395
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "181c6838eff5bf4e1790b9379945fe0c8b1e60ed",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
