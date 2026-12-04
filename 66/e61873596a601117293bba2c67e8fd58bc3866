@@ -1,0 +1,22 @@
+apps/agent-usage/menubar/UsagePanel.swift
+  h_d82339d8725694 241-251
+apps/agent-usage/menubar/UsageSnapshot.swift
+  h_d82339d8725694 27,33-34
+apps/agent-usage/quota.mjs
+  h_d82339d8725694 12
+apps/agent-usage/ui/dashboard.mjs
+  h_d82339d8725694 405
+tests/agent-usage-preserve.test.mjs
+  h_d82339d8725694 213-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "66e61873596a601117293bba2c67e8fd58bc3866",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
