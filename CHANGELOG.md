@@ -3,6 +3,27 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.7.0] - 2026-12-04
+
+### Added
+- Preserve previous CLI accounts on sign-in switch ([`910a602`](https://github.com/Vit129/agent-bridge/commit/910a602567fa099b08fbdddf9f8f0dce28b2ca41))
+- Show Configurations open with agy and hide codex until signed in ([`181c683`](https://github.com/Vit129/agent-bridge/commit/181c6838eff5bf4e1790b9379945fe0c8b1e60ed))
+- Rename and keep General and Notifications sections open ([`c9aebfb`](https://github.com/Vit129/agent-bridge/commit/c9aebfb2338b25240498b70fb5b26cf5ecb26c7f))
+- Add Sign in another button for signed-in CLI providers ([`35c550e`](https://github.com/Vit129/agent-bridge/commit/35c550ee300d25eb6a017e4d993a5693969ecb04))
+- Support Sign in another with isolated HOME for agy ([`672fc36`](https://github.com/Vit129/agent-bridge/commit/672fc36906244cbe0c9eeda95cafbbc732172973))
+- Default preservePreviousAccounts on and show Active/Inactive in menubar ([`66e6187`](https://github.com/Vit129/agent-bridge/commit/66e61873596a601117293bba2c67e8fd58bc3866))
+- Show only active account in menu bar title and tab bar ([`ae28d2d`](https://github.com/Vit129/agent-bridge/commit/ae28d2d2704666c32113bc53015651a69e6b8fca))
+- Show all signed-in account names in Accounts list ([`03c2748`](https://github.com/Vit129/agent-bridge/commit/03c2748cf4af5a88dcf85930938bbdc86c1b1900))
+- Notify when 5h, 7d, or monthly quota resets to 100% ([`de06919`](https://github.com/Vit129/agent-bridge/commit/de06919bb3bbaeba9399bb38dfc361ab9b1f3af3))
+
+### Fixed
+- Stop commit scripts sweeping stray untracked files into commits ([`8685a76`](https://github.com/Vit129/agent-bridge/commit/8685a76a2cd9088cf97145394928a0978a57c6f0))
+- Prevent background page scroll under settings dialog ([`3025034`](https://github.com/Vit129/agent-bridge/commit/30250341af736de16051bda0e2ee0e0c21a79b3c))
+- Add horizontal padding inside Auto-Route setting group ([`135bc1b`](https://github.com/Vit129/agent-bridge/commit/135bc1bc633f9ae18f72acde4beb0a79fcb83bc5))
+- Read agy id_token_email from antigravity-oauth-token ([`aeffdc5`](https://github.com/Vit129/agent-bridge/commit/aeffdc55d5b1e6b72e0a2928e24c6a8ab9d88acf))
+- Exclude agy from manual accounts payload on settings save ([`7ee6e70`](https://github.com/Vit129/agent-bridge/commit/7ee6e7057bea909018b9417c9bb7ab2efd32493b))
+- Preserve only on in-place home switch and isolate job test HOME ([`aba8a83`](https://github.com/Vit129/agent-bridge/commit/aba8a8356e40f1e8c4cb364df3463e4d87d9a5a8))
+
 ## [2.6.11] - 2026-12-04
 
 ### Added
