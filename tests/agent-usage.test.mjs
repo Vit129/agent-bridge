@@ -80,6 +80,33 @@ test('[TC-AGU-03][BE-BL] sends one alert for the highest crossed level per confi
   assert.equal(planQuotaAlerts(sample({ ...live(79), resetsAt: resetAt + 18_000 }, live(59)), newCycle.state).alerts[0].level, 'watch');
 });
 
+test('[TC-AGU-152][BE-BL] sends a reset notification once per window (5h, 7d, monthly) when a new cycle starts at 100%', () => {
+  const copilotRow = (remaining, resetsAt) => ({
+    provider: 'copilot', pool: 'premium', label: 'GitHub Copilot',
+    windows: [{ short: 'monthly', state: 'live', remaining, resetsAt, level: levelFor(remaining, defaultSettings) }],
+  });
+  const rowsBefore = [...sample(live(25), live(40)), copilotRow(50, resetAt)];
+  const initial = planQuotaAlerts(rowsBefore, {}, { now: resetAt * 1000 - 1000 });
+  assert.equal(initial.alerts.length, 0);
+
+  const afterResetTime = resetAt * 1000 + 5000;
+  const rowsReset = [
+    ...sample({ ...live(100), resetsAt: resetAt + 18_000 }, { ...live(100), resetsAt: resetAt + 604_800 }),
+    copilotRow(100, resetAt + 2_592_000),
+  ];
+  const resetAlerts = planQuotaAlerts(rowsReset, initial.state, { now: afterResetTime });
+  assert.deepEqual(resetAlerts.alerts.map(a => a.message), [
+    'Claude Code 5h: reset to 100%.',
+    'Claude Code 7d: reset to 100%.',
+    'GitHub Copilot monthly: reset to 100%.',
+  ]);
+
+  // No duplicate on subsequent poll in same cycle; suppressed when thresholdWarnings is false or baseline is true.
+  assert.equal(planQuotaAlerts(rowsReset, resetAlerts.state, { now: afterResetTime + 15_000 }).alerts.length, 0);
+  assert.equal(planQuotaAlerts(rowsReset, initial.state, { now: afterResetTime, thresholdWarnings: false }).alerts.length, 0);
+  assert.equal(planQuotaAlerts(rowsReset, initial.state, { now: afterResetTime, baseline: true }).alerts.length, 0);
+});
+
 test('[TC-AGU-48][BE-BL] sends an opt-in pace warning once per fresh quota window independently of threshold warnings', () => {
   const now = resetAt * 1000 - 9_000_000;
   const options = { now, thresholdWarnings: false, paceWarnings: true };
