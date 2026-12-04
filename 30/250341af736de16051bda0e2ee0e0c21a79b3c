@@ -1,0 +1,16 @@
+apps/agent-usage/ui/styles.css
+  h_d82339d8725694 188-189
+tests/agent-usage-preserve.test.mjs
+  h_d82339d8725694 386,391-392
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "30250341af736de16051bda0e2ee0e0c21a79b3c",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
