@@ -228,16 +228,24 @@ test('[TC-AGU-140][BE-IT] agy preserved home probes with HOME=<dir> while claude
   const agyEnv = accountEnvironment('agy', { id: 'id-agy', home: '/state/accounts/agy/id-agy' }, baseEnv);
   assert.equal(agyEnv.HOME, '/state/accounts/agy/id-agy');
   assert.equal(agyEnv.AGY_HOME, undefined);
+  assert.equal(agyEnv.AGY_CLI_FORCE_FILE_TOKEN_STORAGE, '1');
+
+  const defaultAgyEnv = accountEnvironment('agy', null, baseEnv);
+  assert.equal(defaultAgyEnv, baseEnv);
+  assert.equal(defaultAgyEnv.AGY_CLI_FORCE_FILE_TOKEN_STORAGE, undefined);
 
   const claudeEnv = accountEnvironment('claude', { id: 'id-c', home: '/state/accounts/claude/id-c' }, baseEnv);
   assert.equal(claudeEnv.CLAUDE_CONFIG_DIR, '/state/accounts/claude/id-c');
   assert.equal(claudeEnv.HOME, '/Users/base');
+  assert.equal(claudeEnv.AGY_CLI_FORCE_FILE_TOKEN_STORAGE, undefined);
 
   const codexEnv = accountEnvironment('codex', { id: 'id-x', home: '/state/accounts/codex/id-x' }, baseEnv);
   assert.equal(codexEnv.CODEX_HOME, '/state/accounts/codex/id-x');
+  assert.equal(codexEnv.AGY_CLI_FORCE_FILE_TOKEN_STORAGE, undefined);
 
   const copilotEnv = accountEnvironment('copilot', { id: 'id-g', home: '/state/accounts/copilot/id-g' }, baseEnv);
   assert.equal(copilotEnv.COPILOT_HOME, '/state/accounts/copilot/id-g');
+  assert.equal(copilotEnv.AGY_CLI_FORCE_FILE_TOKEN_STORAGE, undefined);
 });
 
 test('[TC-AGU-141][BE-UT] Antigravity.app flat key agy.onboarding.lastLoginUsername is read with legacy nested fallback', async t => {

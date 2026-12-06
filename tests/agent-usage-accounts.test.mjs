@@ -7,6 +7,7 @@ import { parseCodexQuota } from '../apps/agent-usage/provider-quota.mjs';
 import { defaultSettings } from '../apps/agent-usage/quota.mjs';
 import { createLiveQuotaReader } from '../apps/agent-usage/live-quota.mjs';
 import { startServer } from '../apps/agent-usage/server.mjs';
+import { terminalLoginCommand } from '../apps/agent-usage/managed-accounts.mjs';
 
 const hour = 3_600_000;
 const timestamp = Date.parse('2026-12-01T00:00:00Z');
@@ -623,4 +624,25 @@ test('[TC-AGU-26][BE-IT] reports only recent transcript writes and expires activ
   })));
   time += 110_001;
   assert.deepEqual((await app.quota()).active, []);
+});
+
+test('[TC-AGU-153][BE-UT] managed agy terminal login forces file token storage while default agy sign-in uses keychain', () => {
+  const managedCmd = terminalLoginCommand({
+    provider: 'agy',
+    home: '/state/accounts/agy/id-1',
+    variable: 'HOME',
+    args: [],
+    env: { HOME: '/Users/base', AGY_HOME: '/ignored' },
+  });
+  assert.match(managedCmd, /'-u' 'AGY_HOME'/);
+  assert.match(managedCmd, /'AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1'/);
+  assert.match(managedCmd, /'HOME=\/state\/accounts\/agy\/id-1'/);
+
+  const defaultCmd = terminalLoginCommand({
+    provider: 'agy',
+    home: '/Users/base',
+    args: [],
+    env: { HOME: '/Users/base' },
+  });
+  assert.doesNotMatch(defaultCmd, /AGY_CLI_FORCE_FILE_TOKEN_STORAGE/);
 });

@@ -3,6 +3,11 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.7.1] - 2026-12-06
+
+### Fixed
+- Force file token storage for extra agy accounts ([`6143a0e`](https://github.com/Vit129/agent-bridge/commit/6143a0ebff708a9b3ce87c9551f6c1b7557b944d))
+
 ## [2.7.0] - 2026-12-04
 
 ### Added
