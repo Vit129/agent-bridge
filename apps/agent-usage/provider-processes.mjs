@@ -1,12 +1,35 @@
+import { execFile } from 'node:child_process';
 import path from 'node:path';
-import { runCommand } from '../../plugins/agy/scripts/lib/process.mjs';
 
 export const PS_ARGS = ['-A', '-o', 'pid=,ppid=,%cpu=,rss=,args='];
 const PS_MAX_BUFFER = 16 * 1024 * 1024;
+const PS_TIMEOUT_MS = 5000;
 const PS_LINE_RE = /^\s*(\d+)\s+(\d+)\s+([0-9]+(?:[.,][0-9]+)?)\s+(\d+)(?:\s+(.*))?\s*$/;
 
 function defaultRunner(command, args) {
-  return runCommand(command, args, { maxBuffer: PS_MAX_BUFFER });
+  return new Promise(resolve => {
+    execFile(
+      command,
+      args,
+      { encoding: 'utf8', maxBuffer: PS_MAX_BUFFER, timeout: PS_TIMEOUT_MS, windowsHide: true },
+      (error, stdout, stderr) => {
+        if (!error) {
+          resolve({ command, args, status: 0, signal: null, stdout: stdout ?? '', stderr: stderr ?? '', error: null });
+          return;
+        }
+        const exitCode = typeof error.code === 'number' ? error.code : null;
+        resolve({
+          command,
+          args,
+          status: exitCode ?? (error.signal ? 1 : 0),
+          signal: error.signal ?? null,
+          stdout: stdout ?? '',
+          stderr: stderr ?? '',
+          error: exitCode !== null ? null : error,
+        });
+      },
+    );
+  });
 }
 
 function roundCpu(value) {

@@ -150,6 +150,30 @@ async function readRecentLines(file, since, accept) {
   }
 }
 
+const MAX_CACHED_FILES = 2000;
+const fileCallCache = new Map();
+
+async function readCachedFileCalls(cacheKey, file, since, parseFile) {
+  let info;
+  try {
+    info = await stat(file);
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+  if (info.mtimeMs < since) return [];
+  const cached = fileCallCache.get(cacheKey);
+  if (cached && cached.mtimeMs === info.mtimeMs && cached.size === info.size) {
+    return cached.calls;
+  }
+  const calls = await parseFile();
+  if (fileCallCache.size >= MAX_CACHED_FILES) {
+    fileCallCache.delete(fileCallCache.keys().next().value);
+  }
+  fileCallCache.set(cacheKey, { mtimeMs: info.mtimeMs, size: info.size, calls });
+  return calls;
+}
+
 async function readCodexCalls(root, since, add) {
   let entries;
   try {
@@ -159,29 +183,35 @@ async function readCodexCalls(root, since, add) {
     throw error;
   }
   for (const entry of entries.filter(name => codexTranscript(path.basename(name)))) {
-    let turn;
-    let previousTotal;
-    await readRecentLines(path.join(root, entry), since, record => {
-      const payload = record?.payload;
-      if (record?.type === 'turn_context' && payload?.turn_id) {
-        if (turn?.id !== payload.turn_id) turn = { id: payload.turn_id, model: payload.model, tokens: 0 };
-      } else if (record?.type === 'event_msg' && payload?.type === 'token_count') {
-        const total = payload.info?.total_token_usage?.total_tokens;
-        if (!Number.isFinite(total)) return;
-        const tokens = total >= previousTotal ? total - previousTotal : count(payload.info?.last_token_usage?.total_tokens);
-        previousTotal = total;
-        if (turn) turn.tokens += tokens;
-      } else if (record?.type === 'event_msg' && ['task_complete', 'turn_aborted'].includes(payload?.type) &&
-        turn?.id === payload.turn_id && turn.tokens > 0) {
-        const call = modelCall({
-          ...turn, provider: 'codex', timestamp: record.timestamp,
-          ok: payload.type === 'task_complete',
-        });
-        if (call && Number.isFinite(payload.duration_ms) && payload.duration_ms >= 0) call.durationMs = payload.duration_ms;
-        add(call);
-        turn = undefined;
-      }
+    const file = path.join(root, entry);
+    const fileCalls = await readCachedFileCalls(`codex:${file}`, file, since, async () => {
+      const parsed = [];
+      let turn;
+      let previousTotal;
+      await readRecentLines(file, since, record => {
+        const payload = record?.payload;
+        if (record?.type === 'turn_context' && payload?.turn_id) {
+          if (turn?.id !== payload.turn_id) turn = { id: payload.turn_id, model: payload.model, tokens: 0 };
+        } else if (record?.type === 'event_msg' && payload?.type === 'token_count') {
+          const total = payload.info?.total_token_usage?.total_tokens;
+          if (!Number.isFinite(total)) return;
+          const tokens = total >= previousTotal ? total - previousTotal : count(payload.info?.last_token_usage?.total_tokens);
+          previousTotal = total;
+          if (turn) turn.tokens += tokens;
+        } else if (record?.type === 'event_msg' && ['task_complete', 'turn_aborted'].includes(payload?.type) &&
+          turn?.id === payload.turn_id && turn.tokens > 0) {
+          const call = modelCall({
+            ...turn, provider: 'codex', timestamp: record.timestamp,
+            ok: payload.type === 'task_complete',
+          });
+          if (call && Number.isFinite(payload.duration_ms) && payload.duration_ms >= 0) call.durationMs = payload.duration_ms;
+          if (call) parsed.push(call);
+          turn = undefined;
+        }
+      });
+      return parsed;
     });
+    for (const call of fileCalls) add(call);
   }
 }
 
@@ -200,7 +230,16 @@ export async function readModelCalls({ env = process.env, now = Date.now(), prov
         catch (error) { if (error.code === 'ENOENT') continue; throw error; }
         for (const entry of entries) {
           if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
-          await readRecentLines(path.join(project, entry.name), since, line => add(normalizeClaudeCall(line)));
+          const file = path.join(project, entry.name);
+          const fileCalls = await readCachedFileCalls(`claude:${file}`, file, since, async () => {
+            const parsed = [];
+            await readRecentLines(file, since, line => {
+              const call = normalizeClaudeCall(line);
+              if (call) parsed.push(call);
+            });
+            return parsed;
+          });
+          for (const call of fileCalls) add(call);
         }
       }
     })(),
@@ -209,7 +248,16 @@ export async function readModelCalls({ env = process.env, now = Date.now(), prov
       for (const agyHome of agyHomes(cliHome('agy', env))) {
         const brain = sessionRoot('agy', agyHome);
         for (const conversation of await directories(brain)) {
-          await readRecentLines(agyTranscript(brain, conversation), since, line => add(normalizeAgyCall(line, conversation)));
+          const file = agyTranscript(brain, conversation);
+          const fileCalls = await readCachedFileCalls(`agy:${file}`, file, since, async () => {
+            const parsed = [];
+            await readRecentLines(file, since, line => {
+              const call = normalizeAgyCall(line, conversation);
+              if (call) parsed.push(call);
+            });
+            return parsed;
+          });
+          for (const call of fileCalls) add(call);
         }
       }
     })(),
@@ -217,7 +265,15 @@ export async function readModelCalls({ env = process.env, now = Date.now(), prov
       if (!providers.includes('copilot')) return;
       for (const session of await directories(roots.copilot)) {
         const events = copilotTranscript(roots.copilot, session);
-        await readRecentLines(events, since, line => add(normalizeCopilotCall(line)));
+        const fileCalls = await readCachedFileCalls(`copilot:${events}`, events, since, async () => {
+          const parsed = [];
+          await readRecentLines(events, since, line => {
+            const call = normalizeCopilotCall(line);
+            if (call) parsed.push(call);
+          });
+          return parsed;
+        });
+        for (const call of fileCalls) add(call);
       }
     })(),
     providers.includes('codex') ? readCodexCalls(roots.codex, since, add) : undefined,

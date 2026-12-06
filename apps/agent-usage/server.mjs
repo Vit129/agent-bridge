@@ -146,6 +146,8 @@ export async function startServer({ port = defaultPort, env = process.env, notif
   let quota = [];
   let notificationError = null;
   let refreshQueue = Promise.resolve();
+  let activeRefresh = null;
+  let notifyCooldownUntil = 0;
   let loadingModels;
 
   async function getAccounts(configured = settings.accounts) {
@@ -195,6 +197,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
   }
 
   function refresh({ settingsUpdate } = {}) {
+    if (!settingsUpdate && activeRefresh) return activeRefresh;
     const action = refreshQueue.then(async () => {
       const accounts = await getAccounts(settingsUpdate?.accounts ?? settings.accounts);
       if (settingsUpdate) {
@@ -239,15 +242,36 @@ export async function startServer({ port = defaultPort, env = process.env, notif
       const next = settings.resetCreditReminders ? planResetCreditAlerts(quota, quotaAlerts.state, time) : { state: quotaAlerts.state, alerts: [] };
       next.alerts.unshift(...quotaAlerts.alerts);
       const previous = observed;
-      if (next.alerts.length) notificationError = null;
-      for (const alert of next.alerts) {
-        try {
-          await dispatchNotification({ ...alert, message: alert.message ?? alertMessage(alert, routes) });
-        } catch (error) {
-          notificationError = error.message;
-          if (Object.hasOwn(previous, alert.key)) next.state[alert.key] = previous[alert.key];
-          else delete next.state[alert.key];
-          process.stderr.write(`Agent Usage · notification: ${error.message}\n`);
+      if (next.alerts.length) {
+        if (time < notifyCooldownUntil) {
+          for (const alert of next.alerts) {
+            if (Object.hasOwn(previous, alert.key)) next.state[alert.key] = previous[alert.key];
+            else delete next.state[alert.key];
+          }
+        } else {
+          notificationError = null;
+          for (let i = 0; i < next.alerts.length; i += 1) {
+            const alert = next.alerts[i];
+            try {
+              await dispatchNotification({ ...alert, message: alert.message ?? alertMessage(alert, routes) });
+            } catch (error) {
+              notificationError = error.message;
+              const timedOut = Boolean(error.killed || error.signal === 'SIGTERM');
+              if (timedOut) {
+                notifyCooldownUntil = time + 5 * 60_000;
+                for (let j = i; j < next.alerts.length; j += 1) {
+                  const pendingAlert = next.alerts[j];
+                  if (Object.hasOwn(previous, pendingAlert.key)) next.state[pendingAlert.key] = previous[pendingAlert.key];
+                  else delete next.state[pendingAlert.key];
+                }
+                process.stderr.write(`Agent Usage · notification: ${error.message}\n`);
+                break;
+              }
+              if (Object.hasOwn(previous, alert.key)) next.state[alert.key] = previous[alert.key];
+              else delete next.state[alert.key];
+              process.stderr.write(`Agent Usage · notification: ${error.message}\n`);
+            }
+          }
         }
       }
       if (JSON.stringify(next.state) !== JSON.stringify(observed)) writeState(directory, 'alerts.json', next.state);
@@ -295,6 +319,10 @@ export async function startServer({ port = defaultPort, env = process.env, notif
       };
     });
     refreshQueue = action.catch(error => process.stderr.write(`Agent Usage · refresh: ${error.message}\n`));
+    if (!settingsUpdate) {
+      activeRefresh = action;
+      void action.finally(() => { if (activeRefresh === action) activeRefresh = null; }).catch(() => {});
+    }
     return action;
   }
 
@@ -396,7 +424,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
     server.once('error', reject);
     server.listen(port, '127.0.0.1', resolve);
   });
-  const interval = setInterval(() => { void refresh().catch(() => {}); }, 15_000);
+  const interval = setInterval(() => { if (!activeRefresh) void refresh().catch(() => {}); }, 15_000);
   server.once('close', () => clearInterval(interval));
   void refresh().catch(() => {});
   return server;
