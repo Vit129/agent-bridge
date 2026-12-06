@@ -1,0 +1,22 @@
+apps/agent-usage/launch-agents.mjs
+  h_d82339d8725694 58
+apps/agent-usage/provider-processes.mjs
+  h_d82339d8725694 1,6,10-32
+apps/agent-usage/server.mjs
+  h_d82339d8725694 149-150,200,245-274,322-325,427
+apps/agent-usage/usage.mjs
+  h_d82339d8725694 153-176,186-212,214,233-242,251-260,268-276
+tests/agent-usage.test.mjs
+  h_d82339d8725694 600-641
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ffe59ce1840243f7095064eb53586b561e4d9ca8",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
