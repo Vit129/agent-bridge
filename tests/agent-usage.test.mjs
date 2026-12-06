@@ -597,6 +597,48 @@ test('[TC-AGU-118][BE-IT] /api/route/job accepts from=claude and rejects an unkn
   }
 });
 
+test('[TC-AGU-154][BE-IT] refresh coalesces concurrent /api/quota calls into one in-flight refresh', async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-coalesce-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(path.join(directory, 'settings.json'), JSON.stringify({
+    ...defaultSettings,
+    providers: { claude: true, codex: false, copilot: false, agy: false },
+  }));
+  await writeFile(path.join(directory, 'quota.json'), JSON.stringify({
+    capturedAt: 1_800_000_000,
+    claude: { fiveHourRemaining: 10, fiveHourResetsAt: 1_800_003_600, sevenDayRemaining: 80, sevenDayResetsAt: 1_800_100_000 },
+  }));
+  let probeCalls = 0;
+  let resolveProbe;
+  const probeGate = new Promise(resolve => { resolveProbe = resolve; });
+  const server = await startServer({
+    port: 0,
+    env: { AI_QUOTA_DIR: directory, AGENT_USAGE_STATE_DIR: directory },
+    now: () => 1_800_000_000_000,
+    probeQuota: async () => {
+      probeCalls += 1;
+      await probeGate;
+      return null;
+    },
+    notify: async () => {},
+  });
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const req1 = fetch(`${base}/api/quota`);
+    const req2 = fetch(`${base}/api/quota`);
+    await new Promise(resolve => setTimeout(resolve, 30));
+    resolveProbe();
+    const [res1, res2] = await Promise.all([req1, req2]);
+    assert.equal(res1.status, 200);
+    assert.equal(res2.status, 200);
+    assert.equal(probeCalls, 1, `expected coalesced refresh to probe once, got ${probeCalls}`);
+  } finally {
+    const closing = new Promise(resolve => server.close(resolve));
+    server.closeAllConnections?.();
+    await closing;
+  }
+});
+
 test('[TC-AGU-107][BE-IT] /api/quota reports the package version for the dashboard header', async t => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'agent-usage-version-'));
   t.after(() => rm(directory, { recursive: true, force: true }));

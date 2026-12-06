@@ -55,7 +55,7 @@ export function launchAgentDefinitions({ paths, root, directory, node, env, allo
     server: service(paths.labels.server, [node, cli, 'serve'], 'server.log', {
       RunAtLoad: true,
       KeepAlive: { SuccessfulExit: false },
-      ProcessType: 'Background',
+      ProcessType: 'Standard',
     }),
     reset: service(paths.labels.reset, [node, cli, 'check-reset', '--scheduled', ...(allowWorktree ? ['--allow-worktree'] : [])], 'reset.log', {
       StartInterval: 60,
