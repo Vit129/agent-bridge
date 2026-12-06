@@ -71,7 +71,7 @@ export function accountAuthOverrides(provider) {
 export function accountEnvironment(provider, account, env) {
   if (!account) return env;
   if (provider === 'agy') {
-    const scoped = { ...env, HOME: account.home };
+    const scoped = { ...env, HOME: account.home, AGY_CLI_FORCE_FILE_TOKEN_STORAGE: '1' };
     delete scoped.AGY_HOME;
     return scoped;
   }

@@ -25,14 +25,21 @@ export function isManagedId(id) {
   return typeof id === 'string' && uuid.test(id);
 }
 
-export async function openTerminalLogin({ provider, home, variable, args, env }) {
-  if (process.platform !== 'darwin') throw new Error('Terminal is unavailable.');
+/** Builds the shell command used to launch a CLI sign-in in macOS Terminal. */
+export function terminalLoginCommand({ provider, home, variable, args, env }) {
   const envArgs = (accountAuthOverrides(provider) ?? []).flatMap(key => ['-u', key]);
-  if (provider === 'agy' && variable === 'HOME') envArgs.push('-u', 'AGY_HOME');
+  if (provider === 'agy' && variable === 'HOME') {
+    envArgs.push('-u', 'AGY_HOME', 'AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1');
+  }
   if (variable) envArgs.push(`${variable}=${home}`);
   if (provider === 'agy' && variable !== 'HOME' && env.AGY_HOME) envArgs.push(`AGY_HOME=${path.resolve(env.AGY_HOME)}`);
   const argv = ['/usr/bin/env', ...envArgs, executable(provider, env), ...args];
-  const command = `cd ${shellQuote(home)} && ${argv.map(shellQuote).join(' ')}`;
+  return `cd ${shellQuote(home)} && ${argv.map(shellQuote).join(' ')}`;
+}
+
+export async function openTerminalLogin({ provider, home, variable, args, env }) {
+  if (process.platform !== 'darwin') throw new Error('Terminal is unavailable.');
+  const command = terminalLoginCommand({ provider, home, variable, args, env });
   await run('/usr/bin/osascript', ['-e', `on run argv
     tell application "Terminal"
       activate
