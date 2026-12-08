@@ -1,0 +1,18 @@
+plugins/agy/scripts/lib/quota-state.mjs
+  h_d82339d8725694 1,28-39
+plugins/cc-for-agy/scripts/lib/quota-state.mjs
+  h_d82339d8725694 1,28-39
+tests/quota-state.test.mjs
+  h_d82339d8725694 165-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "961e2c466e515e8003b1bb7769bb89e0c3be6fc1",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
