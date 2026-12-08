@@ -1,0 +1,23 @@
+scripts/check-version.mjs
+  s_cb900595649dc8::t_4affd2e94ea572 5,44-48,80
+scripts/release.sh
+  s_cb900595649dc8::t_9e9b291e6cc578 46,99-104
+tests/release-version.test.mjs
+  s_cb900595649dc8::t_f8a56bcbaf88f7 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "972a8557bed6bd36a3049bcc4884e1fa71b65f06",
+  "prompts": {},
+  "sessions": {
+    "s_cb900595649dc8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "43fde5ae-3322-4e54-b333-817918fb1eea",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
