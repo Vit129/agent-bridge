@@ -332,6 +332,7 @@ test("[TC-LIB-21][BE-IT][Security] auto-update rejects non-agent-bridge origin a
   assert.equal(extractRepoName("https://github.com/fork-user/agent-bridge.git"), "agent-bridge");
   assert.equal(extractRepoName("git@github.com:fork-user/agent-bridge.git"), "agent-bridge");
   assert.equal(extractRepoName("https://github.com/someone/other-repo.git"), "other-repo");
+  assert.equal(extractRepoName("C:\\Users\\runner\\Temp\\agy-x\\agent-bridge.git"), "agent-bridge");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-wrong-repo-"));
   const git = (cwd, ...args) => spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { cwd, encoding: "utf8" });
   try {

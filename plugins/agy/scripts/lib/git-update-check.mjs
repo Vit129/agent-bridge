@@ -18,11 +18,12 @@ const CONFIG_DIR = path.join(os.homedir(), ".config", "agent-bridge");
 const DISMISS_FILE = path.join(CONFIG_DIR, "update-dismissed");
 
 export function extractRepoName(remoteUrl) {
-  const trimmed = String(remoteUrl ?? "").trim().replace(/\/+$/, "").replace(/\.git$/i, "");
+  const trimmed = String(remoteUrl ?? "").trim().replace(/[\\/]+$/, "").replace(/\.git$/i, "");
   if (!trimmed) {
     return "";
   }
-  const parts = trimmed.split(/[/:]/).filter(Boolean);
+  // Windows paths (a local-path remote) use backslashes.
+  const parts = trimmed.split(/[\\/:]/).filter(Boolean);
   return parts[parts.length - 1] ?? "";
 }
 
