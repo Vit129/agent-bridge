@@ -1,0 +1,16 @@
+plugins/agy/scripts/features/shared.mjs
+  h_d82339d8725694 9,316,324,331-339
+tests/lib.test.mjs
+  h_d82339d8725694 385-411
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8a01386bc169de6601e0d062a02b87edece70d58",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
