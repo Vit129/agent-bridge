@@ -405,7 +405,11 @@ function handleCancel(options, positionals) {
   if (!job) throw new Error("No active job to cancel.");
   terminateProcessTree(job.pid);
   const completedAt = nowIso();
-  upsertJob(workspaceRoot, { id: job.id, status: "cancelled", phase: "cancelled", pid: null, completedAt });
+  const cancelled = { status: "cancelled", phase: "cancelled", pid: null, completedAt };
+  upsertJob(workspaceRoot, { id: job.id, ...cancelled });
+  // The worker reads the job file at start; a queued job cancelled only in state.json would still run.
+  const stored = readJobFile(workspaceRoot, job.id);
+  if (stored) writeJobFile(workspaceRoot, job.id, { ...stored, ...cancelled });
   if (options.json) {
     console.log(JSON.stringify({ id: job.id, status: "cancelled" }, null, 2));
   } else {

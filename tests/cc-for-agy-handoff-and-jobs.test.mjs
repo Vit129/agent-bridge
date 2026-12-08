@@ -235,3 +235,27 @@ test("[TC-CFA-11][BE-IT] task-worker records failure to job file and log on erro
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
+
+test("[TC-CFA-12][BE-IT] a job cancelled while queued is not run by its worker", () => {
+  const repo = makeTempGitRepo("feat/cancel-queued");
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-cancel-queued-"));
+  const env = { ...process.env, PLUGIN_DATA: dataDir };
+  try {
+    const jobId = "ask-cancel-queued";
+    const record = { id: jobId, kind: "unknown-kind", workspaceRoot: repo, status: "queued", phase: "queued", pid: null,
+      logFile: resolveJobLogFile(repo, jobId, env), request: { prompt: "must not run" } };
+    writeJobFile(repo, jobId, record, env);
+    upsertJob(repo, record, env);
+
+    const cancel = spawnSync(process.execPath, [COMPANION, "cancel", jobId, "--cwd", repo], { encoding: "utf8", env });
+    assert.equal(cancel.status, 0, cancel.stderr);
+    const worker = spawnSync(process.execPath, [COMPANION, "task-worker", "--job-id", jobId, "--cwd", repo], { encoding: "utf8", env });
+    assert.equal(worker.status, 0, worker.stderr);
+
+    assert.equal(readJobFile(repo, jobId, env).status, "cancelled");
+    assert.equal(listJobs(repo, env).find((j) => j.id === jobId).status, "cancelled");
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
