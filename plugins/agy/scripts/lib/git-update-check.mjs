@@ -8,7 +8,7 @@ import { isWorkingTreeDirty } from "./git.mjs";
 import { runCommand } from "./process.mjs";
 
 // Bump alongside version.json at the repo root whenever a feature ships.
-export const CURRENT_VERSION = 43;
+export const CURRENT_VERSION = 44;
 
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO = "Vit129/agent-bridge";

@@ -3,6 +3,22 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.7.2] - 2026-12-08
+
+### Fixed
+- Prevent dashboard hangs via refresh coalescing, async ps, Standard LaunchAgent, and transcript cache ([`ffe59ce`](https://github.com/Vit129/agent-bridge/commit/ffe59ce1840243f7095064eb53586b561e4d9ca8))
+- Resolve auto-update git root from plugin dir and verify origin remote ([`84f0e1d`](https://github.com/Vit129/agent-bridge/commit/84f0e1d039e941055cdf3aa49497c992d0d141ed))
+- Detect .agy-plugin/marketplace.json source.url drift in check-version and package during release ([`9b10388`](https://github.com/Vit129/agent-bridge/commit/9b103886c7e18d335f8a0b3127b074dd32a92da7))
+- Use unique temp filenames and cleanup on failure in quota-state writeJsonAtomic ([`961e2c4`](https://github.com/Vit129/agent-bridge/commit/961e2c466e515e8003b1bb7769bb89e0c3be6fc1))
+- Write background job file before spawning task worker ([`8a01386`](https://github.com/Vit129/agent-bridge/commit/8a01386bc169de6601e0d062a02b87edece70d58))
+- Use fileURLToPath, store worker pid, and record task-worker failures in cc-for-agy ([`0225697`](https://github.com/Vit129/agent-bridge/commit/0225697af5fad4022126ef4fd56f6055bf46cdc9))
+- Terminate PTY child on SIGTERM in claude-usage.py and escalate timed-out children to SIGKILL ([`a195eea`](https://github.com/Vit129/agent-bridge/commit/a195eeab00fee2571872f57209e5b40c705a851f))
+- Release uploads the cc-for-agy zip; marketplace drift is fatal at release, a warning in CI ([`972a855`](https://github.com/Vit129/agent-bridge/commit/972a8557bed6bd36a3049bcc4884e1fa71b65f06))
+- Spawner never overwrites a finished job; update check reads the root package.json ([`26d0598`](https://github.com/Vit129/agent-bridge/commit/26d0598d65389d87777db7daf3a6c99614967f0a))
+- Only the worker writes its pid; a job cancelled while queued never starts; release checks versions after git-cliff ([`84a82a4`](https://github.com/Vit129/agent-bridge/commit/84a82a434d0043cdcf04361efd2f0f4b3e457334))
+- Cancel also marks the job file, so a queued job's worker sees it ([`dfced80`](https://github.com/Vit129/agent-bridge/commit/dfced8091b54e6a35e30112772ca424372546243))
+- Repo-name check understands Windows path remotes ([`846624d`](https://github.com/Vit129/agent-bridge/commit/846624d368761903e4b75cf62f6aa45cacfe46d0))
+
 ## [2.7.1] - 2026-12-06
 
 ### Fixed
