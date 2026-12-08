@@ -5,12 +5,53 @@ import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 
-const run = promisify(execFile);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const maxOutput = 512 * 1024;
 const agyBuckets = { 'gemini-5h': '5h', 'gemini-weekly': '7d' };
+
+export function terminateChild(child, graceMs = 1000) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  try {
+    child.kill('SIGTERM');
+  } catch {
+    return;
+  }
+  const timer = setTimeout(() => {
+    if (child.exitCode === null && child.signalCode === null) {
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        // already exited
+      }
+    }
+  }, graceMs);
+  timer.unref?.();
+  child.once('exit', () => clearTimeout(timer));
+}
+
+function runWithTimeout(file, args, { timeout = 30_000, graceMs = 1000, ...options } = {}) {
+  return new Promise((resolve, reject) => {
+    let timedOut = false;
+    const child = execFile(file, args, options, (error, stdout, stderr) => {
+      clearTimeout(timer);
+      if (timedOut) {
+        reject(Object.assign(new Error(`${path.basename(file)} timed out`), { killed: true, code: 'ETIMEDOUT', stdout, stderr }));
+        return;
+      }
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve({ stdout, stderr });
+    });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      terminateChild(child, graceMs);
+    }, timeout);
+    timer.unref?.();
+  });
+}
 
 export function executable(name, env) {
   return env[`AGENT_USAGE_${name.toUpperCase()}_BIN`] || [
@@ -86,7 +127,7 @@ async function readAgy(env) {
   try {
     for (const tool of ['open', 'xdg-open']) await writeFile(path.join(directory, tool), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
     const commandEnv = { ...env, AGY_CLI_DISABLE_AUTO_UPDATE: 'true', BROWSER: path.join(directory, 'open'), PATH: `${directory}${path.delimiter}${env.PATH ?? '/usr/bin:/bin'}` };
-    const result = await run(executable('agy', env), ['-p', '/usage', '--output-format', 'json'], { cwd: directory, env: commandEnv, timeout: 30_000, maxBuffer: maxOutput });
+    const result = await runWithTimeout(executable('agy', env), ['-p', '/usage', '--output-format', 'json'], { cwd: directory, env: commandEnv, timeout: 30_000, maxBuffer: maxOutput });
     return JSON.parse(result.stdout);
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -103,7 +144,7 @@ function readCopilot(env) {
       finished = true;
       clearTimeout(timeout);
       child.stdin.end();
-      child.kill();
+      terminateChild(child);
       if (error) reject(error);
       else resolve(value);
     }
@@ -153,7 +194,7 @@ function readCodex(env) {
       clearTimeout(timeout);
       lines.close();
       child.stdin.end();
-      child.kill();
+      terminateChild(child);
       if (error) reject(error);
       else resolve(result);
     }
@@ -201,7 +242,7 @@ export async function probeNativeQuota(provider, env, now = Date.now) {
     return parseCodexQuota(report, now());
   }
   const helper = fileURLToPath(new URL('./claude-usage.py', import.meta.url));
-  const result = await run(executable('python3', env), [helper, executable('claude', env)], { cwd: root, env, timeout: 30_000, maxBuffer: maxOutput });
+  const result = await runWithTimeout(executable('python3', env), [helper, executable('claude', env)], { cwd: root, env, timeout: 30_000, maxBuffer: maxOutput });
   const data = JSON.parse(result.stdout);
   if (data.error) throw Object.assign(new Error(`Claude /usage: ${data.error}`), { code: data.error });
   const captured = now();

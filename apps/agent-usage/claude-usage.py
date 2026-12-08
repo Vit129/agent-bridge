@@ -134,6 +134,9 @@ def read_panel(binary):
                            'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC': '1'})
         os.execvp(binary, [binary, '--setting-sources', '', '--settings', '{"disableAllHooks":true}'])
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', ROWS, COLS, 0, 0))
+    def on_sigterm(signum, _frame):
+        raise SystemExit(128 + signum)
+    previous_sigterm = signal.signal(signal.SIGTERM, on_sigterm)
     data = b''
     deadline = time.monotonic() + 16
     sent = False
@@ -169,17 +172,21 @@ def read_panel(binary):
                 return panel_result(lines)
         return {'error': 'timeout'}
     finally:
-        os.close(fd)
-        try: os.kill(pid, signal.SIGTERM)
-        except ProcessLookupError: pass
-        for _ in range(10):
-            reap, _ = os.waitpid(pid, os.WNOHANG)
-            if reap: break
-            time.sleep(.03)
-        else:
-            try: os.kill(pid, signal.SIGKILL)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        try:
+            os.close(fd)
+            try: os.kill(pid, signal.SIGTERM)
             except ProcessLookupError: pass
-            os.waitpid(pid, 0)
+            for _ in range(10):
+                reap, _ = os.waitpid(pid, os.WNOHANG)
+                if reap: break
+                time.sleep(.03)
+            else:
+                try: os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError: pass
+                os.waitpid(pid, 0)
+        finally:
+            signal.signal(signal.SIGTERM, previous_sigterm)
 
 
 if __name__ == '__main__':
