@@ -382,3 +382,30 @@ test("[TC-LIB-15][BE-UT] detectHost: Claude Code shells set CLAUDECODE, anything
   assert.equal(detectHost({ CLAUDECODE: "1" }), "claude");
   assert.equal(detectHost({}), "codex");
 });
+
+test("[TC-LIB-22][BE-UT] enqueueBackgroundTask writes the job file before spawning the worker and records its pid", async () => {
+  const { enqueueBackgroundTask, buildTaskJob } = await import("../plugins/agy/scripts/features/shared.mjs");
+  const { resolveJobsDir, readJobFile } = await import("../plugins/agy/scripts/lib/state.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-enqueue-order-"));
+  const savedData = process.env.CLAUDE_PLUGIN_DATA;
+  process.env.CLAUDE_PLUGIN_DATA = path.join(dir, "plugin-data");
+  try {
+    const job = buildTaskJob(dir, { title: "order-test", summary: "test" });
+    const jobFile = path.join(resolveJobsDir(dir), `${job.id}.json`);
+    let existedAtSpawn = false;
+    const { payload } = enqueueBackgroundTask(dir, job, { kind: "task", prompt: "hi" }, {
+      spawnWorker: () => {
+        existedAtSpawn = fs.existsSync(jobFile);
+        return { pid: 98765 };
+      }
+    });
+    assert.equal(payload.status, "queued");
+    assert.equal(existedAtSpawn, true, "job file must exist before worker is spawned");
+    const stored = readJobFile(jobFile);
+    assert.equal(stored.pid, 98765);
+  } finally {
+    if (savedData === undefined) delete process.env.CLAUDE_PLUGIN_DATA;
+    else process.env.CLAUDE_PLUGIN_DATA = savedData;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
