@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { getAgyAvailability, installHint, resolveTierModel, runAgyModels } from "../lib/agy.mjs";
 import { parseArgs, splitRawArgumentString } from "../lib/args.mjs";
 import { DIGEST_CHAR_LIMIT, digestOutput } from "../lib/render.mjs";
-import { generateJobId, readJobFile, resolveJobsDir, upsertJob, writeJobFile } from "../lib/state.mjs";
+import { generateJobId, resolveJobsDir, upsertJob, writeJobFile } from "../lib/state.mjs";
 import { SESSION_ID_ENV, appendLogLine, createJobLogFile, createJobProgressUpdater, createJobRecord, createProgressReporter, runTrackedJob } from "../lib/tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "../lib/workspace.mjs";
 import { buildQuotaLines } from "./setup.mjs";
@@ -328,17 +328,8 @@ export function enqueueBackgroundTask(cwd, job, request, { spawnWorker = spawnDe
   writeJobFile(job.workspaceRoot, job.id, queuedRecord);
   upsertJob(job.workspaceRoot, queuedRecord);
 
-  const child = spawnWorker(cwd, job.id);
-  const pid = child?.pid ?? null;
-  if (pid !== null) {
-    const jobFile = path.join(resolveJobsDir(job.workspaceRoot), `${job.id}.json`);
-    const latest = readJobFile(jobFile) ?? queuedRecord;
-    // The worker records its own pid once running; only fill it in while the job is still queued.
-    if (latest.status === "queued") {
-      writeJobFile(job.workspaceRoot, job.id, { ...latest, pid });
-      upsertJob(job.workspaceRoot, { id: job.id, pid });
-    }
-  }
+  // The worker records its own pid in runTrackedJob; writing it here raced with the worker's result.
+  spawnWorker(cwd, job.id);
 
   return {
     payload: {

@@ -383,7 +383,7 @@ test("[TC-LIB-15][BE-UT] detectHost: Claude Code shells set CLAUDECODE, anything
   assert.equal(detectHost({}), "codex");
 });
 
-test("[TC-LIB-22][BE-UT] enqueueBackgroundTask writes the job file before spawning the worker and records its pid", async () => {
+test("[TC-LIB-22][BE-UT] enqueueBackgroundTask writes the job file before spawning and leaves the pid to the worker", async () => {
   const { enqueueBackgroundTask, buildTaskJob } = await import("../plugins/agy/scripts/features/shared.mjs");
   const { resolveJobsDir, readJobFile } = await import("../plugins/agy/scripts/lib/state.mjs");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-enqueue-order-"));
@@ -402,7 +402,9 @@ test("[TC-LIB-22][BE-UT] enqueueBackgroundTask writes the job file before spawni
     assert.equal(payload.status, "queued");
     assert.equal(existedAtSpawn, true, "job file must exist before worker is spawned");
     const stored = readJobFile(jobFile);
-    assert.equal(stored.pid, 98765);
+    // The worker records its own pid; a parent write here could overwrite a result the worker already saved.
+    assert.equal(stored.status, "queued");
+    assert.equal(stored.pid, null);
   } finally {
     if (savedData === undefined) delete process.env.CLAUDE_PLUGIN_DATA;
     else process.env.CLAUDE_PLUGIN_DATA = savedData;
@@ -414,4 +416,27 @@ test("[TC-LIB-23][BE-UT] update check reads the repository root package.json", a
   const { ROOT_PACKAGE_JSON } = await import("../plugins/agy/scripts/lib/git-update-check.mjs");
   assert.equal(path.dirname(ROOT_PACKAGE_JSON), path.resolve(import.meta.dirname, ".."));
   assert.ok(fs.existsSync(ROOT_PACKAGE_JSON));
+});
+
+test("[TC-LIB-24][BE-IT] a worker started for a job cancelled while queued exits without running it", async () => {
+  const { writeJobFile, resolveJobsDir, readJobFile } = await import("../plugins/agy/scripts/lib/state.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-cancelled-queued-"));
+  const env = { ...process.env, CLAUDE_PLUGIN_DATA: path.join(dir, "plugin-data") };
+  const savedData = process.env.CLAUDE_PLUGIN_DATA;
+  process.env.CLAUDE_PLUGIN_DATA = env.CLAUDE_PLUGIN_DATA;
+  try {
+    const record = { id: "task-cancelled-1", workspaceRoot: dir, status: "cancelled", phase: "cancelled", pid: null,
+      request: { kind: "task", prompt: "must not run" } };
+    writeJobFile(dir, record.id, record);
+    const companion = path.resolve(import.meta.dirname, "../plugins/agy/scripts/agy-companion.mjs");
+    const r = spawnSync(process.execPath, [companion, "task-worker", "--cwd", dir, "--job-id", record.id], { env, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    const stored = readJobFile(path.join(resolveJobsDir(dir), `${record.id}.json`));
+    assert.equal(stored.status, "cancelled");
+    assert.equal(stored.pid, null);
+  } finally {
+    if (savedData === undefined) delete process.env.CLAUDE_PLUGIN_DATA;
+    else process.env.CLAUDE_PLUGIN_DATA = savedData;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

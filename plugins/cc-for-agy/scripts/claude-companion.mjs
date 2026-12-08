@@ -189,15 +189,8 @@ function enqueueBackground(workspaceRoot, kind, requestPayload, options) {
     [scriptPath, "task-worker", "--job-id", jobId, "--cwd", workspaceRoot],
     { cwd: workspaceRoot, detached: true, stdio: "ignore" }
   );
+  // The worker records its own pid when it starts; writing it here raced with the worker's result.
   child.unref();
-  if (child.pid) {
-    // The worker may already have finished; never write the queued record back over its result.
-    const latest = readJobFile(workspaceRoot, jobId) ?? jobRecord;
-    if (latest.status === "queued") {
-      writeJobFile(workspaceRoot, jobId, { ...latest, pid: child.pid });
-      upsertJob(workspaceRoot, { id: jobId, pid: child.pid });
-    }
-  }
 
   const out = { jobId, status: "queued", workspaceRoot };
   if (options.json) {
@@ -298,6 +291,8 @@ async function handleTaskWorker(options) {
   const workspaceRoot = resolveWorkspaceRoot(options.cwd || process.cwd());
   const stored = readJobFile(workspaceRoot, jobId);
   if (!stored?.request) throw new Error(`Stored job ${jobId} has no request payload.`);
+  // Cancelled while still queued (before this worker recorded its pid): do not start it.
+  if (stored.status === "cancelled") return;
 
   upsertJob(workspaceRoot, {
     id: jobId,

@@ -43,9 +43,9 @@ node scripts/set-release-version.mjs "$NEW_VERSION"
 if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts['package:cc-for-agy'] ? 0 : 1)"; then
   npm run package:cc-for-agy
 fi
-node scripts/check-version.mjs --release
-
 git-cliff --tag "$TAG" --output CHANGELOG.md
+# After git-cliff: the check compares CHANGELOG.md's newest heading with the bumped version.
+node scripts/check-version.mjs --release
 untracked="$(git ls-files --others --exclude-standard)"
 if [[ -n "$untracked" ]]; then
   echo "Untracked files found; commit them yourself or remove/ignore them, then rerun:" >&2
