@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export function checkVersions(root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")) {
+export function checkVersions(root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), { strictMarketplace = true } = {}) {
   const readJson = (relative) => JSON.parse(fs.readFileSync(path.join(root, relative), "utf8"));
   const packageVersion = readJson("package.json").version;
   const semver = /^\d+\.\d+\.\d+$/;
@@ -41,9 +41,11 @@ export function checkVersions(root = path.resolve(path.dirname(fileURLToPath(imp
       const tagVer = url.match(/\/releases\/download\/v(\d+\.\d+\.\d+)\//)?.[1];
       const fileVer = url.match(/cc-for-agy-(\d+\.\d+\.\d+)\.zip$/)?.[1];
       if (tagVer !== plugin.version || fileVer !== plugin.version) {
-        throw new Error(
-          `.agy-plugin/marketplace.json plugin "${plugin.name}" source.url (${url}) does not match version ${plugin.version}`
-        );
+        const msg = `.agy-plugin/marketplace.json plugin "${plugin.name}" source.url (${url}) does not match version ${plugin.version}`;
+        // A release refreshes the url and uploads the zip; between releases the drift is reported, not fatal,
+        // so CI on ordinary PRs stays usable. release.sh runs this check with --release, where it is fatal.
+        if (strictMarketplace) throw new Error(msg);
+        console.warn(`warning: ${msg} (fixed by the next release)`);
       }
     }
   }
@@ -75,6 +77,6 @@ export function checkVersions(root = path.resolve(path.dirname(fileURLToPath(imp
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { packageVersion, buildVersion } = checkVersions();
+  const { packageVersion, buildVersion } = checkVersions(undefined, { strictMarketplace: process.argv.includes("--release") });
   console.log(`version surfaces agree: ${packageVersion} (build ${buildVersion})`);
 }

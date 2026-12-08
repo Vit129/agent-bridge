@@ -93,6 +93,7 @@ test("[TC-REL-02][BE-IT] checkVersions rejects .agy-plugin/marketplace.json when
   write("plugins/agy/scripts/lib/git-update-check.mjs", "export const CURRENT_VERSION = 43;\n");
 
   assert.throws(() => checkVersions(root), /source\.url.*does not match version 2\.7\.1/);
+  assert.doesNotThrow(() => checkVersions(root, { strictMarketplace: false }));  // between releases: warn only
 
   write(
     ".agy-plugin/marketplace.json",
