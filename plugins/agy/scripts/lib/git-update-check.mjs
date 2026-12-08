@@ -26,9 +26,12 @@ export function extractRepoName(remoteUrl) {
   return parts[parts.length - 1] ?? "";
 }
 
+// plugins/agy/scripts/lib -> repository root.
+export const ROOT_PACKAGE_JSON = path.resolve(PLUGIN_DIR, "../../../../package.json");
+
 function getExpectedRepoName() {
   try {
-    const pkgPath = path.resolve(PLUGIN_DIR, "../../../package.json");
+    const pkgPath = ROOT_PACKAGE_JSON;
     if (fs.existsSync(pkgPath)) {
       const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
       const repoField = typeof pkg.repository === "string" ? pkg.repository : pkg.repository?.url;

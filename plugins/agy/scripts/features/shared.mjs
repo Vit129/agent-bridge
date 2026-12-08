@@ -333,8 +333,11 @@ export function enqueueBackgroundTask(cwd, job, request, { spawnWorker = spawnDe
   if (pid !== null) {
     const jobFile = path.join(resolveJobsDir(job.workspaceRoot), `${job.id}.json`);
     const latest = readJobFile(jobFile) ?? queuedRecord;
-    writeJobFile(job.workspaceRoot, job.id, { ...latest, pid });
-    upsertJob(job.workspaceRoot, { id: job.id, pid });
+    // The worker records its own pid once running; only fill it in while the job is still queued.
+    if (latest.status === "queued") {
+      writeJobFile(job.workspaceRoot, job.id, { ...latest, pid });
+      upsertJob(job.workspaceRoot, { id: job.id, pid });
+    }
   }
 
   return {

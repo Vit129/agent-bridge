@@ -191,8 +191,12 @@ function enqueueBackground(workspaceRoot, kind, requestPayload, options) {
   );
   child.unref();
   if (child.pid) {
-    writeJobFile(workspaceRoot, jobId, { ...jobRecord, pid: child.pid });
-    upsertJob(workspaceRoot, { id: jobId, pid: child.pid });
+    // The worker may already have finished; never write the queued record back over its result.
+    const latest = readJobFile(workspaceRoot, jobId) ?? jobRecord;
+    if (latest.status === "queued") {
+      writeJobFile(workspaceRoot, jobId, { ...latest, pid: child.pid });
+      upsertJob(workspaceRoot, { id: jobId, pid: child.pid });
+    }
   }
 
   const out = { jobId, status: "queued", workspaceRoot };

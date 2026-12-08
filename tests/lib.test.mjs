@@ -409,3 +409,9 @@ test("[TC-LIB-22][BE-UT] enqueueBackgroundTask writes the job file before spawni
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("[TC-LIB-23][BE-UT] update check reads the repository root package.json", async () => {
+  const { ROOT_PACKAGE_JSON } = await import("../plugins/agy/scripts/lib/git-update-check.mjs");
+  assert.equal(path.dirname(ROOT_PACKAGE_JSON), path.resolve(import.meta.dirname, ".."));
+  assert.ok(fs.existsSync(ROOT_PACKAGE_JSON));
+});
