@@ -4,6 +4,7 @@ import { execSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import { describeSurface, runClaudeAvailability, runClaudePrompt, selectClaudeModel } from "./lib/claude.mjs";
 import {
@@ -182,13 +183,17 @@ function enqueueBackground(workspaceRoot, kind, requestPayload, options) {
     logFile
   });
 
-  const scriptPath = new URL(import.meta.url).pathname;
+  const scriptPath = fileURLToPath(import.meta.url);
   const child = spawn(
     process.execPath,
     [scriptPath, "task-worker", "--job-id", jobId, "--cwd", workspaceRoot],
     { cwd: workspaceRoot, detached: true, stdio: "ignore" }
   );
   child.unref();
+  if (child.pid) {
+    writeJobFile(workspaceRoot, jobId, { ...jobRecord, pid: child.pid });
+    upsertJob(workspaceRoot, { id: jobId, pid: child.pid });
+  }
 
   const out = { jobId, status: "queued", workspaceRoot };
   if (options.json) {
@@ -299,14 +304,34 @@ async function handleTaskWorker(options) {
   });
 
   const { kind, request } = stored;
-  if (kind === "ask") {
-    await executeAsk(workspaceRoot, request, jobId);
-  } else if (kind === "review" || kind === "adversarial-review") {
-    await executeReview(workspaceRoot, request, jobId);
-  } else if (kind === "handoff") {
-    await executeHandoff(workspaceRoot, request, jobId);
-  } else {
-    throw new Error(`Unknown job kind: ${kind}`);
+  try {
+    if (kind === "ask") {
+      await executeAsk(workspaceRoot, request, jobId);
+    } else if (kind === "review" || kind === "adversarial-review") {
+      await executeReview(workspaceRoot, request, jobId);
+    } else if (kind === "handoff") {
+      await executeHandoff(workspaceRoot, request, jobId);
+    } else {
+      throw new Error(`Unknown job kind: ${kind}`);
+    }
+  } catch (error) {
+    const detail = error instanceof Error ? error.stack || error.message : String(error);
+    const summary = error instanceof Error ? error.message : String(error);
+    const logFile = stored.logFile ?? resolveJobLogFile(workspaceRoot, jobId);
+    try {
+      fs.mkdirSync(path.dirname(logFile), { recursive: true });
+      fs.appendFileSync(logFile, `[${nowIso()}] Worker failed: ${detail}\n`, "utf8");
+    } catch {
+      // Ignore log write errors so the job record still transitions to failed.
+    }
+    recordCompletedJob(
+      workspaceRoot,
+      jobId,
+      kind ?? "ask",
+      { exitCode: 1, sessionId: null, usage: null, text: "", stderr: detail },
+      `Worker failed: ${summary}`
+    );
+    throw error;
   }
 }
 

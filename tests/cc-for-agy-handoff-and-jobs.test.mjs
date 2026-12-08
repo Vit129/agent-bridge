@@ -13,7 +13,7 @@ import {
   parseTestList,
   runHandoffLoop
 } from "../plugins/cc-for-agy/scripts/lib/handoff.mjs";
-import { appendUsageLog, formatUsage, listJobs, resolveStateDir, sumUsage, upsertJob } from "../plugins/cc-for-agy/scripts/lib/state.mjs";
+import { appendUsageLog, formatUsage, listJobs, readJobFile, resolveJobLogFile, resolveStateDir, sumUsage, upsertJob, writeJobFile } from "../plugins/cc-for-agy/scripts/lib/state.mjs";
 
 const COMPANION = path.resolve("plugins/cc-for-agy/scripts/claude-companion.mjs");
 
@@ -195,5 +195,43 @@ test("[TC-CFA-09][BE-IT] CLI integration: transfer, handoff guards, and status -
   } finally {
     fs.rmSync(mainRepo, { recursive: true, force: true });
     fs.rmSync(featRepo, { recursive: true, force: true });
+  }
+});
+
+test("[TC-CFA-11][BE-IT] task-worker records failure to job file and log on error instead of leaving job running", () => {
+  const repo = makeTempGitRepo("feat/worker-err");
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-worker-err-"));
+  const env = { ...process.env, PLUGIN_DATA: dataDir };
+  try {
+    const jobId = "ask-test-fail";
+    const logFile = resolveJobLogFile(repo, jobId, env);
+    writeJobFile(repo, jobId, {
+      id: jobId,
+      kind: "unknown-kind",
+      workspaceRoot: repo,
+      status: "queued",
+      phase: "queued",
+      pid: null,
+      logFile,
+      request: { prompt: "hi" }
+    }, env);
+    upsertJob(repo, { id: jobId, kind: "unknown-kind", workspaceRoot: repo, status: "queued", phase: "queued", pid: null, logFile }, env);
+
+    const res = spawnSync(process.execPath, [COMPANION, "task-worker", "--job-id", jobId, "--cwd", repo], {
+      encoding: "utf8",
+      env
+    });
+    assert.notEqual(res.status, 0);
+
+    const jobFile = readJobFile(repo, jobId, env);
+    assert.equal(jobFile.status, "failed");
+    assert.match(jobFile.rendered, /Unknown job kind/);
+    assert.ok(fs.existsSync(logFile), "worker failure must be written to logFile");
+    assert.match(fs.readFileSync(logFile, "utf8"), /Unknown job kind/);
+    const jobs = listJobs(repo, env);
+    assert.equal(jobs[0].status, "failed");
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+    fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
