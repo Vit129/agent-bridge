@@ -40,6 +40,9 @@ fi
 TAG="v${NEW_VERSION}"
 echo "Releasing $TAG (was $CURRENT_VERSION)..."
 node scripts/set-release-version.mjs "$NEW_VERSION"
+if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts['package:cc-for-agy'] ? 0 : 1)"; then
+  npm run package:cc-for-agy
+fi
 
 git-cliff --tag "$TAG" --output CHANGELOG.md
 untracked="$(git ls-files --others --exclude-standard)"
