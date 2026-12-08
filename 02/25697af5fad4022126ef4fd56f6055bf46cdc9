@@ -1,0 +1,16 @@
+plugins/cc-for-agy/scripts/claude-companion.mjs
+  h_d82339d8725694 7,186,193-196,307-334
+tests/cc-for-agy-handoff-and-jobs.test.mjs
+  h_d82339d8725694 16,200-237
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0225697af5fad4022126ef4fd56f6055bf46cdc9",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
