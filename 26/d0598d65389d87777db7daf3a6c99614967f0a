@@ -1,0 +1,25 @@
+plugins/agy/scripts/features/shared.mjs
+  s_cb900595649dc8::t_5cc3389ab633e8 336-340
+plugins/agy/scripts/lib/git-update-check.mjs
+  s_cb900595649dc8::t_0fb1588d0beade 29-31,34
+plugins/cc-for-agy/scripts/claude-companion.mjs
+  s_cb900595649dc8::t_9d9d26a96b0b5f 194-199
+tests/lib.test.mjs
+  s_cb900595649dc8::t_e896bd91051c3c 412-417
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "26d0598d65389d87777db7daf3a6c99614967f0a",
+  "prompts": {},
+  "sessions": {
+    "s_cb900595649dc8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "43fde5ae-3322-4e54-b333-817918fb1eea",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
