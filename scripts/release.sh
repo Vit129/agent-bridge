@@ -40,8 +40,12 @@ fi
 TAG="v${NEW_VERSION}"
 echo "Releasing $TAG (was $CURRENT_VERSION)..."
 node scripts/set-release-version.mjs "$NEW_VERSION"
-
+if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts['package:cc-for-agy'] ? 0 : 1)"; then
+  npm run package:cc-for-agy
+fi
 git-cliff --tag "$TAG" --output CHANGELOG.md
+# After git-cliff: the check compares CHANGELOG.md's newest heading with the bumped version.
+node scripts/check-version.mjs --release
 untracked="$(git ls-files --others --exclude-standard)"
 if [[ -n "$untracked" ]]; then
   echo "Untracked files found; commit them yourself or remove/ignore them, then rerun:" >&2
@@ -90,6 +94,12 @@ if [[ $? -ne 0 ]]; then
     echo "  edit:   $edit_err" >&2
     exit 1
   fi
+fi
+
+# The agy marketplace installs cc-for-agy from this release asset; without it the listed url 404s.
+CC_ZIP="dist/cc-for-agy-${NEW_VERSION}.zip"
+if [[ -f "$CC_ZIP" ]]; then
+  gh release upload "$TAG" "$CC_ZIP" --repo Vit129/agent-bridge --clobber || { echo "uploading $CC_ZIP to $TAG failed" >&2; exit 1; }
 fi
 
 echo "Released $TAG"

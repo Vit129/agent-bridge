@@ -69,11 +69,11 @@ function cleanupSessionJobs(cwd, sessionId) {
   });
 }
 
-async function reportGitCloneUpdate(cwd) {
+async function reportGitCloneUpdate() {
   // ponytail: best-effort only — this only matters for users who cloned the
   // repo directly instead of installing via the marketplace, so a fetch failure or non-git checkout is silently a no-op.
   try {
-    const report = await checkGitCloneUpdate(cwd);
+    const report = await checkGitCloneUpdate();
     if (autoUpdateEnabled() && report.updateAvailable && !report.dirty && !report.dismissed) {
       const applied = applyGitCloneUpdate(report);
       console.log(applied.applied
@@ -95,8 +95,7 @@ async function reportGitCloneUpdate(cwd) {
 async function handleSessionStart(input) {
   appendEnvVar(SESSION_ID_ENV, input.session_id);
   appendEnvVar(PLUGIN_DATA_ENV, process.env[PLUGIN_DATA_ENV]);
-  const cwd = input.cwd || process.cwd();
-  await reportGitCloneUpdate(cwd);
+  await reportGitCloneUpdate();
 }
 
 function handleSessionEnd(input) {

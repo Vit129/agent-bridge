@@ -144,6 +144,10 @@ export async function handleTaskWorker(argv) {
   if (!storedJob) {
     throw new Error(`No stored job found for ${options["job-id"]}.`);
   }
+  // Cancelled while still queued (before this worker recorded its pid): do not start it.
+  if (storedJob.status === "cancelled") {
+    return;
+  }
 
   const request = storedJob.request;
   if (!request || typeof request !== "object") {

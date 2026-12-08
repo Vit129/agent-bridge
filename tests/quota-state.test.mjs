@@ -162,3 +162,25 @@ test("[TC-QST-04][BE-UT] buildQuotaLines and renderStatusReport surface local qu
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("[TC-QST-05][BE-UT] writeJsonAtomic uses unique temp files and removes temp file on rename failure", () => {
+  const dir = makeTempQuotaDir();
+  const env = { AI_QUOTA_DIR: dir };
+  try {
+    // A pre-existing .tmp.<pid> file from another operation must not be clobbered.
+    const pidSentinel = path.join(dir, `cooldowns.json.tmp.${process.pid}`);
+    fs.writeFileSync(pidSentinel, "keep-me");
+    recordCooldown("agy", "gemini", { reason: "ok", env });
+    assert.equal(fs.readFileSync(pidSentinel, "utf8"), "keep-me");
+    fs.rmSync(pidSentinel);
+
+    // Make cooldowns.json a directory so renameSync fails after writeFileSync succeeds.
+    fs.rmSync(path.join(dir, "cooldowns.json"));
+    fs.mkdirSync(path.join(dir, "cooldowns.json"));
+    assert.throws(() => recordCooldown("agy", "gemini", { reason: "test", env }));
+    const leftovers = fs.readdirSync(dir).filter((name) => name.includes(".tmp."));
+    assert.deepEqual(leftovers, [], "failed atomic write must not leave temp files behind");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

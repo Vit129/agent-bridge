@@ -4,6 +4,7 @@ import { execSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import { describeSurface, runClaudeAvailability, runClaudePrompt, selectClaudeModel } from "./lib/claude.mjs";
 import {
@@ -182,12 +183,13 @@ function enqueueBackground(workspaceRoot, kind, requestPayload, options) {
     logFile
   });
 
-  const scriptPath = new URL(import.meta.url).pathname;
+  const scriptPath = fileURLToPath(import.meta.url);
   const child = spawn(
     process.execPath,
     [scriptPath, "task-worker", "--job-id", jobId, "--cwd", workspaceRoot],
     { cwd: workspaceRoot, detached: true, stdio: "ignore" }
   );
+  // The worker records its own pid when it starts; writing it here raced with the worker's result.
   child.unref();
 
   const out = { jobId, status: "queued", workspaceRoot };
@@ -289,6 +291,8 @@ async function handleTaskWorker(options) {
   const workspaceRoot = resolveWorkspaceRoot(options.cwd || process.cwd());
   const stored = readJobFile(workspaceRoot, jobId);
   if (!stored?.request) throw new Error(`Stored job ${jobId} has no request payload.`);
+  // Cancelled while still queued (before this worker recorded its pid): do not start it.
+  if (stored.status === "cancelled") return;
 
   upsertJob(workspaceRoot, {
     id: jobId,
@@ -299,14 +303,34 @@ async function handleTaskWorker(options) {
   });
 
   const { kind, request } = stored;
-  if (kind === "ask") {
-    await executeAsk(workspaceRoot, request, jobId);
-  } else if (kind === "review" || kind === "adversarial-review") {
-    await executeReview(workspaceRoot, request, jobId);
-  } else if (kind === "handoff") {
-    await executeHandoff(workspaceRoot, request, jobId);
-  } else {
-    throw new Error(`Unknown job kind: ${kind}`);
+  try {
+    if (kind === "ask") {
+      await executeAsk(workspaceRoot, request, jobId);
+    } else if (kind === "review" || kind === "adversarial-review") {
+      await executeReview(workspaceRoot, request, jobId);
+    } else if (kind === "handoff") {
+      await executeHandoff(workspaceRoot, request, jobId);
+    } else {
+      throw new Error(`Unknown job kind: ${kind}`);
+    }
+  } catch (error) {
+    const detail = error instanceof Error ? error.stack || error.message : String(error);
+    const summary = error instanceof Error ? error.message : String(error);
+    const logFile = stored.logFile ?? resolveJobLogFile(workspaceRoot, jobId);
+    try {
+      fs.mkdirSync(path.dirname(logFile), { recursive: true });
+      fs.appendFileSync(logFile, `[${nowIso()}] Worker failed: ${detail}\n`, "utf8");
+    } catch {
+      // Ignore log write errors so the job record still transitions to failed.
+    }
+    recordCompletedJob(
+      workspaceRoot,
+      jobId,
+      kind ?? "ask",
+      { exitCode: 1, sessionId: null, usage: null, text: "", stderr: detail },
+      `Worker failed: ${summary}`
+    );
+    throw error;
   }
 }
 
@@ -381,7 +405,11 @@ function handleCancel(options, positionals) {
   if (!job) throw new Error("No active job to cancel.");
   terminateProcessTree(job.pid);
   const completedAt = nowIso();
-  upsertJob(workspaceRoot, { id: job.id, status: "cancelled", phase: "cancelled", pid: null, completedAt });
+  const cancelled = { status: "cancelled", phase: "cancelled", pid: null, completedAt };
+  upsertJob(workspaceRoot, { id: job.id, ...cancelled });
+  // The worker reads the job file at start; a queued job cancelled only in state.json would still run.
+  const stored = readJobFile(workspaceRoot, job.id);
+  if (stored) writeJobFile(workspaceRoot, job.id, { ...stored, ...cancelled });
   if (options.json) {
     console.log(JSON.stringify({ id: job.id, status: "cancelled" }, null, 2));
   } else {

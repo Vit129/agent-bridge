@@ -313,21 +313,23 @@ export function spawnDetachedTaskWorker(cwd, jobId) {
   return child;
 }
 
-export function enqueueBackgroundTask(cwd, job, request) {
+export function enqueueBackgroundTask(cwd, job, request, { spawnWorker = spawnDetachedTaskWorker } = {}) {
   const { logFile } = createTrackedProgress(job);
   appendLogLine(logFile, "Queued for background execution.");
 
-  const child = spawnDetachedTaskWorker(cwd, job.id);
   const queuedRecord = {
     ...job,
     status: "queued",
     phase: "queued",
-    pid: child.pid ?? null,
+    pid: null,
     logFile,
     request
   };
   writeJobFile(job.workspaceRoot, job.id, queuedRecord);
   upsertJob(job.workspaceRoot, queuedRecord);
+
+  // The worker records its own pid in runTrackedJob; writing it here raced with the worker's result.
+  spawnWorker(cwd, job.id);
 
   return {
     payload: {

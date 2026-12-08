@@ -656,3 +656,60 @@ test('[TC-AGU-107][BE-IT] /api/quota reports the package version for the dashboa
     server.closeAllConnections?.();
   }
 });
+
+test('[TC-AGU-156][BE-IT] claude-usage.py terminates its PTY child when killed with SIGTERM', { skip: process.platform === 'win32' ? 'POSIX signals/pty' : false }, async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'claude-usage-sigterm-'));
+  let childPid = null;
+  t.after(async () => {
+    if (childPid) {
+      try { process.kill(childPid, 'SIGKILL'); } catch {}
+    }
+    await rm(dir, { recursive: true, force: true });
+  });
+  const pidFile = path.join(dir, 'child.pid');
+  const stub = path.join(dir, 'claude-stub.sh');
+  await writeFile(stub, `#!/bin/sh\ntrap '' HUP\necho $$ > "${pidFile}"\nwhile true; do sleep 1; done\n`, { mode: 0o755 });
+  const helper = fileURLToPath(new URL('../apps/agent-usage/claude-usage.py', import.meta.url));
+  const { spawn } = await import('node:child_process');
+  const proc = spawn('python3', [helper, stub], { stdio: 'ignore' });
+
+  for (let i = 0; i < 50; i += 1) {
+    try {
+      const raw = await readFile(pidFile, 'utf8');
+      if (raw.trim()) { childPid = Number(raw.trim()); break; }
+    } catch {}
+    await new Promise(r => setTimeout(r, 40));
+  }
+  assert.ok(Number.isInteger(childPid) && childPid > 0, 'stub child must have started');
+
+  proc.kill('SIGTERM');
+  await new Promise(resolve => proc.once('exit', resolve));
+
+  await new Promise(r => setTimeout(r, 100));
+  let alive = true;
+  try { process.kill(childPid, 0); } catch { alive = false; }
+  assert.equal(alive, false, 'PTY child process must not survive SIGTERM to claude-usage.py');
+});
+
+test('[TC-AGU-157][BE-UT] provider-quota terminateChild escalates from SIGTERM to SIGKILL after grace period', { skip: process.platform === 'win32' ? 'POSIX SIGTERM trap' : false }, async t => {
+  const { terminateChild } = await import('../apps/agent-usage/provider-quota.mjs');
+  const { spawn } = await import('node:child_process');
+  const child = spawn(process.execPath, ['-e', 'process.on("SIGTERM", () => {}); console.log("ready"); setInterval(() => {}, 1000);'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  t.after(() => { try { child.kill('SIGKILL'); } catch {} });
+
+  await new Promise((resolve, reject) => {
+    let out = '';
+    child.stdout.on('data', chunk => {
+      out += chunk.toString();
+      if (out.includes('ready')) resolve();
+    });
+    child.once('error', reject);
+    child.once('exit', code => reject(new Error(`child exited early (${code})`)));
+  });
+
+  const exited = new Promise(resolve => child.once('exit', (code, signal) => resolve({ code, signal })));
+  terminateChild(child, 80);
+
+  const result = await exited;
+  assert.equal(result.signal, 'SIGKILL');
+});
