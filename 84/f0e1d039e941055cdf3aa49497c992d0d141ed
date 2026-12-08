@@ -1,0 +1,20 @@
+plugins/agy/scripts/features/update.mjs
+  h_d82339d8725694 2,4,34,58-68
+plugins/agy/scripts/lib/git-update-check.mjs
+  h_d82339d8725694 5,13,20-70,123,128-131,182-185
+plugins/agy/scripts/session-lifecycle-hook.mjs
+  h_d82339d8725694 72,76,98
+tests/lib.test.mjs
+  h_d82339d8725694 298,330-380
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "84f0e1d039e941055cdf3aa49497c992d0d141ed",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
