@@ -295,7 +295,7 @@ test("[TC-LIB-20][BE-IT] auto-update fast-forwards a clean clone, leaves a dirty
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-auto-update-"));
   const git = (cwd, ...args) => spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { cwd, encoding: "utf8" });
   try {
-    const origin = path.join(dir, "origin.git");
+    const origin = path.join(dir, "agent-bridge.git");
     const work = path.join(dir, "work");
     const install = path.join(dir, "install");
     git(dir, "init", "-q", "--bare", origin);
@@ -322,6 +322,57 @@ test("[TC-LIB-20][BE-IT] auto-update fast-forwards a clean clone, leaves a dirty
 
     assert.equal(autoUpdateEnabled({ AGENT_BRIDGE_AUTO_UPDATE: "0" }), false);
     assert.equal(autoUpdateEnabled({}), true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("[TC-LIB-21][BE-IT][Security] auto-update rejects non-agent-bridge origin and session-lifecycle-hook never pulls a fake cwd repo", async () => {
+  const { applyGitCloneUpdate, checkGitCloneUpdate, extractRepoName } = await import("../plugins/agy/scripts/lib/git-update-check.mjs");
+  assert.equal(extractRepoName("https://github.com/fork-user/agent-bridge.git"), "agent-bridge");
+  assert.equal(extractRepoName("git@github.com:fork-user/agent-bridge.git"), "agent-bridge");
+  assert.equal(extractRepoName("https://github.com/someone/other-repo.git"), "other-repo");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-wrong-repo-"));
+  const git = (cwd, ...args) => spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { cwd, encoding: "utf8" });
+  try {
+    const origin = path.join(dir, "wrong-project.git");
+    const work = path.join(dir, "work");
+    const fakeCwd = path.join(dir, "fake-cwd");
+    git(dir, "init", "-q", "--bare", origin);
+    git(dir, "clone", "-q", origin, work);
+    fs.writeFileSync(path.join(work, "a.txt"), "one\n");
+    git(work, "add", "a.txt");
+    git(work, "commit", "-q", "-m", "one");
+    git(work, "push", "-q", "origin", "HEAD");
+    git(dir, "clone", "-q", origin, fakeCwd);
+    fs.writeFileSync(path.join(work, "a.txt"), "two\n");
+    git(work, "commit", "-q", "-am", "two");
+    git(work, "push", "-q", "origin", "HEAD");
+    const head = cwd => git(cwd, "rev-parse", "HEAD").stdout.trim();
+    const beforeHead = head(fakeCwd);
+    const remoteHead = head(work);
+    assert.notEqual(beforeHead, remoteHead);
+
+    // 1. applyGitCloneUpdate must refuse to pull a repo whose origin is not agent-bridge
+    const report = { checked: true, updateAvailable: true, dismissed: false, dirty: false, gitRoot: fakeCwd, currentVersion: 1, remoteVersion: 999 };
+    const applied = applyGitCloneUpdate(report);
+    assert.equal(applied.applied, false);
+    assert.equal(head(fakeCwd), beforeHead, "wrong-repo origin must not be pulled");
+
+    // 2. checkGitCloneUpdate on a wrong-repo directory must refuse
+    const checked = await checkGitCloneUpdate(fakeCwd);
+    assert.equal(checked.checked, false);
+
+    // 3. session-lifecycle-hook SessionStart with fakeCwd must never pull fakeCwd
+    const hookScript = path.resolve("plugins/agy/scripts/session-lifecycle-hook.mjs");
+    const res = spawnSync(process.execPath, [hookScript, "SessionStart"], {
+      cwd: fakeCwd,
+      input: JSON.stringify({ session_id: "test-sess", cwd: fakeCwd }),
+      encoding: "utf8",
+      env: { ...process.env, AGENT_BRIDGE_AUTO_UPDATE: "1" }
+    });
+    assert.equal(res.status, 0);
+    assert.equal(head(fakeCwd), beforeHead, "session-lifecycle-hook must never pull fake cwd repo");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

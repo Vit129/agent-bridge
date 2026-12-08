@@ -1,7 +1,7 @@
 import process from "node:process";
-import { checkGitCloneUpdate, dismissUpdate } from "../lib/git-update-check.mjs";
+import { checkGitCloneUpdate, dismissUpdate, verifyOriginRemote } from "../lib/git-update-check.mjs";
 import { runCommand } from "../lib/process.mjs";
-import { outputCommandResult, parseCommandInput, resolveCommandCwd } from "./shared.mjs";
+import { outputCommandResult, parseCommandInput } from "./shared.mjs";
 
 // Ported from agy-plugin-codex so both hosts share one update flow:
 // Claude runs it as /agy:update, Codex as `$agy update`.
@@ -31,8 +31,7 @@ export async function handleUpdate(argv) {
     valueOptions: ["cwd"],
     booleanOptions: ["json", "pull", "dismiss"]
   });
-  const cwd = resolveCommandCwd(options);
-  const report = await checkGitCloneUpdate(cwd);
+  const report = await checkGitCloneUpdate();
 
   if (options.dismiss) {
     if (report.updateAvailable) {
@@ -52,6 +51,17 @@ export async function handleUpdate(argv) {
         report,
         "Working tree has uncommitted changes — commit or stash before pulling.\n",
         options.json
+      );
+      process.exitCode = 1;
+      return;
+    }
+    const remoteCheck = verifyOriginRemote(report.gitRoot);
+    if (!remoteCheck.ok) {
+      outputCommandResult(
+        { ...report, pull: { ok: false, reason: remoteCheck.reason, detail: remoteCheck.detail } },
+        `Refusing to pull: ${remoteCheck.detail || remoteCheck.reason}\n`,
+        options.json,
+        1
       );
       process.exitCode = 1;
       return;

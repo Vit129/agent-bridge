@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import { isWorkingTreeDirty } from "./git.mjs";
 import { runCommand } from "./process.mjs";
@@ -9,11 +10,63 @@ import { runCommand } from "./process.mjs";
 // Bump alongside version.json at the repo root whenever a feature ships.
 export const CURRENT_VERSION = 43;
 
+const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO = "Vit129/agent-bridge";
 const VERSION_URL = `https://raw.githubusercontent.com/${REPO}/main/version.json`;
 const FETCH_TIMEOUT_MS = 2500;
 const CONFIG_DIR = path.join(os.homedir(), ".config", "agent-bridge");
 const DISMISS_FILE = path.join(CONFIG_DIR, "update-dismissed");
+
+export function extractRepoName(remoteUrl) {
+  const trimmed = String(remoteUrl ?? "").trim().replace(/\/+$/, "").replace(/\.git$/i, "");
+  if (!trimmed) {
+    return "";
+  }
+  const parts = trimmed.split(/[/:]/).filter(Boolean);
+  return parts[parts.length - 1] ?? "";
+}
+
+function getExpectedRepoName() {
+  try {
+    const pkgPath = path.resolve(PLUGIN_DIR, "../../../package.json");
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+      const repoField = typeof pkg.repository === "string" ? pkg.repository : pkg.repository?.url;
+      const fromPkg = extractRepoName(repoField);
+      if (fromPkg) {
+        return fromPkg;
+      }
+    }
+  } catch {
+    // Fall back to VERSION_URL when package.json is absent (e.g. marketplace cache).
+  }
+  return new URL(VERSION_URL).pathname.split("/").filter(Boolean)[1];
+}
+
+export function verifyOriginRemote(gitRoot, { run = runCommand } = {}) {
+  if (!gitRoot) {
+    return { ok: false, reason: "not-a-git-checkout" };
+  }
+  const result = run("git", ["remote", "get-url", "origin"], { cwd: gitRoot });
+  if (result.error || result.status !== 0) {
+    return {
+      ok: false,
+      reason: "missing-origin-remote",
+      detail: (result.stderr || result.error?.message || "").trim()
+    };
+  }
+  const remoteUrl = (result.stdout || "").trim();
+  const expected = getExpectedRepoName();
+  const actual = extractRepoName(remoteUrl);
+  if (!actual || actual.toLowerCase() !== expected.toLowerCase()) {
+    return {
+      ok: false,
+      reason: "wrong-repo",
+      detail: `origin "${remoteUrl}" does not match repository "${expected}"`
+    };
+  }
+  return { ok: true, remoteUrl, repoName: actual };
+}
 
 function findGitRoot(startDir) {
   const result = runCommand("git", ["rev-parse", "--show-toplevel"], { cwd: startDir });
@@ -67,10 +120,14 @@ function writeDismissedVersion(version) {
 // when found, either reports it (dirty tree) or hands the caller enough to
 // ask the user for confirmation before pulling (clean tree). Never pulls
 // itself; the session-start hook pulls through applyGitCloneUpdate unless AGENT_BRIDGE_AUTO_UPDATE=0 — see commands/update.md (Claude) or codex/skills/agy/SKILL.md (Codex) for the confirm-then-pull step.
-export async function checkGitCloneUpdate(startDir) {
+export async function checkGitCloneUpdate(startDir = PLUGIN_DIR) {
   const gitRoot = findGitRoot(startDir);
   if (!gitRoot) {
     return { checked: false, reason: "not-a-git-checkout" };
+  }
+  const remoteCheck = verifyOriginRemote(gitRoot);
+  if (!remoteCheck.ok) {
+    return { checked: false, gitRoot, reason: remoteCheck.reason, detail: remoteCheck.detail };
   }
 
   const remote = await fetchRemoteVersion();
@@ -121,6 +178,10 @@ export function applyGitCloneUpdate(report, { run = runCommand } = {}) {
   }
   if (report.dirty) {
     return { applied: false, reason: "dirty-tree" };
+  }
+  const remoteCheck = verifyOriginRemote(report.gitRoot, { run });
+  if (!remoteCheck.ok) {
+    return { applied: false, reason: remoteCheck.reason, detail: remoteCheck.detail };
   }
   const result = run("git", ["pull", "--ff-only"], { cwd: report.gitRoot });
   if (result.error || result.status !== 0) {
