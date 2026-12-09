@@ -8,8 +8,11 @@ import { fileURLToPath } from "node:url";
 
 import { describeSurface, runClaudeAvailability, runClaudePrompt, selectClaudeModel } from "./lib/claude.mjs";
 import {
+  collectProtectedTestFiles,
+  DEFAULT_VERIFY_TIMEOUT_MS,
   detectVerifyCommand,
   hashFiles,
+  parseDurationMs,
   parseTestList,
   renderHandoffReport,
   runHandoffLoop
@@ -242,7 +245,9 @@ async function executeReview(workspaceRoot, request, jobId) {
 
 async function executeHandoff(workspaceRoot, request, jobId) {
   const testFiles = request.testFiles ?? [];
-  const testHashes = hashFiles(workspaceRoot, testFiles);
+  const protectedFiles = collectProtectedTestFiles(workspaceRoot, testFiles);
+  const testHashes = hashFiles(workspaceRoot, protectedFiles);
+  const verifyTimeoutMs = request.verifyTimeoutMs ?? DEFAULT_VERIFY_TIMEOUT_MS;
   const loopResult = await runHandoffLoop({
     prompt: request.prompt,
     verifyCommand: request.verifyCommand,
@@ -258,13 +263,22 @@ async function executeHandoff(workspaceRoot, request, jobId) {
         resume: opts.resume
       }),
     runVerify: (cmd) => {
-      const r = spawnSync("sh", ["-c", cmd], { cwd: workspaceRoot, encoding: "utf8", maxBuffer: 2 * 1024 * 1024 });
+      const r = spawnSync("sh", ["-c", cmd], {
+        cwd: workspaceRoot,
+        encoding: "utf8",
+        maxBuffer: 2 * 1024 * 1024,
+        timeout: verifyTimeoutMs,
+        killSignal: "SIGTERM"
+      });
+      const timedOut = r.error?.code === "ETIMEDOUT";
+      const timeoutNote = timedOut ? `\nVerification command timed out after ${verifyTimeoutMs}ms.` : "";
       return {
-        exitCode: r.status ?? 1,
-        output: `${r.stdout ?? ""}\n${r.stderr ?? ""}`.trim()
+        exitCode: timedOut ? 124 : (r.status ?? 1),
+        timedOut,
+        output: `${r.stdout ?? ""}\n${r.stderr ?? ""}${timeoutNote}`.trim()
       };
     },
-    rehash: () => hashFiles(workspaceRoot, testFiles)
+    rehash: () => hashFiles(workspaceRoot, protectedFiles)
   });
 
   const diffStat = gitText(["diff", "--stat"], workspaceRoot).stdout;
@@ -662,6 +676,7 @@ async function handleHandoff(options, positionals) {
       .filter(Boolean)
       .join("\n"),
     verifyCommand,
+    verifyTimeoutMs: parseDurationMs(options["verify-timeout"], DEFAULT_VERIFY_TIMEOUT_MS),
     testFiles,
     maxFixups,
     model: picked.model,

@@ -7,6 +7,7 @@ import test from "node:test";
 
 import {
   changedFiles,
+  collectProtectedTestFiles,
   detectVerifyCommand,
   HANDOFF_STATUS,
   hashFiles,
@@ -257,5 +258,30 @@ test("[TC-CFA-12][BE-IT] a job cancelled while queued is not run by its worker",
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
     fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("[TC-CFA-13][BE-BL] cc-for-agy handoff hashes package.json and test helpers and checks tampering on early exit", async () => {
+  const early = await runHandoffLoop({
+    prompt: "do it",
+    verifyCommand: "npm test",
+    maxFixups: 1,
+    testHashes: { "package.json": "h1" },
+    runClaude: async () => ({ exitCode: 1, sessionId: "s1", text: "" }),
+    runVerify: async () => ({ exitCode: 0, output: "ok" }),
+    rehash: () => ({ "package.json": "h2" })
+  });
+  assert.equal(early.status, HANDOFF_STATUS.TEST_FILES_MODIFIED);
+  assert.deepEqual(early.modifiedTests, ["package.json"]);
+
+  const repo = makeTempGitRepo("feat/tamper");
+  try {
+    fs.mkdirSync(path.join(repo, "tests", "helpers"), { recursive: true });
+    fs.writeFileSync(path.join(repo, "tests", "helpers", "util.mjs"), "export {};\n");
+    const files = collectProtectedTestFiles(repo, []);
+    assert.ok(files.includes("package.json"));
+    assert.ok(files.includes("tests/helpers/util.mjs"));
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
   }
 });
