@@ -1,0 +1,18 @@
+tests/agent-usage-preserve.test.mjs
+  h_d82339d8725694 93-96
+tests/cc-for-agy-handoff-and-jobs.test.mjs
+  h_d82339d8725694 295,306-314
+tests/handoff.test.mjs
+  h_d82339d8725694 217,223-231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dfce53a9638ade0fd883a75bd8e71879d2ace7bb",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
