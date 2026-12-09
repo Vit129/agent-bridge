@@ -1,0 +1,24 @@
+plugins/agy/scripts/features/handoff.mjs
+  h_d82339d8725694 8,15-16,21-23,25-27,29-31,56-57,74-75,84,88,97,99,130
+plugins/agy/scripts/lib/handoff.mjs
+  h_d82339d8725694 36-128,168-170,173-175,178,184-185,188-190,196
+plugins/cc-for-agy/scripts/claude-companion.mjs
+  h_d82339d8725694 11-12,15,248-250,266-274,276-278,281,679
+plugins/cc-for-agy/scripts/lib/handoff.mjs
+  h_d82339d8725694 34-124,171-172,178-180,198-200,206
+tests/cc-for-agy-handoff-and-jobs.test.mjs
+  h_d82339d8725694 10,263-287
+tests/handoff.test.mjs
+  h_d82339d8725694 11,17,170-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b1e94942976e1dbb1b0ff766f3d37c639ce043dc",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
