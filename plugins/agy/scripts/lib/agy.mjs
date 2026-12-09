@@ -10,6 +10,7 @@ import { parseAgyJsonOutput, progressFromStreamLine } from "./usage.mjs";
 
 export const RECURSION_GUARD_ENV = "CC_PLUGIN_AGY_ACTIVE";
 
+// Guards Claude->agy->Claude->agy loops; unset on agy children so agy->Claude remains allowed.
 export function assertNotRecursiveAgy(env = process.env) {
   if (env?.[RECURSION_GUARD_ENV] === "1") {
     throw new Error(`Blocked recursive agy invocation (${RECURSION_GUARD_ENV}=1).`);
@@ -203,16 +204,21 @@ function recordAgyQuotaCooldownIfNeeded(result, options = {}) {
   return result;
 }
 
+function appendParsedError(stderr, parsed) {
+  if (!parsed?.error || stderr.includes(parsed.error)) return stderr;
+  const sep = stderr && !stderr.endsWith("\n") ? "\n" : "";
+  return `${stderr}${sep}${parsed.error}\n`;
+}
+
 // The stream's result event carries token usage; `stdout` is unwrapped back to the
 // plain reply so callers that render text keep working.
 function unwrapJsonResult(result, options) {
   const parsed = parseAgyJsonOutput(result.stdout);
   if (!parsed) return recordAgyQuotaCooldownIfNeeded({ ...result, usage: null, conversationId: null }, options);
-  const errorNote = parsed.error && !result.stderr.includes(parsed.error) ? `${parsed.error}\n` : "";
   return recordAgyQuotaCooldownIfNeeded({
     ...result,
     stdout: parsed.response,
-    stderr: result.stderr + errorNote,
+    stderr: appendParsedError(result.stderr, parsed),
     conversationId: parsed.conversationId,
     usage: {
       model: options.model ?? null,
@@ -288,7 +294,9 @@ export async function runAgyTask(cwd, prompt, options = {}) {
         return;
       }
       const parsed = effectivePrompt ? parseAgyJsonOutput(raw.stdout) : null;
-      const unwrapped = parsed ? { ...raw, stdout: parsed.response } : raw;
+      const unwrapped = parsed
+        ? { ...raw, stdout: parsed.response, stderr: appendParsedError(raw.stderr, parsed) }
+        : raw;
       resolve(recordAgyQuotaCooldownIfNeeded({ ...unwrapped, usage: null, conversationId: null }, options));
     });
   });
@@ -319,11 +327,12 @@ export function runAgyTaskSync(cwd, prompt, options = {}) {
 
   const rawStdout = result.stdout ?? "";
   const parsed = effectivePrompt ? parseAgyJsonOutput(rawStdout) : null;
+  const rawStderr = withSignalNote(result.stderr ?? "", result.signal);
 
   return {
     exitCode: exitCodeOf(result),
     stdout: parsed ? parsed.response : rawStdout,
-    stderr: withSignalNote(result.stderr ?? "", result.signal),
+    stderr: appendParsedError(rawStderr, parsed),
     timedOut: false
   };
 }

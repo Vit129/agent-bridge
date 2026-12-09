@@ -243,6 +243,25 @@ async function executeReview(workspaceRoot, request, jobId) {
   return { res, rendered };
 }
 
+export function runVerifyCommand(workspaceRoot, cmd, options = {}) {
+  const verifyTimeoutMs = options.timeoutMs ?? DEFAULT_VERIFY_TIMEOUT_MS;
+  const r = spawnSync("sh", ["-c", cmd], {
+    cwd: workspaceRoot,
+    encoding: "utf8",
+    maxBuffer: 2 * 1024 * 1024,
+    timeout: verifyTimeoutMs,
+    killSignal: "SIGTERM"
+  });
+  const timedOut = r.error?.code === "ETIMEDOUT";
+  const timeoutNote = timedOut ? `\nVerification command timed out after ${verifyTimeoutMs}ms.` : "";
+  const errorNote = !timedOut && r.error ? `\n${r.error.message}` : "";
+  return {
+    exitCode: timedOut ? 124 : (r.status ?? 1),
+    timedOut,
+    output: `${r.stdout ?? ""}\n${r.stderr ?? ""}${timeoutNote}${errorNote}`.trim()
+  };
+}
+
 async function executeHandoff(workspaceRoot, request, jobId) {
   const testFiles = request.testFiles ?? [];
   const protectedFiles = collectProtectedTestFiles(workspaceRoot, testFiles);
@@ -262,22 +281,7 @@ async function executeHandoff(workspaceRoot, request, jobId) {
         persist: true,
         resume: opts.resume
       }),
-    runVerify: (cmd) => {
-      const r = spawnSync("sh", ["-c", cmd], {
-        cwd: workspaceRoot,
-        encoding: "utf8",
-        maxBuffer: 2 * 1024 * 1024,
-        timeout: verifyTimeoutMs,
-        killSignal: "SIGTERM"
-      });
-      const timedOut = r.error?.code === "ETIMEDOUT";
-      const timeoutNote = timedOut ? `\nVerification command timed out after ${verifyTimeoutMs}ms.` : "";
-      return {
-        exitCode: timedOut ? 124 : (r.status ?? 1),
-        timedOut,
-        output: `${r.stdout ?? ""}\n${r.stderr ?? ""}${timeoutNote}`.trim()
-      };
-    },
+    runVerify: (cmd) => runVerifyCommand(workspaceRoot, cmd, { timeoutMs: verifyTimeoutMs }),
     rehash: () => hashFiles(workspaceRoot, protectedFiles)
   });
 
@@ -763,7 +767,10 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
-  process.exitCode = 1;
-});
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  main().catch((err) => {
+    process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+    process.exitCode = 1;
+  });
+}

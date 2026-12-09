@@ -488,3 +488,31 @@ test("[TC-LIB-26][BE-IT] agy refuses to start when CC_PLUGIN_AGY_ACTIVE=1", asyn
   assert.notEqual(r.status, 0);
   assert.match(r.stderr + r.stdout, /CC_PLUGIN_AGY_ACTIVE=1/);
 });
+
+test("[TC-LIB-27][BE-IT] runAgyTaskSync and runAgyTask({ jsonOutput: false }) surface parsed.error in stderr", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, async () => {
+  const tmpBase = path.resolve(".tmp");
+  fs.mkdirSync(tmpBase, { recursive: true });
+  const root = fs.mkdtempSync(path.join(tmpBase, "agy-err-envelope-"));
+  const stub = path.join(root, "agy");
+  fs.writeFileSync(
+    stub,
+    `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ event: "result", result: { status: "error", response: "", error: "Upstream quota exceeded" } }) + "\\n");\nprocess.exit(1);\n`,
+    { mode: 0o755 }
+  );
+  const previousPath = process.env.PATH;
+  process.env.PATH = `${root}${path.delimiter}${previousPath}`;
+  try {
+    const asyncRes = await runAgyTask(root, "hello", { jsonOutput: false });
+    assert.equal(asyncRes.exitCode, 1);
+    assert.equal(asyncRes.stdout, "");
+    assert.match(asyncRes.stderr, /Upstream quota exceeded/);
+
+    const syncRes = runAgyTaskSync(root, "hello");
+    assert.equal(syncRes.exitCode, 1);
+    assert.equal(syncRes.stdout, "");
+    assert.match(syncRes.stderr, /Upstream quota exceeded/);
+  } finally {
+    process.env.PATH = previousPath;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

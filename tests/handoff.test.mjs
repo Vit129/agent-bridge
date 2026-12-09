@@ -11,6 +11,7 @@ import {
   collectProtectedTestFiles,
   detectVerifyCommand,
   hashFiles,
+  parseDurationMs,
   parseTestList,
   runHandoffLoop
 } from "../plugins/agy/scripts/lib/handoff.mjs";
@@ -249,6 +250,41 @@ process.stdout.write(JSON.stringify({ event: "result", result: { conversation_id
     assert.ok(lines[1].includes("--conversation"));
     assert.ok(lines[1].includes("conv-123"));
     assert.ok(!lines[1].includes("--continue"));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("[TC-HND-14][BE-UT] parseDurationMs parses units, bare ms, and rejects invalid or non-positive values", () => {
+  assert.equal(parseDurationMs(undefined, 9000), 9000);
+  assert.equal(parseDurationMs(null, 9000), 9000);
+  assert.equal(parseDurationMs("", 9000), 9000);
+  assert.equal(parseDurationMs("500"), 500);
+  assert.equal(parseDurationMs("500ms"), 500);
+  assert.equal(parseDurationMs("30s"), 30_000);
+  assert.equal(parseDurationMs("1.5s"), 1500);
+  assert.equal(parseDurationMs("5m"), 300_000);
+  assert.equal(parseDurationMs("2M"), 120_000);
+  assert.equal(parseDurationMs("1h"), 3_600_000);
+  assert.throws(() => parseDurationMs("abc"), /Invalid duration/);
+  assert.throws(() => parseDurationMs("10d"), /Invalid duration/);
+  assert.throws(() => parseDurationMs("0"), /Invalid duration/);
+  assert.throws(() => parseDurationMs("0ms"), /Duration must be positive/);
+  assert.throws(() => parseDurationMs("-5s"), /Invalid duration/);
+});
+
+test("[TC-HND-15][BE-IT] handoff CLI wires --verify-timeout to verification command and rejects invalid values", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, () => {
+  const { root, repo, bin } = makeRepo();
+  const env = { ...process.env, AI_QUOTA_DIR: root, PATH: `${bin}${path.delimiter}${process.env.PATH}`, CLAUDE_PLUGIN_DATA: path.join(root, "data") };
+  try {
+    const bad = runCompanion(env, repo, ["--verify", "true", "--verify-timeout", "0s", "make it pass"]);
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr + bad.stdout, /Duration must be positive/);
+
+    const hangCmd = `"${process.execPath}" -e "setTimeout(() => {}, 10000)"`;
+    const result = runCompanion(env, repo, ["--verify", hangCmd, "--verify-timeout", "150ms", "--fixups", "0", "make it pass"]);
+    assert.equal(result.status, 4, result.stdout + result.stderr);
+    assert.match(result.stdout + result.stderr, /Verification command timed out after 150ms\./);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
