@@ -3,6 +3,15 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.8.0] - 2026-12-09
+
+### Fixed
+- Pass prompt via stream-json stdin and block recursive CC_PLUGIN_AGY_ACTIVE calls ([`388971b`](https://github.com/Vit129/agent-bridge/commit/388971bbe203bd0dd08b92c08f1b93a1c1acac5d))
+- Harden test tamper detection, verify timeout, and conversation resume ([`b1e9494`](https://github.com/Vit129/agent-bridge/commit/b1e94942976e1dbb1b0ff766f3d37c639ce043dc))
+- Address round5 review findings on bridge hardening ([`ce02993`](https://github.com/Vit129/agent-bridge/commit/ce02993cb00b64fe8b84e4187b48a8ca4151533d))
+- Verify-timeout tests clean up on Windows ([`b3002fd`](https://github.com/Vit129/agent-bridge/commit/b3002fdbb047ed7b36f2e36b8160250f7e691cbe))
+- Handle Windows EBUSY cleanup and POSIX mode check ([`dfce53a`](https://github.com/Vit129/agent-bridge/commit/dfce53a9638ade0fd883a75bd8e71879d2ace7bb))
+
 ## [2.7.2] - 2026-12-08
 
 ### Fixed
