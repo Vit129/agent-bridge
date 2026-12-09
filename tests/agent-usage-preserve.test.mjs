@@ -89,9 +89,11 @@ test('[TC-AGU-135][BE-BL] first sight stages credentials with 0700/0600, refresh
   assert.equal(first.staged.includes('claude'), true);
 
   const stageDir = path.join(directory, 'account-snapshots', 'claude');
-  assert.equal((await stat(stageDir)).mode & 0o777, 0o700);
   const stagedCreds = path.join(stageDir, '.credentials.json');
-  assert.equal((await stat(stagedCreds)).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') {
+    assert.equal((await stat(stageDir)).mode & 0o777, 0o700);
+    assert.equal((await stat(stagedCreds)).mode & 0o777, 0o600);
+  }
   const firstMtime = (await stat(stagedCreds)).mtimeMs;
 
   // Unchanged identity & unchanged file stats: staging is not rewritten.

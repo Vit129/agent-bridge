@@ -8,12 +8,15 @@ import test from "node:test";
 import {
   changedFiles,
   collectProtectedTestFiles,
+  DEFAULT_VERIFY_TIMEOUT_MS,
   detectVerifyCommand,
   HANDOFF_STATUS,
   hashFiles,
+  parseDurationMs,
   parseTestList,
   runHandoffLoop
 } from "../plugins/cc-for-agy/scripts/lib/handoff.mjs";
+import { runVerifyCommand } from "../plugins/cc-for-agy/scripts/claude-companion.mjs";
 import { appendUsageLog, formatUsage, listJobs, readJobFile, resolveJobLogFile, resolveStateDir, sumUsage, upsertJob, writeJobFile } from "../plugins/cc-for-agy/scripts/lib/state.mjs";
 
 const COMPANION = path.resolve("plugins/cc-for-agy/scripts/claude-companion.mjs");
@@ -283,5 +286,78 @@ test("[TC-CFA-13][BE-BL] cc-for-agy handoff hashes package.json and test helpers
     assert.ok(files.includes("tests/helpers/util.mjs"));
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("[TC-CFA-14][BE-IT] cc-for-agy runVerifyCommand surfaces timeout and non-timeout spawn errors", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-verify-"));
+  try {
+    const timedOut = runVerifyCommand(dir, `"${process.execPath}" -e "setTimeout(() => {}, 400)"`, { timeoutMs: 100 });
+    assert.equal(timedOut.exitCode, 124);
+    assert.equal(timedOut.timedOut, true);
+    assert.match(timedOut.output, /timed out after 100ms/i);
+
+    const missingCwd = runVerifyCommand(path.join(dir, "missing-subdir"), "echo ok", { timeoutMs: 5000 });
+    assert.notEqual(missingCwd.exitCode, 0);
+    assert.equal(missingCwd.timedOut, false);
+    assert.match(missingCwd.output, /ENOENT/);
+  } finally {
+    // On Windows the timeout kills cmd.exe but not the node grandchild, which keeps this dir busy until it exits.
+    for (let i = 0; i < 20; i++) {
+      try {
+        fs.rmSync(dir, { recursive: true, force: true });
+        break;
+      } catch (err) {
+        if ((err?.code !== "EBUSY" && err?.code !== "EPERM") || i === 19) throw err;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+      }
+    }
+  }
+});
+
+test("[TC-CFA-15][BE-UT] cc-for-agy parseDurationMs parses units and rejects invalid or non-positive values", () => {
+  assert.equal(parseDurationMs(undefined, 1234), 1234);
+  assert.equal(parseDurationMs("500ms"), 500);
+  assert.equal(parseDurationMs("30s"), 30_000);
+  assert.equal(parseDurationMs("5m"), 300_000);
+  assert.equal(parseDurationMs("1h"), 3_600_000);
+  assert.equal(parseDurationMs("250"), 250);
+  assert.throws(() => parseDurationMs("abc"), /Invalid duration/);
+  assert.throws(() => parseDurationMs("0"), /Invalid duration/);
+  assert.throws(() => parseDurationMs("0ms"), /Duration must be positive/);
+  assert.throws(() => parseDurationMs("-5s"), /Invalid duration/);
+});
+
+test("[TC-CFA-16][BE-IT] cc-for-agy handoff wires --verify-timeout through CLI and rejects invalid values", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, () => {
+  const repo = makeTempGitRepo("feat/verify-timeout");
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "cc-stub-"));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-data-"));
+  const stub = path.join(bin, "claude");
+  fs.writeFileSync(
+    stub,
+    `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({ result: "done", is_error: false, session_id: "s1" }) + "\\n");\n`,
+    { mode: 0o755 }
+  );
+  const env = { ...process.env, CLAUDE_BIN: stub, PLUGIN_DATA: dataDir, AI_QUOTA_DIR: dataDir };
+  try {
+    const bad = spawnSync(process.execPath, [COMPANION, "handoff", "--cwd", repo, "--route", "off", "--verify", "true", "--verify-timeout", "0s", "do it"], {
+      encoding: "utf8",
+      env
+    });
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr + bad.stdout, /Duration must be positive/);
+
+    const hangCmd = `"${process.execPath}" -e "setTimeout(() => {}, 10000)"`;
+    const res = spawnSync(
+      process.execPath,
+      [COMPANION, "handoff", "--cwd", repo, "--route", "off", "--verify", hangCmd, "--verify-timeout", "150ms", "--fixups", "0", "do it"],
+      { encoding: "utf8", env }
+    );
+    assert.equal(res.status, 4, res.stdout + res.stderr);
+    assert.match(res.stdout + res.stderr, /Verification command timed out after 150ms\./);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+    fs.rmSync(bin, { recursive: true, force: true });
+    fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
