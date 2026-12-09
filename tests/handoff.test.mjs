@@ -214,13 +214,21 @@ test("[TC-HND-11][BE-IT] handoff hashes package.json and test helpers and catche
 test("[TC-HND-12][BE-IT] runVerifyCommand kills hung verify commands on timeout", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-verify-timeout-"));
   try {
-    const res = runVerifyCommand(dir, `"${process.execPath}" -e "setTimeout(() => {}, 3000)"`, { timeoutMs: 100 });
+    const res = runVerifyCommand(dir, `"${process.execPath}" -e "setTimeout(() => {}, 400)"`, { timeoutMs: 100 });
     assert.notEqual(res.exitCode, 0);
     assert.equal(res.timedOut, true);
     assert.match(res.output, /timed out/i);
   } finally {
     // On Windows the timeout kills cmd.exe but not the node grandchild, which keeps this dir busy until it exits.
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    for (let i = 0; i < 20; i++) {
+      try {
+        fs.rmSync(dir, { recursive: true, force: true });
+        break;
+      } catch (err) {
+        if ((err?.code !== "EBUSY" && err?.code !== "EPERM") || i === 19) throw err;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+      }
+    }
   }
 });
 
