@@ -8,6 +8,22 @@ import { binaryAvailable } from "./process.mjs";
 import { classifyQuotaError, recordCooldown, resolveAgyPool } from "./quota-state.mjs";
 import { parseAgyJsonOutput, progressFromStreamLine } from "./usage.mjs";
 
+export const RECURSION_GUARD_ENV = "CC_PLUGIN_AGY_ACTIVE";
+
+export function assertNotRecursiveAgy(env = process.env) {
+  if (env?.[RECURSION_GUARD_ENV] === "1") {
+    throw new Error(`Blocked recursive agy invocation (${RECURSION_GUARD_ENV}=1).`);
+  }
+}
+
+export function resolveEffectivePrompt(prompt, options = {}) {
+  return prompt || (options.resumeLast ? "Continue." : "");
+}
+
+export function formatStreamJsonPrompt(prompt) {
+  return `${JSON.stringify({ event: "user", message: { role: "user", content: String(prompt) } })}\n`;
+}
+
 const HOMEBREW_PREFIXES = ["/opt/homebrew/bin", "/usr/local/bin"];
 
 // Resolve agy from PATH first, then from the places package managers link it.
@@ -163,12 +179,11 @@ export function buildAgyArgs(prompt, options = {}) {
     args.push("--print-timeout", options.printTimeout);
   }
 
-  const effectivePrompt = prompt || (options.resumeLast ? "Continue." : "");
-  if (effectivePrompt && options.jsonOutput) {
-    args.push("--output-format", "stream-json");
-  }
+  const effectivePrompt = resolveEffectivePrompt(prompt, options);
   if (effectivePrompt) {
-    args.push("--print", effectivePrompt);
+    // Pass the prompt over stdin as stream-json rather than argv so it is not
+    // exposed in process listings (`ps`) and cannot hit OS E2BIG limits.
+    args.push("--input-format", "stream-json", "--output-format", "stream-json");
   }
 
   return args;
@@ -212,21 +227,30 @@ function unwrapJsonResult(result, options) {
 }
 
 export async function runAgyTask(cwd, prompt, options = {}) {
-  const jsonOutput = options.jsonOutput ?? true;
-  const args = buildAgyArgs(prompt, { ...options, jsonOutput });
   const env = options.env ?? process.env;
+  assertNotRecursiveAgy(env);
+  const jsonOutput = options.jsonOutput ?? true;
+  const effectivePrompt = resolveEffectivePrompt(prompt, options);
+  const args = buildAgyArgs(prompt, { ...options, jsonOutput });
 
   if (!args.length) {
     throw new Error("No prompt or action provided for agy.");
   }
 
   return new Promise((resolve) => {
-      const child = spawn(agyCommand(), args, {
-        cwd: cwd || process.cwd(),
-        // Claude's companion has already made the quota decision for this delegation.
-        env: options.routeOff || env.CLAUDECODE ? { ...env, CC_PLUGIN_AGY_ROUTE: "off" } : env,
-        stdio: ["ignore", "pipe", "pipe"]
+    const child = spawn(agyCommand(), args, {
+      cwd: cwd || process.cwd(),
+      // Claude's companion has already made the quota decision for this delegation.
+      env: options.routeOff || env.CLAUDECODE ? { ...env, CC_PLUGIN_AGY_ROUTE: "off" } : env,
+      stdio: [effectivePrompt ? "pipe" : "ignore", "pipe", "pipe"]
+    });
+
+    if (effectivePrompt && child.stdin) {
+      child.stdin.on("error", () => {
+        // Ignore EPIPE if agy exits before reading stdin; close handler reports status/stderr.
       });
+      child.stdin.end(formatStreamJsonPrompt(effectivePrompt));
+    }
 
     let stdout = "";
     let stderr = "";
@@ -259,21 +283,27 @@ export async function runAgyTask(cwd, prompt, options = {}) {
 
     child.on("close", (code, signal) => {
       const raw = { exitCode: exitCodeOf({ status: code, signal }), stdout, stderr: withSignalNote(stderr, signal) };
-      resolve(
-        jsonOutput
-          ? unwrapJsonResult(raw, options)
-          : recordAgyQuotaCooldownIfNeeded({ ...raw, usage: null, conversationId: null }, options)
-      );
+      if (jsonOutput) {
+        resolve(unwrapJsonResult(raw, options));
+        return;
+      }
+      const parsed = effectivePrompt ? parseAgyJsonOutput(raw.stdout) : null;
+      const unwrapped = parsed ? { ...raw, stdout: parsed.response } : raw;
+      resolve(recordAgyQuotaCooldownIfNeeded({ ...unwrapped, usage: null, conversationId: null }, options));
     });
   });
 }
 
 export function runAgyTaskSync(cwd, prompt, options = {}) {
+  const env = options.env ?? process.env;
+  assertNotRecursiveAgy(env);
+  const effectivePrompt = resolveEffectivePrompt(prompt, options);
   const args = buildAgyArgs(prompt, options);
 
   const result = spawnSync(agyCommand(), args, {
     cwd: cwd || process.cwd(),
-    env: options.env ?? process.env,
+    env,
+    input: effectivePrompt ? formatStreamJsonPrompt(effectivePrompt) : undefined,
     encoding: "utf8",
     timeout: options.timeout
   });
@@ -287,9 +317,12 @@ export function runAgyTaskSync(cwd, prompt, options = {}) {
     };
   }
 
+  const rawStdout = result.stdout ?? "";
+  const parsed = effectivePrompt ? parseAgyJsonOutput(rawStdout) : null;
+
   return {
     exitCode: exitCodeOf(result),
-    stdout: result.stdout ?? "",
+    stdout: parsed ? parsed.response : rawStdout,
     stderr: withSignalNote(result.stderr ?? "", result.signal),
     timedOut: false
   };

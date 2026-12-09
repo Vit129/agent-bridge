@@ -8,11 +8,13 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import {
+  collectProtectedTestFiles,
   detectVerifyCommand,
   hashFiles,
   parseTestList,
   runHandoffLoop
 } from "../plugins/agy/scripts/lib/handoff.mjs";
+import { runVerifyCommand } from "../plugins/agy/scripts/features/handoff.mjs";
 
 const COMPANION = fileURLToPath(new URL("../plugins/agy/scripts/agy-companion.mjs", import.meta.url));
 
@@ -161,6 +163,92 @@ test("[TC-HND-10][BE-IT] handoff command: refuses on main and on a dirty tree", 
     result = runCompanion(env, repo, ["--verify", "true", "x"]);
     assert.notEqual(result.status, 0);
     assert.match(result.stderr + result.stdout, /Refusing to hand off on main/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("[TC-HND-11][BE-IT] handoff hashes package.json and test helpers and catches tampering on early exit", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, async () => {
+  const early = await runHandoffLoop({
+    prompt: "p",
+    verifyCommand: "t",
+    maxFixups: 1,
+    testHashes: { "package.json": "h1" },
+    runAgy: scripted([{ exitCode: 1, stdout: "" }]),
+    runVerify: scripted([green]),
+    rehash: () => ({ "package.json": "h2" })
+  });
+  assert.equal(early.status.label, "TEST FILES MODIFIED");
+  assert.deepEqual(early.modifiedTests, ["package.json"]);
+
+  const { root, repo, bin, git } = makeRepo();
+  fs.mkdirSync(path.join(repo, "tests", "helpers"), { recursive: true });
+  fs.writeFileSync(path.join(repo, "package.json"), JSON.stringify({ name: "tmp", scripts: { test: "sh a.test.sh" } }));
+  fs.writeFileSync(path.join(repo, "tests", "helpers", "helper.mjs"), "export const ok = true;\n");
+  git("add", ".");
+  git("commit", "-q", "-m", "add pkg and helper");
+
+  const protectedFiles = collectProtectedTestFiles(repo, ["a.test.sh"]);
+  assert.ok(protectedFiles.includes("package.json"));
+  assert.ok(protectedFiles.includes("tests/helpers/helper.mjs"));
+  assert.ok(protectedFiles.includes("a.test.sh"));
+
+  // Fake agy tampers with package.json and exits non-zero on task runs.
+  fs.writeFileSync(
+    path.join(bin, "agy"),
+    '#!/bin/sh\nif [ "$1" = "--version" ] || [ "$1" = "models" ]; then exit 0; fi\necho "{}" > package.json\nexit 2\n'
+  );
+  fs.chmodSync(path.join(bin, "agy"), 0o755);
+  const env = { ...process.env, AI_QUOTA_DIR: root, PATH: `${bin}${path.delimiter}${process.env.PATH}`, CLAUDE_PLUGIN_DATA: path.join(root, "data") };
+  try {
+    const result = runCompanion(env, repo, ["--verify", "npm test", "--tests", "a.test.sh", "make it pass"]);
+    assert.equal(result.status, 6, result.stdout + result.stderr);
+    assert.match(result.stdout + result.stderr, /TEST FILES MODIFIED/);
+    assert.match(result.stdout + result.stderr, /package\.json/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("[TC-HND-12][BE-IT] runVerifyCommand kills hung verify commands on timeout", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-verify-timeout-"));
+  try {
+    const res = runVerifyCommand(dir, `"${process.execPath}" -e "setTimeout(() => {}, 10000)"`, { timeoutMs: 100 });
+    assert.notEqual(res.exitCode, 0);
+    assert.equal(res.timedOut, true);
+    assert.match(res.output, /timed out/i);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("[TC-HND-13][BE-IT] handoff fix-up resumes by conversation id instead of --continue when available", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, () => {
+  const { root, repo, bin } = makeRepo();
+  const seenArgs = path.join(root, "seen-args.log");
+  fs.writeFileSync(
+    path.join(bin, "agy"),
+    `#!${process.execPath}
+import fs from "node:fs";
+const argv = process.argv.slice(2);
+if (argv[0] === "--version" || argv[0] === "models") process.exit(0);
+fs.appendFileSync(${JSON.stringify(seenArgs)}, JSON.stringify(argv) + "\\n");
+if (argv.includes("--conversation")) {
+  const idx = argv.indexOf("--conversation");
+  if (argv[idx + 1] === "conv-123") fs.writeFileSync("done.txt", "ok");
+}
+process.stdout.write(JSON.stringify({ event: "result", result: { conversation_id: "conv-123", status: "SUCCESS", response: "ok", duration_seconds: 1, num_turns: 1, usage: { input_tokens: 1, output_tokens: 1, thinking_tokens: 0, cache_read_tokens: 0, total_tokens: 2 } } }) + "\\n");
+`,
+    { mode: 0o755 }
+  );
+  const env = { ...process.env, AI_QUOTA_DIR: root, PATH: `${bin}${path.delimiter}${process.env.PATH}`, CLAUDE_PLUGIN_DATA: path.join(root, "data") };
+  try {
+    const result = runCompanion(env, repo, ["--verify", "sh a.test.sh", "--tests", "a.test.sh", "make it pass"]);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const lines = fs.readFileSync(seenArgs, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    assert.equal(lines.length, 2);
+    assert.ok(lines[1].includes("--conversation"));
+    assert.ok(lines[1].includes("conv-123"));
+    assert.ok(!lines[1].includes("--continue"));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

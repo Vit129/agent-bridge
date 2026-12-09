@@ -5,23 +5,30 @@ import { runAgyTask, selectAgyModel } from "../lib/agy.mjs";
 import { applyAgyRoute } from "./route.mjs";
 import { readStdinIfPiped } from "../lib/fs.mjs";
 import { ensureGitRepository, getCurrentBranch, isWorkingTreeDirty } from "../lib/git.mjs";
-import { detectVerifyCommand, hashFiles, parseTestList, renderHandoffReport, runHandoffLoop } from "../lib/handoff.mjs";
+import { collectProtectedTestFiles, DEFAULT_VERIFY_TIMEOUT_MS, detectVerifyCommand, hashFiles, parseDurationMs, parseTestList, renderHandoffReport, runHandoffLoop } from "../lib/handoff.mjs";
 import { sumUsage } from "../lib/usage.mjs";
 import { resolveWorkspaceRoot } from "../lib/workspace.mjs";
 import { buildAgyRunOptions, buildDryRunReport, createCompanionJob, enqueueBackgroundTask, ensureAgyAvailable, ensureValidEffort, ensureValidModel, interpolateTemplate, loadPromptTemplate, outputCommandResult, parseCommandInput, renderDryRunReport, renderQueuedTaskLaunch, resolveCommandCwd, resolveCommandWorkspace, runForegroundCommand, shorten } from "./shared.mjs";
 
 export const DEFAULT_HANDOFF_PRINT_TIMEOUT = "60m";
 
-export function runVerifyCommand(cwd, command) {
+export function runVerifyCommand(cwd, command, options = {}) {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_VERIFY_TIMEOUT_MS;
   const result = spawnSync(command, {
     cwd,
     shell: true,
     encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: timeoutMs,
+    killSignal: "SIGTERM"
   });
+  const timedOut = result.error?.code === "ETIMEDOUT";
+  const timeoutNote = timedOut ? `\nVerification command timed out after ${timeoutMs}ms.` : "";
+  const errorNote = !timedOut && result.error ? `\n${result.error.message}` : "";
   return {
-    exitCode: result.status ?? 1,
-    output: `${result.stdout ?? ""}${result.stderr ?? ""}${result.error ? `\n${result.error.message}` : ""}`
+    exitCode: timedOut ? 124 : (result.status ?? 1),
+    timedOut,
+    output: `${result.stdout ?? ""}${result.stderr ?? ""}${timeoutNote}${errorNote}`
   };
 }
 
@@ -46,7 +53,8 @@ export function resolveHandoffPlan(cwd, options, requirement) {
   if (!Number.isInteger(maxFixups) || maxFixups < 0) {
     throw new Error("--fixups must be a whole number of 0 or more.");
   }
-  return { root, branch, verifyCommand, maxFixups, testFiles: parseTestList(options.tests) };
+  const verifyTimeoutMs = parseDurationMs(options["verify-timeout"], DEFAULT_VERIFY_TIMEOUT_MS);
+  return { root, branch, verifyCommand, verifyTimeoutMs, maxFixups, testFiles: parseTestList(options.tests) };
 }
 
 export function buildHandoffPrompt(requirement, plan) {
@@ -63,7 +71,8 @@ export function buildHandoffPrompt(requirement, plan) {
 export async function executeHandoffRun(request) {
   ensureAgyAvailable(request.cwd);
   const { plan, requirement } = request;
-  const testHashes = hashFiles(plan.root, plan.testFiles);
+  const protectedFiles = collectProtectedTestFiles(plan.root, plan.testFiles);
+  const testHashes = hashFiles(plan.root, protectedFiles);
   const log = (message) => request.onProgress?.({ message });
   const agyUsages = [];
 
@@ -72,11 +81,11 @@ export async function executeHandoffRun(request) {
     verifyCommand: plan.verifyCommand,
     maxFixups: plan.maxFixups,
     testHashes,
-    runAgy: (prompt, { resume }) => {
+    runAgy: (prompt, { resume, conversationId }) => {
       log(resume ? "Sending fix-up to agy." : "Handing the task to agy.");
       return runAgyTask(request.cwd, prompt, {
         ...(request.agyOptions ?? {}),
-        resumeLast: resume,
+        ...(conversationId ? { conversation: conversationId, resumeLast: false } : { resumeLast: resume }),
         onProgress: request.onProgress
       }).then((agyResult) => {
         agyUsages.push(agyResult.usage);
@@ -85,9 +94,9 @@ export async function executeHandoffRun(request) {
     },
     runVerify: (command) => {
       log(`Running ${command}.`);
-      return runVerifyCommand(request.cwd, command);
+      return runVerifyCommand(request.cwd, command, { timeoutMs: plan.verifyTimeoutMs });
     },
-    rehash: () => hashFiles(plan.root, plan.testFiles),
+    rehash: () => hashFiles(plan.root, protectedFiles),
     onProgress: log
   });
 
@@ -118,7 +127,7 @@ export async function executeHandoffRun(request) {
 
 export async function handleHandoff(argv) {
   const { options, positionals } = parseCommandInput(argv, {
-    valueOptions: ["cwd", "requirement-file", "verify", "tests", "fixups", "model", "tier", "effort", "add-dir", "log-file", "print-timeout", "route"],
+    valueOptions: ["cwd", "requirement-file", "verify", "verify-timeout", "tests", "fixups", "model", "tier", "effort", "add-dir", "log-file", "print-timeout", "route"],
     repeatableOptions: ["add-dir", "tests"],
     booleanOptions: ["json", "background", "wait", "dry-run"]
   });

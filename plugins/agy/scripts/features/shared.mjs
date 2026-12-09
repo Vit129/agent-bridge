@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { getAgyAvailability, installHint, resolveTierModel, runAgyModels } from "../lib/agy.mjs";
+import { assertNotRecursiveAgy, getAgyAvailability, installHint, resolveTierModel, runAgyModels } from "../lib/agy.mjs";
 import { parseArgs, splitRawArgumentString } from "../lib/args.mjs";
 import { DIGEST_CHAR_LIMIT, digestOutput } from "../lib/render.mjs";
 import { generateJobId, resolveJobsDir, upsertJob, writeJobFile } from "../lib/state.mjs";
@@ -109,6 +109,7 @@ export function resolveOptionalPath(cwd, value) {
 }
 
 export function buildAgyRunOptions(cwd, options = {}, config = {}) {
+  assertNotRecursiveAgy();
   const addDirs = normalizeOptionList(options["add-dir"]).map((dir) =>
     path.resolve(cwd, dir)
   );
@@ -159,6 +160,7 @@ export function isActiveJobStatus(status) {
 }
 
 export function ensureAgyAvailable(cwd) {
+  assertNotRecursiveAgy();
   const availability = getAgyAvailability(cwd);
   if (!availability.available) {
     throw new Error(

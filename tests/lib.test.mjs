@@ -441,3 +441,50 @@ test("[TC-LIB-24][BE-IT] a worker started for a job cancelled while queued exits
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("[TC-LIB-25][BE-UT] buildAgyArgs and runAgyTask pass prompt via stdin stream-json instead of argv", { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false }, async () => {
+  const secretPrompt = "SECRET_PROMPT_NEVER_IN_ARGV";
+  const args = buildAgyArgs(secretPrompt, { jsonOutput: true });
+  assert.ok(!args.includes(secretPrompt), "prompt must not appear in argv");
+  assert.ok(!args.includes("--print"), "prompt must not be passed via --print argv");
+  assert.ok(args.includes("--input-format"));
+  assert.ok(args.includes("--output-format"));
+  assert.equal(args[0], "--dangerously-skip-permissions");
+
+  const tmpBase = path.resolve(".tmp");
+  fs.mkdirSync(tmpBase, { recursive: true });
+  const root = fs.mkdtempSync(path.join(tmpBase, "agy-stdin-"));
+  const stub = path.join(root, "agy");
+  fs.writeFileSync(
+    stub,
+    `#!${process.execPath}\nimport fs from "node:fs";\nconst stdin = fs.readFileSync(0, "utf8");\nprocess.stdout.write(JSON.stringify({ argv: process.argv.slice(2), stdin }));\n`,
+    { mode: 0o755 }
+  );
+  const previousPath = process.env.PATH;
+  process.env.PATH = `${root}${path.delimiter}${previousPath}`;
+  try {
+    for (const result of [await runAgyTask(root, secretPrompt, {}), runAgyTaskSync(root, secretPrompt, {})]) {
+      assert.equal(result.exitCode, 0, result.stderr);
+      const captured = JSON.parse(result.stdout);
+      assert.ok(!captured.argv.includes(secretPrompt), "prompt must not be in child argv");
+      const line = JSON.parse(captured.stdin.trim());
+      assert.equal(line.event, "user");
+      assert.equal(line.message.role, "user");
+      assert.equal(line.message.content, secretPrompt);
+    }
+  } finally {
+    process.env.PATH = previousPath;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("[TC-LIB-26][BE-IT] agy refuses to start when CC_PLUGIN_AGY_ACTIVE=1", async () => {
+  const env = { ...process.env, CC_PLUGIN_AGY_ACTIVE: "1" };
+  await assert.rejects(() => runAgyTask(process.cwd(), "hello", { env }), /CC_PLUGIN_AGY_ACTIVE=1/);
+  assert.throws(() => runAgyTaskSync(process.cwd(), "hello", { env }), /CC_PLUGIN_AGY_ACTIVE=1/);
+
+  const companion = path.resolve(import.meta.dirname, "../plugins/agy/scripts/agy-companion.mjs");
+  const r = spawnSync(process.execPath, [companion, "task", "--route", "off", "hello"], { env, encoding: "utf8" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr + r.stdout, /CC_PLUGIN_AGY_ACTIVE=1/);
+});
