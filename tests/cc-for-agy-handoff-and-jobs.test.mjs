@@ -292,7 +292,7 @@ test("[TC-CFA-13][BE-BL] cc-for-agy handoff hashes package.json and test helpers
 test("[TC-CFA-14][BE-IT] cc-for-agy runVerifyCommand surfaces timeout and non-timeout spawn errors", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-verify-"));
   try {
-    const timedOut = runVerifyCommand(dir, `"${process.execPath}" -e "setTimeout(() => {}, 10000)"`, { timeoutMs: 100 });
+    const timedOut = runVerifyCommand(dir, `"${process.execPath}" -e "setTimeout(() => {}, 3000)"`, { timeoutMs: 100 });
     assert.equal(timedOut.exitCode, 124);
     assert.equal(timedOut.timedOut, true);
     assert.match(timedOut.output, /timed out after 100ms/i);
@@ -302,7 +302,8 @@ test("[TC-CFA-14][BE-IT] cc-for-agy runVerifyCommand surfaces timeout and non-ti
     assert.equal(missingCwd.timedOut, false);
     assert.match(missingCwd.output, /ENOENT/);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    // On Windows the timeout kills cmd.exe but not the node grandchild, which keeps this dir busy until it exits.
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   }
 });
 
