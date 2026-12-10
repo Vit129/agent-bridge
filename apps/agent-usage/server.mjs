@@ -22,6 +22,8 @@ import { claudeCreditReminderPrefix, creditReminderPrefix, planResetCreditAlerts
 import { aggregateCalls, readModelCalls, recentProviderActivity } from './usage.mjs';
 import { readState, stateDirectory, writeState } from './state.mjs';
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const defaultPort = 43127;
 const appVersion = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 const run = promisify(execFile);
@@ -236,8 +238,17 @@ export async function startServer({ port = defaultPort, env = process.env, notif
         return { ...decision, routeStatus: routeStatus(decision, autoRoute) };
       };
       const routes = { claudeToAgy: decide('agy'), agyToClaude: decide('claude') };
+      const isStaleAccountKey = key => {
+        const [provider, scope] = key.split(':', 2);
+        if (!accountProviders.includes(provider)) return false;
+        const probed = new Set(accountsForProvider(effectiveSettings, provider).filter(Boolean).map(account => account.id));
+        if (probed.has(scope)) return false;
+        const known = currentAccounts[provider].profiles.some(profile => profile.id === scope);
+        return known || uuidPattern.test(scope);
+      };
       const enabledObservations = Object.fromEntries(Object.entries(observed).filter(([key]) =>
-        key.startsWith(creditReminderPrefix) || key.startsWith(claudeCreditReminderPrefix) || providers.includes(key.split(':', 1)[0])));
+        key.startsWith(creditReminderPrefix) || key.startsWith(claudeCreditReminderPrefix) ||
+        (providers.includes(key.split(':', 1)[0]) && !isStaleAccountKey(key))));
       const quotaAlerts = planQuotaAlerts(quota, enabledObservations, { ...settings, baseline: Boolean(settingsUpdate), now: time });
       const next = settings.resetCreditReminders ? planResetCreditAlerts(quota, quotaAlerts.state, time) : { state: quotaAlerts.state, alerts: [] };
       next.alerts.unshift(...quotaAlerts.alerts);

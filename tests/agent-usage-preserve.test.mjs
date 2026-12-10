@@ -466,3 +466,27 @@ test('[TC-AGU-159][BE-UT] agy managed home login prefers the token email over a 
   const discovered = await discoverAccounts('agy', [], [{ id: '22222222-2222-4222-8222-222222222222', home }], env, 'linux');
   assert.equal(discovered.profiles.find(profile => profile.kind === 'managed').login, 'real@example.com');
 });
+
+test('[TC-AGU-160][BE-IT] alerts.json drops keys of accounts that are no longer probed (duplicate or removed)', async t => {
+  const { directory, env } = await makeTempEnv(t);
+  await writeAgyCreds(directory, { email: 'cur@example.com', token: 'tc' });
+  // A managed home that resolves to the current account is a duplicate and is not probed.
+  const dupId = '33333333-3333-4333-8333-333333333333';
+  await writeAgyCreds(path.join(directory, 'accounts', 'agy', dupId), { email: 'cur@example.com', token: 'tc' });
+  await writeFile(path.join(directory, 'accounts', 'agy', dupId, '.agent-usage-managed'), '');
+  const goneId = '44444444-4444-4444-8444-444444444444';
+  const cycle = { cycle: sec(NOW + hour), observed: 0, notified: -1 };
+  await writeFile(path.join(directory, 'settings.json'), JSON.stringify({ ...defaultSettings, providers: { ...off, agy: true } }));
+  await writeFile(path.join(directory, 'alerts.json'), JSON.stringify({
+    [`agy:${dupId}:gemini:5h`]: cycle, [`agy:${goneId}:gemini:7d`]: cycle,
+  }));
+  const server = await startServer({
+    port: 0, env, now: () => NOW, notify: async () => {},
+    probeQuota: async () => ({ captured: NOW, windows: { '5h': { remaining: 88, resetsAt: sec(NOW + hour) } } }),
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const quota = await fetch(`http://127.0.0.1:${server.address().port}/api/quota`).then(r => r.json());
+  assert.equal(quota.quota.filter(row => row.provider === 'agy').length, 1);
+  const state = JSON.parse(await readFile(path.join(directory, 'alerts.json'), 'utf8'));
+  assert.equal(Object.keys(state).some(key => key.includes(dupId) || key.includes(goneId)), false);
+});
