@@ -177,11 +177,23 @@ export async function startServer({ port = defaultPort, env = process.env, notif
           .filter(profile => profile.kind === 'manual')
           .map(profile => identityKey(provider, profile)),
       ].filter(Boolean));
-      return [provider, accounts[provider].profiles.filter(profile => {
-        if (profile.kind !== 'managed' || !profile.login || excluded.has(profile.home)) return false;
+      // One row per identity: newest preserved home first, then terminal, then id, so the pick is stable.
+      const rank = profile => {
+        const meta = readManagedMeta(profile.home);
+        return meta?.origin === 'preserved' ? Number(meta.preservedAt) || 0 : -1;
+      };
+      const candidates = accounts[provider].profiles
+        .filter(profile => profile.kind === 'managed')
+        .sort((a, b) => rank(b) - rank(a) || String(a.id).localeCompare(String(b.id)));
+      const seen = new Set();
+      return [provider, candidates.filter(profile => {
+        if (!profile.login || excluded.has(profile.home)) return false;
         if (manual.some(account => account.id === profile.id)) return false;
         const key = identityKey(provider, profile);
-        return !key || !activeKeys.has(key);
+        if (!key) return true;
+        if (activeKeys.has(key) || seen.has(key)) return false;
+        seen.add(key);
+        return true;
       })];
     }));
     return { ...settings, managedAccounts };
