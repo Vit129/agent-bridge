@@ -1,5 +1,5 @@
 import {
-  lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync,
+  lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { cliHome, defaultCliHome } from './accounts.mjs';
@@ -16,10 +16,8 @@ const credentialSpecs = {
   ],
   codex: [{ name: 'auth.json' }],
   copilot: [{ name: 'config.json' }],
-  agy: [
-    { name: 'google_accounts.json', fallbackParent: true },
-    { name: 'antigravity-oauth-token' },
-  ],
+  // ~/.gemini/google_accounts.json is shared with other Google logins; the token names the agy account.
+  agy: [{ name: 'antigravity-oauth-token' }],
 };
 
 export function identityKey(provider, identity) {
@@ -99,6 +97,11 @@ function stageSnapshot(directory, provider, sourceFiles) {
   if (!ensurePrivateDir(root)) return false;
   const stageDir = path.join(root, provider);
   if (!ensurePrivateDir(stageDir)) return false;
+  const keep = new Set(sourceFiles.map(file => file.name));
+  for (const name of readdirSync(stageDir)) {
+    const stale = path.join(stageDir, name);
+    if (!keep.has(name) && safeStatFile(stale)) rmSync(stale, { force: true });
+  }
   for (const file of sourceFiles) {
     const dest = path.join(stageDir, file.name);
     const existing = lstatSync(dest, { throwIfNoEntry: false });

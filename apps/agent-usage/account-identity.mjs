@@ -69,8 +69,8 @@ async function readCliIdentity(provider, home, env) {
   }
   if (provider === 'agy') {
     const readAgyLogin = async dir =>
-      email((await readConfig(path.join(dir, 'google_accounts.json')))?.active) ??
-      email((await readConfig(path.join(dir, 'antigravity-oauth-token')))?.id_token_email);
+      email((await readConfig(path.join(dir, 'antigravity-oauth-token')))?.id_token_email) ??
+      email((await readConfig(path.join(dir, 'google_accounts.json')))?.active);
     const login = await readAgyLogin(home);
     if (login) return { login };
     if (home !== defaultCliHome(provider, env)) {
