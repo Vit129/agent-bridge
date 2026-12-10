@@ -3,6 +3,11 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.8.3] - 2026-12-10
+
+### Fixed
+- Detect Claude login switches from the file Claude writes ([`b08cb65`](https://github.com/Vit129/agent-bridge/commit/b08cb65b6050481f8a75a448f3dfcb4f6b48b90c))
+
 ## [2.8.2] - 2026-12-10
 
 ### Fixed
