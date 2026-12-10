@@ -427,3 +427,42 @@ test('[TC-AGU-145][FE-UT] Settings accounts UI exposes preservePreviousAccounts 
   assert.match(css, /\.settings-dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/);
   assert.match(css, /\.settings-dialog::backdrop\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*contain/);
 });
+
+test('[TC-AGU-158][BE-BL] agy preserve keys on the CLI token, not the shared ~/.gemini/google_accounts.json', async t => {
+  const { directory, env } = await makeTempEnv(t);
+  const agyDir = path.join(directory, '.gemini', 'antigravity-cli');
+  await mkdir(agyDir, { recursive: true, mode: 0o700 });
+  // ~/.gemini/google_accounts.json belongs to another Google login (Gemini CLI / desktop app).
+  await writeFile(path.join(directory, '.gemini', 'google_accounts.json'), JSON.stringify({ active: 'other@example.com' }), { mode: 0o600 });
+  const writeToken = (email, token) => writeFile(path.join(agyDir, 'antigravity-oauth-token'), JSON.stringify({
+    token, auth_method: 'oauth', id_token_email: email, writer_id: 'test',
+  }), { mode: 0o600 });
+  const settings = { ...defaultSettings, preservePreviousAccounts: true };
+  const reconcile = async () => reconcilePreservedAccounts({
+    directory, env, settings, accountsByProvider: { agy: await discoverAccounts('agy', [], [], env, 'linux') },
+  });
+
+  await writeToken('a@example.com', 'tok-a');
+  await reconcile();
+  assert.deepEqual(await readdir(path.join(directory, 'account-snapshots', 'agy')), ['antigravity-oauth-token']);
+  await writeToken('b@example.com', 'tok-b');
+  const switched = await reconcile();
+  assert.equal(switched.promoted.length, 1);
+
+  const managed = managedHomes(directory, 'agy');
+  const discovered = await discoverAccounts('agy', [], managed, env, 'linux');
+  const preserved = discovered.profiles.find(profile => profile.kind === 'managed');
+  assert.equal(preserved.login, 'a@example.com');
+  assert.equal(readManagedMeta(preserved.home).identityKey, 'a@example.com');
+});
+
+test('[TC-AGU-159][BE-UT] agy managed home login prefers the token email over a mismatched google_accounts.json', async t => {
+  const { directory, env } = await makeTempEnv(t);
+  const home = path.join(directory, 'accounts', 'agy', '22222222-2222-4222-8222-222222222222');
+  const agyDir = path.join(home, '.gemini', 'antigravity-cli');
+  await mkdir(agyDir, { recursive: true });
+  await writeFile(path.join(agyDir, 'google_accounts.json'), JSON.stringify({ active: 'stale@example.com' }));
+  await writeFile(path.join(agyDir, 'antigravity-oauth-token'), JSON.stringify({ token: 't', id_token_email: 'real@example.com' }));
+  const discovered = await discoverAccounts('agy', [], [{ id: '22222222-2222-4222-8222-222222222222', home }], env, 'linux');
+  assert.equal(discovered.profiles.find(profile => profile.kind === 'managed').login, 'real@example.com');
+});
