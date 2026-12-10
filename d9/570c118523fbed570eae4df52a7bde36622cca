@@ -1,0 +1,21 @@
+tests/agent-usage-preserve.test.mjs
+  s_2aa025d09df11b::t_63335dbc117308 493-529
+apps/agent-usage/server.mjs
+  s_2aa025d09df11b::t_c2c7e1c4218663 180-190,193-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d9570c118523fbed570eae4df52a7bde36622cca",
+  "prompts": {},
+  "sessions": {
+    "s_2aa025d09df11b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24698be9-1f3d-4e2b-b073-3a75b75774bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
