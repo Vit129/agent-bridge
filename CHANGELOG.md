@@ -3,6 +3,11 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.8.2] - 2026-12-10
+
+### Fixed
+- Show one row per identity among managed accounts ([`d9570c1`](https://github.com/Vit129/agent-bridge/commit/d9570c118523fbed570eae4df52a7bde36622cca))
+
 ## [2.8.1] - 2026-12-10
 
 ### Fixed

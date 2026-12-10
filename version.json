@@ -1,5 +1,5 @@
 {
-  "version": 46,
+  "version": 47,
   "updated": "2026-12-10",
   "summary": "Agent Bridge 2.2.0 adds one-command Agent Usage setup with dashboard and menu bar services, vector provider marks, remaining-quota tab underlines and per-window reset times on the overview."
 }
