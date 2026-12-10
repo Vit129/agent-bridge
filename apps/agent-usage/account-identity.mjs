@@ -1,4 +1,4 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { cliHome, defaultCliHome } from './accounts.mjs';
@@ -9,6 +9,14 @@ async function readConfig(file, leadingComments = false) {
     return JSON.parse(leadingComments ? text.replace(/^(?:[^\S\r\n]*\/\/[^\r\n]*\r?\n)+/, '') : text);
   } catch {
     return undefined;
+  }
+}
+
+async function modifiedAt(file) {
+  try {
+    return (await stat(file)).mtimeMs;
+  } catch {
+    return 0;
   }
 }
 
@@ -40,6 +48,11 @@ async function readCliIdentity(provider, home, env) {
     if (home !== defaultCliHome(provider, env)) return scoped;
     const legacy = claudeIdentity(await readConfig(path.join(home, '..', '.claude.json')));
     if (!scoped.accountUuid && !scoped.login) return legacy;
+    // Without CLAUDE_CONFIG_DIR, Claude Code writes the home-level file; a scoped copy can be a stale leftover.
+    const [scopedTime, legacyTime] = await Promise.all([
+      modifiedAt(path.join(home, '.claude.json')), modifiedAt(path.join(home, '..', '.claude.json')),
+    ]);
+    if ((legacy.accountUuid || legacy.login) && legacyTime > scopedTime) return legacy;
     if (scoped.accountUuid && scoped.accountUuid === legacy.resetCache?.accountUuid && !scoped.resetCache) {
       return { ...scoped, resetCache: legacy.resetCache };
     }

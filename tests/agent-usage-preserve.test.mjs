@@ -527,3 +527,30 @@ test('[TC-AGU-161][BE-IT] managed homes sharing one identity show one stable row
     time += 61_000;
   }
 });
+
+test('[TC-AGU-162][BE-BL] default Claude home follows the newer home-level config over a stale scoped one', async t => {
+  const { directory, env } = await makeTempEnv(t);
+  const claudeHome = path.join(directory, '.claude');
+  await writeClaudeCreds(claudeHome, { uuid: 'u-stale', email: 'stale@example.com', token: 'tok' });
+  const old = new Date(NOW - 180 * 24 * hour);
+  await utimes(path.join(claudeHome, '.claude.json'), old, old);
+  const liveConfig = path.join(directory, '.claude.json');
+  const writeLive = (uuid, email) => writeFile(liveConfig,
+    JSON.stringify({ oauthAccount: { accountUuid: uuid, emailAddress: email } }), { mode: 0o600 });
+  const settings = { ...defaultSettings, preservePreviousAccounts: true };
+  const reconcile = async () => reconcilePreservedAccounts({
+    directory, env, settings, accountsByProvider: { claude: await discoverAccounts('claude', [], [], env) },
+  });
+
+  await writeLive('u-a', 'a@example.com');
+  assert.equal((await discoverAccounts('claude', [], [], env)).current.accountUuid, 'u-a');
+  await reconcile();
+  assert.match(await readFile(path.join(directory, 'account-snapshots', 'claude', '.claude.json'), 'utf8'), /u-a/);
+
+  await writeLive('u-b', 'b@example.com');
+  const switched = await reconcile();
+  assert.deepEqual(switched.promoted.map(entry => entry.identityKey), ['u-a']);
+  const preserved = (await discoverAccounts('claude', [], managedHomes(directory, 'claude'), env))
+    .profiles.find(profile => profile.kind === 'managed');
+  assert.equal(preserved.accountUuid, 'u-a');
+});

@@ -72,10 +72,11 @@ function resolveSourceFiles(provider, home, defaultHome) {
   for (const spec of specs) {
     let source = path.join(home, spec.name);
     let info = safeStatFile(source);
-    if (!info && spec.fallbackParent && home === defaultHome) {
+    if (spec.fallbackParent && home === defaultHome) {
+      // Stage whichever copy the CLI wrote last, matching how the identity is read.
       const parentSource = path.join(home, '..', spec.name);
       const parentInfo = safeStatFile(parentSource);
-      if (parentInfo) {
+      if (parentInfo && (!info || parentInfo.mtimeMs > info.mtimeMs)) {
         source = parentSource;
         info = parentInfo;
       }
