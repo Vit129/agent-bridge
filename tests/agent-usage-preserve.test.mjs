@@ -490,3 +490,40 @@ test('[TC-AGU-160][BE-IT] alerts.json drops keys of accounts that are no longer 
   const state = JSON.parse(await readFile(path.join(directory, 'alerts.json'), 'utf8'));
   assert.equal(Object.keys(state).some(key => key.includes(dupId) || key.includes(goneId)), false);
 });
+
+test('[TC-AGU-161][BE-IT] managed homes sharing one identity show one stable row (agy and claude)', async t => {
+  const { directory, env } = await makeTempEnv(t);
+  env.CLAUDE_CONFIG_DIR = path.join(directory, '.claude');
+  await writeAgyCreds(directory, { email: 'cur@example.com', token: 'tc' });
+  await writeClaudeCreds(env.CLAUDE_CONFIG_DIR, { uuid: 'u-cur', email: 'cur@example.com', token: 'tc' });
+  const homes = {
+    agy: ['55555555-5555-4555-8555-555555555555', '66666666-6666-4666-8666-666666666666'],
+    claude: ['77777777-7777-4777-8777-777777777777', '88888888-8888-4888-8888-888888888888'],
+  };
+  for (const [provider, [terminal, preserved]] of Object.entries(homes)) {
+    for (const id of [terminal, preserved]) {
+      const home = path.join(directory, 'accounts', provider, id);
+      if (provider === 'agy') await writeAgyCreds(home, { email: 'old@example.com', token: `t-${id}` });
+      else await writeClaudeCreds(home, { uuid: 'u-old', email: 'old@example.com', token: `t-${id}` });
+    }
+    await writeFile(path.join(directory, 'accounts', provider, terminal, '.agent-usage-managed'), '');
+    await writeFile(path.join(directory, 'accounts', provider, preserved, '.agent-usage-managed'),
+      JSON.stringify({ origin: 'preserved', identityKey: provider === 'agy' ? 'old@example.com' : 'u-old', preservedAt: NOW }));
+  }
+  await writeFile(path.join(directory, 'settings.json'), JSON.stringify({ ...defaultSettings, providers: { ...off, agy: true, claude: true } }));
+  let time = NOW;
+  const server = await startServer({
+    port: 0, env, now: () => time, notify: async () => {},
+    probeQuota: async () => ({ captured: time, windows: { '5h': { remaining: 88, resetsAt: sec(NOW + hour) } } }),
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  for (let round = 0; round < 2; round += 1) {
+    const { quota } = await fetch(`${base}/api/quota`).then(r => r.json());
+    for (const provider of ['agy', 'claude']) {
+      const managed = quota.filter(row => row.provider === provider && row.accountId);
+      assert.deepEqual(managed.map(row => row.accountId), [homes[provider][1]], `${provider} round ${round}`);
+    }
+    time += 61_000;
+  }
+});
