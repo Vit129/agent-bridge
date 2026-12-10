@@ -1,0 +1,38 @@
+.agy-plugin/marketplace.json
+  h_d82339d8725694 9,15,18-19
+.claude-plugin/marketplace.json
+  h_d82339d8725694 9,15
+.claude-plugin/plugin.json
+  h_d82339d8725694 3
+CHANGELOG.md
+  h_d82339d8725694 6-10
+package.json
+  h_d82339d8725694 3
+plugins/agy/.claude-plugin/plugin.json
+  h_d82339d8725694 3
+plugins/agy/.codex-plugin/plugin.json
+  h_d82339d8725694 3
+plugins/agy/scripts/lib/git-update-check.mjs
+  h_d82339d8725694 11
+plugins/cc-for-agy/.antigravity-plugin/plugin.json
+  h_d82339d8725694 3
+plugins/cc-for-agy/README.md
+  h_d82339d8725694 3
+plugins/cc-for-agy/package.json
+  h_d82339d8725694 3
+plugins/cc-for-agy/scripts/ask-claude-mcp.mjs
+  h_d82339d8725694 44
+version.json
+  h_d82339d8725694 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e9c3c20484091397ad91f39cc0ad85df16f5512",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
