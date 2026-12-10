@@ -3,6 +3,12 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.8.1] - 2026-12-10
+
+### Fixed
+- Key preserved agy accounts on the CLI token ([`5099804`](https://github.com/Vit129/agent-bridge/commit/5099804fcd6c7898e1c7ef0c23a7e042d5a7ca18))
+- Drop alert state of accounts no longer probed ([`d9673c9`](https://github.com/Vit129/agent-bridge/commit/d9673c9b80d146a2e063739391d28319b70a4296))
+
 ## [2.8.0] - 2026-12-09
 
 ### Fixed
