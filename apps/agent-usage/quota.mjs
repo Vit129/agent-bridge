@@ -142,12 +142,13 @@ export function planQuotaAlerts(rows, previous, {
 
   for (const row of rows) {
     for (const window of row.windows) {
-      const cycle = window.cycle ?? window.resetsAt;
+      const cycle = window.cycle ?? window.resetsAt ?? (window.remaining === 100 ? 'full' : null);
       if (window.state !== 'live' || cycle == null || window.level === 'unknown') continue;
       const scope = row.accountId ? `${row.provider}:${row.accountId}` : row.provider;
       const key = `${scope}:${row.pool}:${window.short}`;
-      const alert = { provider: row.label, ...window };
-      const resetMessage = window.remaining === 100 ? `${row.label} ${window.short}: reset to 100%.` : undefined;
+      const alert = { provider: row.label, ...(row.login ? { login: row.login } : {}), ...window };
+      const who = row.login ? `${row.label} (${row.login})` : row.label;
+      const resetMessage = window.remaining === 100 ? `${who} ${window.short}: reset to 100%.` : undefined;
       observe(key, cycle, severity[window.level], thresholdWarnings, alert, { resetMessage });
       if (paceWarnings) {
         const message = `${row.label} ${window.short}: ${Math.floor(window.remaining)}% remaining · quota is running out ahead of reset.`;

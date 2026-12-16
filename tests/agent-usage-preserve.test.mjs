@@ -554,3 +554,20 @@ test('[TC-AGU-162][BE-BL] default Claude home follows the newer home-level confi
     .profiles.find(profile => profile.kind === 'managed');
   assert.equal(preserved.accountUuid, 'u-a');
 });
+
+test('[TC-AGU-163][BE-UT] default agy home without token file prefers cli.log and app_storage.json over stale google_accounts.json', async t => {
+  const { directory, env } = await makeTempEnv(t);
+  const agyDir = path.join(directory, '.gemini', 'antigravity-cli');
+  const appDir = path.join(directory, 'Library', 'Application Support', 'Antigravity');
+  await mkdir(agyDir, { recursive: true });
+  await mkdir(appDir, { recursive: true });
+  await writeFile(path.join(directory, '.gemini', 'google_accounts.json'), JSON.stringify({ active: 'stale@example.com' }));
+
+  // Without cli.log, desktop app_storage.json beats stale google_accounts.json.
+  await writeFile(path.join(appDir, 'app_storage.json'), JSON.stringify({ 'agy.onboarding.lastLoginUsername': 'desktop@example.com' }));
+  assert.equal((await discoverAccounts('agy', [], [], env, 'darwin')).current.login, 'desktop@example.com');
+
+  // When cli.log records the runtime Keychain auth email, it wins over both.
+  await writeFile(path.join(agyDir, 'cli.log'), 'I1216 14:56:15.839122 1 server_oauth.go:382] applyAuthResult: email=keychain@example.com, authMethod=consumer\n');
+  assert.equal((await discoverAccounts('agy', [], [], env, 'darwin')).current.login, 'keychain@example.com');
+});

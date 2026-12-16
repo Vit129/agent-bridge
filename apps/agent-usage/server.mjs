@@ -88,7 +88,8 @@ export function quotaSummary(rows) {
 }
 
 export function alertMessage(alert, routes) {
-  const parts = [`${alert.provider} ${alert.short}: ${percent(alert.remaining)} remaining (${alert.level})`];
+  const who = alert.login ? `${alert.provider} (${alert.login})` : alert.provider;
+  const parts = [`${who} ${alert.short}: ${percent(alert.remaining)} remaining (${alert.level})`];
   const reset = resetLabel(alert.resetsAt);
   if (reset) parts.push(`resets ${reset}`);
   const route = { 'Claude Code': routes?.agyToClaude, 'Antigravity · Gemini': routes?.claudeToAgy }[alert.provider];
@@ -241,7 +242,10 @@ export async function startServer({ port = defaultPort, env = process.env, notif
       const accountForRow = row => row.accountId
         ? currentAccounts[row.provider].profiles.find(profile => profile.id === row.accountId)
         : currentAccounts[row.provider].current;
-      quota = addClaudeFullReset(quota, accountForRow, claudeCredits, time);
+      quota = addClaudeFullReset(quota, accountForRow, claudeCredits, time).map(row => {
+        const { login, plan } = accountForRow(row) ?? {};
+        return { ...row, login, plan, inUse: !row.accountId };
+      });
       const shared = readAllQuota({ env, nowSec: Math.floor(time / 1000) });
       const autoRoute = !isRouteOffPersisted(env);
       const routeOptions = { enabled: autoRoute, thresholds: resolveRouteThresholds(settings.routeThresholds) };
@@ -326,10 +330,7 @@ export async function startServer({ port = defaultPort, env = process.env, notif
           process.stderr.write(`Agent Usage · scheduled notification: ${error.message}\n`);
         }
       }
-      const rows = quota.map(({ creditsObservedAt, ...row }) => {
-        const { login, plan } = accountForRow(row) ?? {};
-        return { ...row, login, plan, inUse: !row.accountId };
-      });
+      const rows = quota.map(({ creditsObservedAt, ...row }) => row);
       const active = await getActivity(effectiveSettings, providers, time);
       const menu = buildMenuModel(rows, active);
       const discovered = Object.fromEntries(accountProviders.map(provider => [
