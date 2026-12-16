@@ -42,6 +42,19 @@ function claudeIdentity(config) {
   };
 }
 
+async function readAgyLogLogin(home) {
+  try {
+    const text = await readFile(path.join(home, 'cli.log'), 'utf8');
+    let match;
+    let found;
+    const pattern = /applyAuthResult:\s*email=([^\s,]+)/g;
+    while ((match = pattern.exec(text)) !== null) found = email(match[1]);
+    return found;
+  } catch {
+    return undefined;
+  }
+}
+
 async function readCliIdentity(provider, home, env) {
   if (provider === 'claude') {
     const scoped = claudeIdentity(await readConfig(path.join(home, '.claude.json')));
@@ -89,7 +102,9 @@ async function readCliIdentity(provider, home, env) {
     if (home !== defaultCliHome(provider, env)) {
       return { login: await readAgyLogin(path.join(home, '.gemini', 'antigravity-cli')) };
     }
-    return { login: email((await readConfig(path.join(home, '..', 'google_accounts.json')))?.active) };
+    // On macOS, agy CLI stores its token in Keychain when AGY_CLI_FORCE_FILE_TOKEN_STORAGE is unset;
+    // prefer the runtime CLI log over ~/.gemini/google_accounts.json, which can hold a stale Google login.
+    return { login: await readAgyLogLogin(home) };
   }
   return {};
 }
@@ -170,7 +185,12 @@ async function readDesktopIdentity(provider, env, platform) {
 async function readAccountIdentity(provider, home, env, platform) {
   const identity = await readCliIdentity(provider, home, env);
   if (identity.login || home !== defaultCliHome(provider, env)) return identity;
-  return { ...identity, ...(await readDesktopIdentity(provider, env, platform)) };
+  const desktop = await readDesktopIdentity(provider, env, platform);
+  if (desktop.login) return { ...identity, ...desktop };
+  if (provider === 'agy') {
+    return { ...identity, login: email((await readConfig(path.join(home, '..', 'google_accounts.json')))?.active) };
+  }
+  return identity;
 }
 
 export async function discoverAccounts(provider, manual, managed, env, platform = process.platform) {

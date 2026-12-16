@@ -107,6 +107,41 @@ test('[TC-AGU-152][BE-BL] sends a reset notification once per window (5h, 7d, mo
   assert.equal(planQuotaAlerts(rowsReset, initial.state, { now: afterResetTime, baseline: true }).alerts.length, 0);
 });
 
+test('[TC-AGU-164][BE-BL] reset alerts identify each account by login and fire when resetsAt becomes null at 100%', () => {
+  const agyRow = (accountId, login, remaining, resetsAt) => ({
+    provider: 'agy',
+    pool: 'gemini',
+    label: accountId ? 'Antigravity · Gemini · Preserved account' : 'Antigravity · Gemini',
+    ...(accountId ? { accountId } : {}),
+    login,
+    windows: [{ short: '5h', state: 'live', remaining, resetsAt, level: levelFor(remaining, defaultSettings) }],
+  });
+  const before = [
+    agyRow(null, 'active@example.com', 50, resetAt),
+    agyRow('acc-2', 'preserved@example.com', 10, resetAt + 60),
+  ];
+  const initial = planQuotaAlerts(before, {}, { now: resetAt * 1000 - 1000 });
+  assert.equal(initial.alerts.length, 0);
+
+  // Active account resets with null resetsAt (100% unused), preserved account resets with a new resetsAt.
+  const after = [
+    agyRow(null, 'active@example.com', 100, null),
+    agyRow('acc-2', 'preserved@example.com', 100, resetAt + 18_060),
+  ];
+  const resetAlerts = planQuotaAlerts(after, initial.state, { now: resetAt * 1000 + 120_000 });
+  assert.deepEqual(resetAlerts.alerts.map(a => a.message), [
+    'Antigravity · Gemini (active@example.com) 5h: reset to 100%.',
+    'Antigravity · Gemini · Preserved account (preserved@example.com) 5h: reset to 100%.',
+  ]);
+  // No duplicate when staying at 100% with null resetsAt, and no spurious reset when usage starts later.
+  assert.equal(planQuotaAlerts(after, resetAlerts.state, { now: resetAt * 1000 + 180_000 }).alerts.length, 0);
+  const started = [
+    agyRow(null, 'active@example.com', 98, resetAt + 18_000),
+    agyRow('acc-2', 'preserved@example.com', 100, resetAt + 18_060),
+  ];
+  assert.equal(planQuotaAlerts(started, resetAlerts.state, { now: resetAt * 1000 + 240_000 }).alerts.length, 0);
+});
+
 test('[TC-AGU-48][BE-BL] sends an opt-in pace warning once per fresh quota window independently of threshold warnings', () => {
   const now = resetAt * 1000 - 9_000_000;
   const options = { now, thresholdWarnings: false, paceWarnings: true };
