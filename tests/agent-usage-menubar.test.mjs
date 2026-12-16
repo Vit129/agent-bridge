@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +35,39 @@ test('[TC-AGU-54][FE-IT] draws bundled templates and falls back when the provide
   assert.equal(coverage.length, 4);
   assert.ok(coverage.every(pixels => pixels > 0), `Vector coverage: ${coverage}`);
   assert.equal(aider, 'AI');
+});
+
+test('[TC-AGU-165][FE-IT] renders the menu bar title offscreen to an NSImage without NSStatusBarButton subviews', {
+  skip: process.platform !== 'darwin' || swift.status !== 0,
+}, t => {
+  const scratch = join(root, '.tmp');
+  mkdirSync(scratch, { recursive: true });
+  const directory = mkdtempSync(join(scratch, 'status-title-image-test-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const executable = join(directory, 'status-title-image');
+  const geometry = join(directory, 'icons.json');
+  writeFileSync(geometry, JSON.stringify(providerIcons));
+  execFileSync('swiftc', [
+    '-module-cache-path', join(directory, 'modules'),
+    'apps/agent-usage/menubar/SVGPathParser.swift',
+    'apps/agent-usage/menubar/ProviderIcons.swift',
+    'apps/agent-usage/menubar/QuotaPace.swift',
+    'apps/agent-usage/menubar/StatusTitle.swift',
+    'apps/agent-usage/menubar/UsageSnapshot.swift',
+    'apps/agent-usage/menubar/StatusTitleImage.swift',
+    'tests/fixtures/StatusTitleImageMain.swift',
+    '-o', executable,
+  ], { cwd: root, stdio: 'pipe' });
+  const rendered = JSON.parse(execFileSync(executable, [geometry], { encoding: 'utf8' }));
+  assert.ok(rendered.width > 0);
+  assert.equal(rendered.height, 22);
+  assert.equal(rendered.isTemplate, false);
+  assert.ok(rendered.nonZeroPixels > 0, `Expected drawn pixels, got ${rendered.nonZeroPixels}`);
+  assert.ok(rendered.compactWidth > 0 && rendered.compactWidth <= rendered.width);
+
+  const barSource = readFileSync(join(root, 'apps/agent-usage/menubar/AgentUsageBar.swift'), 'utf8');
+  assert.doesNotMatch(barSource, /button\.addSubview|StatusTitleView/);
+  assert.match(barSource, /button\.image\s*=\s*image/);
 });
 
 test('[TC-AGU-68][FE-UT] builds the settings deep link and reads the server route status with an older-server fallback', {
