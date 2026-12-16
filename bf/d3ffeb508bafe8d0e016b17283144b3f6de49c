@@ -1,0 +1,35 @@
+plugins/agy/scripts/lib/team-budget.mjs
+  s_7babe3fb073c0d::t_d6f82601c76d5f 1-24
+plugins/agy/scripts/lib/team-git.mjs
+  s_7babe3fb073c0d::t_6b6c0a4869d2d4 1-30
+plugins/agy/scripts/lib/team-mail.mjs
+  s_7babe3fb073c0d::t_ab9effec9b551b 1-60
+plugins/agy/scripts/lib/team-merge.mjs
+  s_7babe3fb073c0d::t_b58ce59ba4c6b2 1-49
+plugins/agy/scripts/lib/team-runner.mjs
+  s_7babe3fb073c0d::t_059a55067f8288 1-151
+plugins/agy/scripts/lib/team-stall.mjs
+  s_7babe3fb073c0d::t_bc97b2b762e223 1-28
+plugins/agy/scripts/lib/team-store.mjs
+  s_7babe3fb073c0d::t_a02089b23fa775 1-136
+scripts/check.mjs
+  s_7babe3fb073c0d::t_1d7a0bd7ebff6d 22
+tests/team-mode.test.mjs
+  s_7babe3fb073c0d::t_f0d5fe3f1c6ad0 1-215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bfd3ffeb508bafe8d0e016b17283144b3f6de49c",
+  "prompts": {},
+  "sessions": {
+    "s_7babe3fb073c0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7cc20209-180d-4dda-b95d-51a3083614f9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
