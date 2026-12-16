@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import { assessPart } from "./quota-route.mjs";
@@ -16,7 +17,7 @@ import { appendBoard, claimTask, readTasks, setStatus, updateState, workerState 
 
 export const HISTORY_CAP_TOKENS = 60_000;
 
-const RULES = "You work in your own git worktree. Edit only your owned files, commit your work, then reply with `[done] <summary, commits, tests>`. Reply `[blocked] <reason>` if you cannot continue. Keep messages short.";
+const RULES = "You work in your own git worktree. Edit only your owned files. Do not run git: the runner commits your changes. Then reply with `[done] <summary, tests>`. Reply `[blocked] <reason>` if you cannot continue. Keep messages short.";
 
 const brief = (task, mail) => [RULES, `Task ${task.id}: ${task.text}`, task.owned_files.length ? `Owned files: ${task.owned_files.join(", ")}` : "", renderMail(mail)].filter(Boolean).join("\n\n");
 
@@ -104,6 +105,33 @@ async function workTask(ctx, task, worker) {
   }
 }
 
+const MARKER = /^(<{7}|>{7})( |$)/m;
+
+// One fix turn for a merge conflict. The runner owns git: it starts the merge in the task worktree,
+// the worker only edits the conflicted files, then the runner commits. Markers left behind abort the
+// merge, so the merge queue's retry still conflicts and the team stops for a human.
+async function fixConflict(ctx, task, info) {
+  const cwd = path.join(ctx.worktreeRoot, task.id);
+  git(cwd, ["merge", "--no-edit", integrationBranch(ctx.teamId)], { allowFail: true });
+  const conflicted = git(cwd, ["diff", "--name-only", "--diff-filter=U"], { allowFail: true }).stdout.split("\n").filter(Boolean);
+  const result = await runTurn(ctx, {
+    worker: task.owner, task, provider: task.provider, cwd,
+    prompt: `Merging your branch into ${integrationBranch(ctx.teamId)} conflicted. The runner has started that merge in your worktree: edit ${conflicted.join(", ") || "the conflicted files"} to remove every conflict marker. Do not run git. One fix turn only.\n${String(info.conflict).slice(0, 300)}`
+  });
+  const unresolved = conflicted.filter(file => {
+    const full = path.join(cwd, file);
+    return fs.existsSync(full) && MARKER.test(fs.readFileSync(full, "utf8"));
+  });
+  if (unresolved.length) {
+    git(cwd, ["merge", "--abort"], { allowFail: true });
+    appendBoard(ctx.dir, { task: task.id, event: "fix-unresolved", files: unresolved });
+    return result;
+  }
+  git(cwd, ["add", "-A"]);
+  git(cwd, ["commit", "--no-edit"], { allowFail: true });
+  return result;
+}
+
 export async function runTeam(ctx) {
   const limit = Math.max(1, Math.floor(Number(ctx.concurrency)) || 1);
   ctx.worktreeRoot ??= path.join(ctx.dir, "worktrees");
@@ -117,10 +145,7 @@ export async function runTeam(ctx) {
     mergeChain = mergeChain.then(async () => {
       const out = await mergeDone({
         dir: ctx.dir, repo: ctx.repo, teamId: ctx.teamId, base: ctx.base, integrationDir, testCommand: ctx.testCommand,
-        runFix: (task, info) => runTurn(ctx, {
-          worker: task.owner, task, provider: task.provider, cwd: path.join(ctx.worktreeRoot, task.id),
-          prompt: `Merging your branch into ${integrationBranch(ctx.teamId)} conflicted. Merge that branch into yours, resolve, commit. One fix turn only.\n${String(info.conflict).slice(0, 300)}`
-        })
+        runFix: (task, info) => fixConflict(ctx, task, info)
       });
       if (out.stopped) ctx.stopped ??= out.stopped;
     });

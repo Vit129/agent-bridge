@@ -151,10 +151,9 @@ test("[TC-TEAM-09][BE-UT] merge queue is sequential; one conflict gets one fix t
     claude: async req => {
       log.push(req.prompt);
       if (/conflicted/.test(req.prompt)) {
-        git(req.cwd, "merge", "team/t/integration", "--no-commit");
+        // The runner started the merge; the worker only edits the file (no git).
+        assert.match(fs.readFileSync(path.join(req.cwd, "shared.txt"), "utf8"), /^<{7} /m);
         fs.writeFileSync(path.join(req.cwd, "shared.txt"), "fixed\n");
-        git(req.cwd, "add", "-A");
-        git(req.cwd, "commit", "-qm", "fix");
         return { exitCode: 0, rendered: "fixed", usage: usage(10) };
       }
       const id = /Task (\w+):/.exec(req.prompt)[1];
@@ -181,6 +180,9 @@ test("[TC-TEAM-10][BE-UT] a second conflict stops the team for a human", async (
   assert.equal(out.status, "team-stopped");
   assert.match(out.stopped, /still conflicts after one fix turn/);
   assert.deepEqual(readTasks(ctx.dir).map(t => t.status), ["merged", "blocked"]);
+  // A fix turn that leaves conflict markers is never committed as a resolution.
+  const integration = fs.readFileSync(path.join(ctx.worktreeRoot, "integration", "shared.txt"), "utf8");
+  assert.doesNotMatch(integration, /^<{7} /m);
 });
 
 test("[TC-TEAM-11][BE-UT] failing test command reverts the merge and blocks the task", async () => {
