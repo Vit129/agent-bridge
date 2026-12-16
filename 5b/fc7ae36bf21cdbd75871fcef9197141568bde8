@@ -1,0 +1,20 @@
+apps/agent-usage/menubar/AgentUsageBar.swift
+  h_d82339d8725694 18,133,136,143-158
+apps/agent-usage/menubar/StatusTitleImage.swift
+  h_d82339d8725694 1-133
+tests/agent-usage-menubar.test.mjs
+  h_d82339d8725694 3,40-72
+tests/fixtures/StatusTitleImageMain.swift
+  h_d82339d8725694 1-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5bfc7ae36bf21cdbd75871fcef9197141568bde8",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
