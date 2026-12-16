@@ -1,0 +1,25 @@
+plugins/agy/scripts/lib/team-runner.mjs
+  s_7babe3fb073c0d::t_43d742e5b051c0 148
+  s_7babe3fb073c0d::t_51ad84c2be6aa0 108-134
+  s_7babe3fb073c0d::t_6a2e12da0211c0 1
+  s_7babe3fb073c0d::t_56b8269ebbc113 20
+tests/team-mode.test.mjs
+  s_7babe3fb073c0d::t_1a4403a076c9e4 154-155
+  s_7babe3fb073c0d::t_d67b8ebfbcc7b0 183-185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "18b3e5b12e5d532422c3e3ae3244cd1276650e8b",
+  "prompts": {},
+  "sessions": {
+    "s_7babe3fb073c0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7cc20209-180d-4dda-b95d-51a3083614f9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
