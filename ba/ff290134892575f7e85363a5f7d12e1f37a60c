@@ -1,0 +1,27 @@
+apps/agent-usage/account-identity.mjs
+  s_7babe3fb073c0d::t_670c543f3cd242 45-57,105-107,188-193
+apps/agent-usage/quota.mjs
+  s_7babe3fb073c0d::t_0772f1a45aecb9 145,149-151
+apps/agent-usage/server.mjs
+  s_7babe3fb073c0d::t_bd17662f25a23e 91-92,245-248,333
+tests/agent-usage-preserve.test.mjs
+  s_7babe3fb073c0d::t_bddbf938f814dd 557-573
+tests/agent-usage.test.mjs
+  s_7babe3fb073c0d::t_f8ccd4254cc832 110-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "baff290134892575f7e85363a5f7d12e1f37a60c",
+  "prompts": {},
+  "sessions": {
+    "s_7babe3fb073c0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7cc20209-180d-4dda-b95d-51a3083614f9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
