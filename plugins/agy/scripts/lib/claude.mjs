@@ -137,6 +137,10 @@ export function buildClaudeArgs(options = {}) {
   if (!options.withMcp) {
     args.push("--strict-mcp-config");
   }
+  // Opt-in lean run: no user/project/local settings (hooks, memory, extra rules), a smaller prompt floor.
+  if (options.lean) {
+    args.push("--setting-sources", "");
+  }
   if (options.model) {
     args.push("--model", options.model);
   }
@@ -235,6 +239,8 @@ export async function runClaudePrompt(prompt, options = {}) {
       env: childEnv,
       stdio: ["pipe", "pipe", "pipe"]
     });
+
+    options.signal?.addEventListener("abort", () => child.kill("SIGTERM"), { once: true });
 
     let stdout = "";
     let stderr = "";

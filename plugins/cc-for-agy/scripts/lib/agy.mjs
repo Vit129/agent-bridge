@@ -251,6 +251,8 @@ export async function runAgyTask(cwd, prompt, options = {}) {
       stdio: [effectivePrompt ? "pipe" : "ignore", "pipe", "pipe"]
     });
 
+    options.signal?.addEventListener("abort", () => child.kill("SIGTERM"), { once: true });
+
     if (effectivePrompt && child.stdin) {
       child.stdin.on("error", () => {
         // Ignore EPIPE if agy exits before reading stdin; close handler reports status/stderr.

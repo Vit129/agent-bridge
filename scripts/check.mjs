@@ -19,6 +19,7 @@ const files = [
   "plugins/agy/scripts/agy-companion.mjs",
   ...mjsFiles("plugins/agy/scripts/features"),
   "plugins/agy/scripts/lib/git-update-check.mjs",
+  ...mjsFiles("plugins/agy/scripts/lib").filter((file) => path.basename(file).startsWith("team-")),
   "plugins/agy/scripts/session-lifecycle-hook.mjs",
   ...mjsFiles("plugins/cc-for-agy/scripts"),
   ...mjsFiles("plugins/cc-for-agy/scripts/lib"),
