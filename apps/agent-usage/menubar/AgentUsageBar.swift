@@ -1,11 +1,6 @@
 import AppKit
 import SwiftUI
 
-private final class StatusTitleView: NSStackView {
-    // The status button handles clicks across the whole title.
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-}
-
 @main
 private final class StatusBar: NSObject, NSApplicationDelegate {
     private let base = URL(string: "http://127.0.0.1:\(ProcessInfo.processInfo.environment["AGENT_USAGE_PORT"] ?? "43127")")!
@@ -20,7 +15,7 @@ private final class StatusBar: NSObject, NSApplicationDelegate {
     private var fetching = false
     private var starting = false
     private var startError: String?
-    private var statusTitleView: StatusTitleView?
+    private var lastStatusKey: String?
 
     static func main() {
         let application = NSApplication.shared
@@ -106,8 +101,6 @@ private final class StatusBar: NSObject, NSApplicationDelegate {
 
     private func renderStatus(now: Date) {
         guard let button = item.button else { return }
-        statusTitleView?.removeFromSuperview()
-        statusTitleView = nil
 
         let rows = snapshot?.quota ?? []
         let active = snapshot?.activeProviders ?? []
@@ -137,83 +130,36 @@ private final class StatusBar: NSObject, NSApplicationDelegate {
                                         showTimeRemaining: settings?.showTimeRemaining ?? false)
         guard !titles.isEmpty else {
             item.length = NSStatusItem.variableLength
+            button.image = nil
             button.title = "—"
             button.setAccessibilityValue("Quota unavailable")
+            lastStatusKey = nil
             return
         }
 
         let spacing: CGFloat = 8
         let inset: CGFloat = 10
         let layout = StatusTitle.fit(titles, maxWidth: 360 - inset, spacing: spacing) { title, compact in
-            self.column(title, compact: compact).fittingSize.width
+            Double(StatusTitleImage.measureColumn(
+                title, compact: compact, icons: self.icons,
+                primaryFont: self.primaryFont, secondaryFont: self.secondaryFont
+            ))
         }
-        let columns = layout.titles.map { column($0, compact: layout.compact) }
-        let content = StatusTitleView(views: columns)
-        content.orientation = .horizontal
-        content.alignment = .top
-        content.spacing = spacing
-        content.translatesAutoresizingMaskIntoConstraints = false
-        button.title = ""
-        button.addSubview(content)
-        NSLayoutConstraint.activate([
-            content.centerXAnchor.constraint(equalTo: button.centerXAnchor),
-            content.centerYAnchor.constraint(equalTo: button.centerYAnchor),
-        ])
-        item.length = ceil(content.fittingSize.width) + inset
-        statusTitleView = content
+        let statusKey = (try? JSONEncoder().encode(layout)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        if statusKey != lastStatusKey || statusKey.isEmpty || button.image == nil {
+            let image = StatusTitleImage.render(
+                titles: layout.titles, compact: layout.compact, icons: icons,
+                primaryFont: primaryFont, secondaryFont: secondaryFont, spacing: spacing
+            )
+            button.title = ""
+            button.image = image
+            button.imagePosition = .imageOnly
+            item.length = ceil(image.size.width) + inset
+            lastStatusKey = statusKey
+        }
         button.setAccessibilityValue(details.isEmpty ? titles.map {
             UsageProvider(rawValue: $0.provider)?.name ?? $0.provider
         }.joined(separator: ", ") : details)
-    }
-
-    private func column(_ title: StatusTitle, compact: Bool) -> NSStackView {
-        let top = NSStackView()
-        top.orientation = .horizontal
-        top.alignment = .centerY
-        top.spacing = 3
-        if let icon = icons.template(for: title.provider) {
-            let imageView = NSImageView(image: icon)
-            imageView.contentTintColor = .labelColor
-            imageView.imageScaling = .scaleProportionallyUpOrDown
-            imageView.setAccessibilityElement(false)
-            top.addArrangedSubview(imageView)
-            imageView.widthAnchor.constraint(equalToConstant: 11).isActive = true
-            imageView.heightAnchor.constraint(equalToConstant: 11).isActive = true
-        } else {
-            top.addArrangedSubview(statusLabel(ProviderIcons.monogram(for: title.provider), font: primaryFont))
-        }
-        if let session = title.session {
-            top.addArrangedSubview(statusLine(session, compact: compact, font: primaryFont))
-        }
-        let bottom = title.longest.map { statusLine($0, compact: compact, font: secondaryFont) }
-            ?? statusLabel(" ", font: secondaryFont)
-        let column = NSStackView(views: [top, bottom])
-        column.orientation = .vertical
-        column.alignment = .centerX
-        column.spacing = -3
-        return column
-    }
-
-    private func statusLine(_ line: StatusTitle.Line, compact: Bool, font: NSFont) -> NSView {
-        guard let badge = line.badge else {
-            return statusLabel(line.text(compact: compact), font: font)
-        }
-        // Colored text, not a filled pill: the pill was hard to read at menu bar size.
-        let percent = statusLabel(line.amount, font: font, color: badge == .critical ? .systemRed : .systemOrange)
-        if compact { return percent }
-
-        let row = NSStackView(views: [statusLabel(line.label, font: font), percent])
-        row.orientation = .horizontal
-        row.alignment = .centerY
-        row.spacing = 2
-        if let suffix = line.resetSuffix { row.addArrangedSubview(statusLabel(suffix, font: font)) }
-        return row
-    }
-
-    private func statusLabel(_ value: String, font: NSFont, color: NSColor = .labelColor) -> NSTextField {
-        let label = NSTextField(labelWithAttributedString: .init(string: value, attributes: [.font: font, .foregroundColor: color]))
-        label.setAccessibilityElement(false)
-        return label
     }
 
     private func openDashboard(section: String? = nil) {
