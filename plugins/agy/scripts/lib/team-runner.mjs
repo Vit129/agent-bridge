@@ -12,9 +12,7 @@ import { appendBoard, claimTask, readTasks, setStatus, updateState, workerState 
 // claimable task list, one git worktree per task, session reuse, merge queue, budget and stall watch.
 // ctx.runners: { claude(req), agy(req) } -> Promise<{ exitCode, rendered, sessionId?|conversationId?, usage? }>
 // req: { prompt, cwd, model, resume, lean, signal, touch }. No model is called by this module itself.
-// TODO(lean): for claude workers req.lean means `--strict-mcp-config --setting-sources ""`. claude.mjs
-// buildClaudeArgs has no setting-sources option yet and is a copy shared with cc-for-agy, so the real
-// runner must add it there before it can honour req.lean.
+// req.lean is honoured by team-adapters.mjs (claude: `--strict-mcp-config --setting-sources ""`).
 
 export const HISTORY_CAP_TOKENS = 60_000;
 
@@ -22,8 +20,24 @@ const RULES = "You work in your own git worktree. Edit only your owned files, co
 
 const brief = (task, mail) => [RULES, `Task ${task.id}: ${task.text}`, task.owned_files.length ? `Owned files: ${task.owned_files.join(", ")}` : "", renderMail(mail)].filter(Boolean).join("\n\n");
 
+// One turn at a time per worker: a blocking wake waits for the worker's running turn instead of overlapping it.
+async function withTurnLock(ctx, worker, fn) {
+  ctx.turnLocks ??= new Map();
+  const before = ctx.turnLocks.get(worker) ?? Promise.resolve();
+  let release;
+  ctx.turnLocks.set(worker, new Promise(resolve => { release = resolve; }));
+  await before;
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
+
 // One turn: budget gate, resume or fresh session, stall watch, usage record, session update.
-export async function runTurn(ctx, { worker, task, provider, prompt, cwd }) {
+export const runTurn = (ctx, turn) => withTurnLock(ctx, turn.worker, () => runTurnLocked(ctx, turn));
+
+async function runTurnLocked(ctx, { worker, task, provider, prompt, cwd }) {
   if (overBudget(ctx.dir, ctx.budgetTokens)) return { over: true, exitCode: 1, rendered: "Token budget reached." };
   const session = updateState(ctx.dir, state => workerState(state, worker).session);
   const resume = session && session.provider === provider && session.tokens <= (ctx.historyCap ?? HISTORY_CAP_TOKENS) ? session.id : null;

@@ -4,8 +4,11 @@ import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { runTeamCommand } from "../plugins/agy/scripts/features/team.mjs";
+import { buildClaudeArgs } from "../plugins/agy/scripts/lib/claude.mjs";
+import { createRealRunners } from "../plugins/agy/scripts/lib/team-adapters.mjs";
 import { overBudget } from "../plugins/agy/scripts/lib/team-budget.mjs";
 import { send, takeMail } from "../plugins/agy/scripts/lib/team-mail.mjs";
 import { HISTORY_CAP_TOKENS, runTeam, runTurn, sendAndWake } from "../plugins/agy/scripts/lib/team-runner.mjs";
@@ -14,10 +17,14 @@ import { watchTurn } from "../plugins/agy/scripts/lib/team-stall.mjs";
 
 const store = fileURLToPath(new URL("../plugins/agy/scripts/lib/team-store.mjs", import.meta.url));
 const tmp = () => fs.mkdtempSync(path.join(tmpdir(), "team-mode-"));
-const sh = (cwd, cmd) => spawnSync(cmd, { cwd, shell: true, encoding: "utf8" });
+const git = (cwd, ...args) => spawnSync("git", args, { cwd, encoding: "utf8" });
 const newRepo = () => {
   const repo = tmp();
-  sh(repo, "git init -q -b main && git config user.email t@t && git config user.name t && echo base > shared.txt && git add -A && git commit -qm base");
+  git(repo, "init", "-q", "-b", "main");
+  for (const [k, v] of [["user.email", "t@t"], ["user.name", "t"], ["core.autocrlf", "false"]]) git(repo, "config", k, v);
+  fs.writeFileSync(path.join(repo, "shared.txt"), "base\n");
+  git(repo, "add", "-A");
+  git(repo, "commit", "-qm", "base");
   return repo;
 };
 const newTeam = (tasks, extra = {}) => {
@@ -38,7 +45,7 @@ const writer = (log = [], total = 100) => async req => {
 test("[TC-TEAM-01][BE-UT] claim is atomic across processes: one winner for one task", async () => {
   const dir = path.join(tmp(), "team");
   initTeam(dir, [T("a")]);
-  const script = `import {claimTask} from ${JSON.stringify(store)}; console.log(JSON.stringify(claimTask(${JSON.stringify(dir)}, process.argv[1])))`;
+  const script = `import {claimTask} from ${JSON.stringify(pathToFileURL(store).href)}; console.log(JSON.stringify(claimTask(${JSON.stringify(dir)}, process.argv[1])))`;
   const outs = await Promise.all(["w1", "w2", "w3", "w4"].map(w => new Promise(resolve => {
     const child = spawn(process.execPath, ["--input-type=module", "-e", script, w]);
     let out = "";
@@ -144,7 +151,10 @@ test("[TC-TEAM-09][BE-UT] merge queue is sequential; one conflict gets one fix t
     claude: async req => {
       log.push(req.prompt);
       if (/conflicted/.test(req.prompt)) {
-        sh(req.cwd, "git merge team/t/integration --no-commit; echo fixed > shared.txt; git add -A; git commit -qm fix");
+        git(req.cwd, "merge", "team/t/integration", "--no-commit");
+        fs.writeFileSync(path.join(req.cwd, "shared.txt"), "fixed\n");
+        git(req.cwd, "add", "-A");
+        git(req.cwd, "commit", "-qm", "fix");
         return { exitCode: 0, rendered: "fixed", usage: usage(10) };
       }
       const id = /Task (\w+):/.exec(req.prompt)[1];
@@ -174,7 +184,7 @@ test("[TC-TEAM-10][BE-UT] a second conflict stops the team for a human", async (
 });
 
 test("[TC-TEAM-11][BE-UT] failing test command reverts the merge and blocks the task", async () => {
-  const ctx = newTeam([T("a")], { testCommand: "test ! -f a.txt" });
+  const ctx = newTeam([T("a")], { testCommand: `node -e "process.exit(require('fs').existsSync('a.txt') ? 1 : 0)"` });
   ctx.runners = { claude: writer() };
   const out = await runTeam(ctx);
   assert.equal(out.status, "team-stopped");
@@ -212,4 +222,73 @@ test("[TC-TEAM-14][BE-UT] stall: reported after stall limit, stopped after grace
   const live = await watchTurn(async ({ touch }) => { for (let i = 0; i < 5; i += 1) { await new Promise(r => setTimeout(r, 15)); touch(); } return { exitCode: 0 }; }, { stallMs: 40, graceMs: 40, pollMs: 5, onStall: r => reports.push(r) });
   assert.equal(live.exitCode, 0);
   assert.equal(reports.length, 1);
+});
+
+test("[TC-TEAM-15][BE-UT] adapters map claude and agy results to the runner contract and pass resume, lean and signal", async () => {
+  const seen = [];
+  const runners = createRealRunners({
+    runClaude: async (prompt, o) => { seen.push(["claude", prompt, o]); return { exitCode: 0, text: "[done] c", stderr: "", sessionId: "S1", usage: usage(5) }; },
+    runAgy: async (cwd, prompt, o) => { seen.push(["agy", cwd, prompt, o]); return { exitCode: 1, stdout: "partial", stderr: "boom", conversationId: "C1", usage: usage(7) }; }
+  });
+  const signal = new AbortController().signal;
+  const c = await runners.claude({ prompt: "p", cwd: "/w", resume: "S0", lean: true, signal, model: "haiku" });
+  assert.deepEqual([c.exitCode, c.rendered, c.sessionId, c.usage.tokens.total_tokens], [0, "[done] c", "S1", 5]);
+  assert.equal(seen[0][2].resume, "S0");
+  assert.equal(seen[0][2].lean, true);
+  assert.equal(seen[0][2].persist, true);
+  assert.equal(seen[0][2].signal, signal);
+  let touched = 0;
+  const a = await runners.agy({ prompt: "q", cwd: "/w", resume: "C0", touch: () => { touched += 1; } });
+  assert.deepEqual([a.exitCode, a.conversationId, a.rendered], [1, "C1", "partial\n\nboom"]);
+  assert.equal(seen[1][3].conversation, "C0");
+  seen[1][3].onProgress({});
+  assert.equal(touched, 1);
+});
+
+test("[TC-TEAM-16][BE-UT] lean adds --setting-sources empty and the two claude.mjs copies stay identical", () => {
+  const args = buildClaudeArgs({ lean: true });
+  assert.deepEqual(args.slice(args.indexOf("--setting-sources"), args.indexOf("--setting-sources") + 2), ["--setting-sources", ""]);
+  assert.ok(!buildClaudeArgs({}).includes("--setting-sources"));
+  for (const lib of ["claude.mjs", "agy.mjs", "split-plan.mjs"]) {
+    assert.equal(fs.readFileSync(new URL(`../plugins/agy/scripts/lib/${lib}`, import.meta.url), "utf8"), fs.readFileSync(new URL(`../plugins/cc-for-agy/scripts/lib/${lib}`, import.meta.url), "utf8"));
+  }
+});
+
+test("[TC-TEAM-17][BE-UT] a blocking wake waits for the worker's running turn instead of overlapping it", async () => {
+  const ctx = newTeam([T("a"), T("b")]);
+  claimTask(ctx.dir, "w1");
+  claimTask(ctx.dir, "w2");
+  ctx.worktreeRoot = path.join(ctx.dir, "worktrees");
+  fs.mkdirSync(path.join(ctx.worktreeRoot, "b"), { recursive: true });
+  let active = 0;
+  let overlap = false;
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  ctx.runners = { claude: async req => {
+    active += 1;
+    if (active > 1) overlap = true;
+    if (req.prompt === "long") await gate;
+    active -= 1;
+    return { exitCode: 0, rendered: "ok", sessionId: "S", usage: usage(1) };
+  } };
+  const running = runTurn(ctx, { worker: "w2", task: { id: "b", model: null }, provider: "claude", prompt: "long", cwd: ctx.repo });
+  const woke = sendAndWake(ctx, "w1", "w2", "ping", { blocking: true });
+  await new Promise(r => setTimeout(r, 50));
+  assert.equal(active, 1);
+  release();
+  await Promise.all([running, woke]);
+  assert.equal(overlap, false);
+});
+
+test("[TC-TEAM-18][BE-UT] team command: start runs the tasks file with stub runners, status reports it", async () => {
+  const repo = newRepo();
+  const env = { ...process.env, AGENT_USAGE_STATE_DIR: tmp() };
+  fs.writeFileSync(path.join(repo, "tasks.json"), JSON.stringify({ tasks: [T("a"), T("b", { deps: ["a"] })] }));
+  const started = await runTeamCommand(["start", "--id", "demo", "--tasks-file", "tasks.json", "--cwd", repo, "--base", "main"], { runners: { claude: writer(), agy: writer() }, env });
+  assert.equal(started.payload.status, "team-merged", started.payload.stopped);
+  assert.match(started.rendered, /- b · merged/);
+  const status = await runTeamCommand(["status", "--id", "demo", "--cwd", repo], { env });
+  assert.deepEqual(status.payload.tasks.map(t => t.status), ["merged", "merged"]);
+  assert.ok(status.payload.tokens > 0);
+  await assert.rejects(runTeamCommand(["start", "--cwd", repo], { env }), /--id is required/);
 });

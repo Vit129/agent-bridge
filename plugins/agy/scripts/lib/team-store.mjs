@@ -24,7 +24,8 @@ export function withLock(dir, fn, { staleMs = 10_000, waitMs = 5_000 } = {}) {
       fs.closeSync(fs.openSync(lock, "wx"));
       break;
     } catch (error) {
-      if (error.code !== "EEXIST") throw error;
+      // Windows reports a lock being deleted by its holder as EPERM/EACCES/EBUSY: retry like EEXIST.
+      if (!["EEXIST", "EPERM", "EACCES", "EBUSY"].includes(error.code)) throw error;
       try {
         if (Date.now() - fs.statSync(lock).mtimeMs > staleMs) fs.rmSync(lock, { force: true });
       } catch {
