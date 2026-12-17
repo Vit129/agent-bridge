@@ -3,6 +3,11 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.8.5] - 2026-12-17
+
+### Added
+- Show session quota estimate in menu bar overview ([`b42c452`](https://github.com/Vit129/agent-bridge/commit/b42c452256d2012ddffd90cf1a5edcb2539371e5))
+
 ## [2.8.4] - 2026-12-17
 
 ### Added
