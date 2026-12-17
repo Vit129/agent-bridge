@@ -297,19 +297,18 @@ struct UsagePanel: View {
             .help(pace.expectedRemaining.map { "Expected \(Int(($0 * 100).rounded()))% left at an even pace" } ?? reset)
 
             if detail {
-                let capacity = QuotaPace.weeklyCapacity(weekly: window, session: session, cost: cost, now: now)
                 if let reserve = pace.reserve {
                     let outlook = pace.exhaustsAt.map { "Runs out ~\(clock.label($0))" }
                         ?? (pace.lastsUntilReset == true ? "Lasts until reset" : "Projection unavailable")
                     Text("\(Int((reserve * 100).rounded()))% in reserve · \(outlook)")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                if let capacity {
-                    let count = capacity.quotas.formatted(.number.precision(.fractionLength(0...1)))
-                    let windows = capacity.windows == 1 ? "1 window" : "\(capacity.windows) windows"
-                    Text("Est. \(count) session quotas left · \(windows) until reset")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+            }
+            if let capacity = QuotaPace.weeklyCapacity(weekly: window, session: session, cost: cost, now: now) {
+                let count = capacity.quotas.formatted(.number.precision(.fractionLength(0...1)))
+                let windows = capacity.windows == 1 ? "1 window" : "\(capacity.windows) windows"
+                Text("Est. \(count) session quotas left · \(windows) until reset")
+                    .font(detail ? .caption : .caption2).foregroundStyle(.secondary)
             }
         }
     }
