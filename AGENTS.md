@@ -13,7 +13,8 @@ Global instructions authoritative:
 ## Project Context (auto-loaded every session)
 
 - @.ai/memory-protocol.md
-- @CONTEXT.md
+- @ARCHITECTURE.md
+- @PROJECT_STRUCTURE.md
 
 ## Project Summary
 
@@ -54,8 +55,8 @@ It refreshes the `agent-bridge` marketplace, updates `agy@agent-bridge` and chec
 
 ## Session Start
 
-1. Check `CONTEXT.md`, derive active work domain, invoke matching skill above.
-2. If task done from previous session: update CONTEXT.md (status: idle), append to MEMORY.md first.
+1. Check `ARCHITECTURE.md` (`## Domain Language`) and `PROJECT_STRUCTURE.md`, derive active work domain, invoke matching skill above.
+2. If task done from previous session: append to shared memory first.
 
 ## Code search
 
