@@ -3,6 +3,20 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.8.4] - 2026-12-17
+
+### Added
+- Team mode first slice (task list, mailbox, merge queue, budget) ([#127](https://github.com/Vit129/agent-bridge/pull/127)) ([`192b13a`](https://github.com/Vit129/agent-bridge/commit/192b13ad90b037b30b7323a92c2dff31345c048e))
+
+### Documentation
+- Sync README, architecture, product, and design with current code ([#130](https://github.com/Vit129/agent-bridge/pull/130)) ([`65ab2e5`](https://github.com/Vit129/agent-bridge/commit/65ab2e5fb770491151c684702bebd72fc28e2018))
+- Adopt 4-doc model with PROJECT_STRUCTURE.md and retire CONTEXT.md ([#131](https://github.com/Vit129/agent-bridge/pull/131)) ([`a87a6da`](https://github.com/Vit129/agent-bridge/commit/a87a6da8c5efea2dd3f1bdc1714e663914809cbc))
+
+### Fixed
+- Detect Keychain agy identity and include account login in reset alerts ([#126](https://github.com/Vit129/agent-bridge/pull/126)) ([`3e46e66`](https://github.com/Vit129/agent-bridge/commit/3e46e66517448d05a48600a73e73ea33ab3c8fe3))
+- Runner owns git; never commit unresolved conflict markers ([#128](https://github.com/Vit129/agent-bridge/pull/128)) ([`0e9096e`](https://github.com/Vit129/agent-bridge/commit/0e9096e86b6acabd1ada3c9b4b4f2b3c1eb0df34))
+- Render menu bar title to NSImage to stop NSStatusItem replicant CPU loop ([#129](https://github.com/Vit129/agent-bridge/pull/129)) ([`fdb7104`](https://github.com/Vit129/agent-bridge/commit/fdb71042de0d7106ed687f8e00f6967883c3afb1))
+
 ## [2.8.3] - 2026-12-10
 
 ### Fixed
