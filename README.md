@@ -357,6 +357,15 @@ agent-bridge proc-stats --pid 12345 --pid 67890 --json
 
 Exits `0` normally (reporting `alive: false` and zeros for missing PIDs). Exit `1` is reserved for invalid arguments.
 
+### `agy-companion.mjs team`
+
+Run a foreground multi-worker team over a dependency-ordered task list (`--tasks-file`), with one git worktree per task, a delta mailbox, `owned_files` + `--test` merge queue, token `--budget`, and stall watch. Workers edit files only; the runner owns all git commits and merges.
+
+```bash
+node plugins/agy/scripts/agy-companion.mjs team start --id <id> --tasks-file <json> [--concurrency 3] [--budget <tokens>] [--test <cmd>] [--base <ref>] [--stall-minutes <n>] [--json]
+node plugins/agy/scripts/agy-companion.mjs team status --id <id> [--json]
+```
+
 ---
 
 ## Stop-Time Review Gate
@@ -454,10 +463,15 @@ plugins/agy/
 │   ├── features/                    # one module per feature
 │   │   ├── task.mjs review.mjs handoff.mjs jobs.mjs
 │   │   ├── setup.mjs info.mjs update.mjs
+│   │   ├── route.mjs plan.mjs team.mjs
 │   │   └── shared.mjs               # CLI plumbing shared by features
 │   └── lib/                         # logic and adapters, no CLI concerns
-│       ├── agy.mjs                  # agy process, --tier, JSON envelope
+│       ├── agy.mjs claude.mjs       # agy & claude runners, --tier, JSON envelope
 │       ├── handoff.mjs usage.mjs    # hand-off loop, usage parsing
+│       ├── quota-route.mjs quota-state.mjs route-brief.mjs
+│       ├── running-jobs.mjs running-load.mjs split-plan.mjs
+│       ├── team-store.mjs team-runner.mjs team-mail.mjs team-merge.mjs
+│       ├── team-budget.mjs team-git.mjs team-stall.mjs team-adapters.mjs
 │       ├── state.mjs tracked-jobs.mjs job-control.mjs
 │       ├── git.mjs git-update-check.mjs workspace.mjs
 │       └── args.mjs fs.mjs process.mjs render.mjs codexbar.mjs
