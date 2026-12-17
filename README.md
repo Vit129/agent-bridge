@@ -7,6 +7,8 @@ A Claude Code plugin that integrates **Google's Antigravity (agy) CLI** and **An
 This companion extension provides full job tracking, background execution, code review, and a session-aware stop-time review gate for **Google Antigravity** workflows.
 The same plugin tree also installs into OpenAI Codex CLI (see [Codex](#codex)); it replaces the separate `agy-plugin-codex` repository, which is no longer developed.
 
+> Living docs: [PRODUCT.md](PRODUCT.md) · [DESIGN.md](DESIGN.md) · [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) · [ARCHITECTURE.md](ARCHITECTURE.md)
+
 ## Quick start
 
 Install Node.js 18.18 or later and clone the repository to a directory you plan to keep.
@@ -440,6 +442,8 @@ Skills are split by host so one edit reaches both: `plugins/agy/skills/` holds s
 `npm start` and `make start` run the package preview gate with syntax checks, unit tests, and `npm pack --dry-run`. Use a separate test Claude Code profile to verify the plugin lifecycle. Start the optional local quota dashboard with `npm run dashboard` or build its macOS menu bar companion with `npm run menubar:build`. The [Agent Usage instructions](apps/agent-usage/README.md) cover CLI accounts, Codex reset-credit reminders, and scheduled checks. The release script updates every semver/build surface, commits the candidate, and runs `npm run release:check` on that exact commit before it tags or pushes. Before publishing a release, run `npm run package:cc-for-agy` (`node scripts/package-cc-for-agy.mjs`) to sync shared libs, zip `plugins/cc-for-agy` to `dist/cc-for-agy-<version>.zip`, print its SHA-256, and update `.agy-plugin/marketplace.json` for the release asset URL (and attach the zip to the GitHub release). CI runs the same gate on pull requests and pushes to `main`.
 
 ## Architecture
+
+See [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) for the full repository tree, module inventory, role-to-path mapping, entry points, and test commands, and [ARCHITECTURE.md](ARCHITECTURE.md) for subsystems, domain language, invariants, and architectural decisions.
 
 ```
 plugins/agy/
