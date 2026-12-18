@@ -107,9 +107,9 @@ export function getAgyAuthStatus(cwd) {
 
 // Tier names are stable for callers; the model ids behind them track `agy models`.
 export const TIER_MODELS = {
-  low: "gemini-3.8-flash-low",
-  medium: "gemini-3.8-flash-medium",
-  high: "gemini-3.8-flash-high"
+  low: "gemini-4-hydrogen-low",
+  medium: "gemini-4-hydrogen-medium",
+  high: "gemini-4-hydrogen-high"
 };
 
 export function resolveTierModel(tier, model) {
@@ -133,8 +133,12 @@ export function selectAgyModel({
   if (model || tier) {
     return { model: resolveTierModel(tier, model), tier: tier || "explicit", auto: false };
   }
-  if (kind === "adversarial-review" || deep || promptLength > 10_000) {
-    return { model: env.AGY_MODEL_LARGE || "gemini-4-neon-medium", tier: "large", auto: true };
+  if (kind === "adversarial-review" || (deep && kind !== "handoff") || promptLength > 10_000) {
+    const defaultNeon = deep ? "gemini-4-neon-high" : "gemini-4-neon-medium";
+    return { model: env.AGY_MODEL_LARGE || defaultNeon, tier: "large", auto: true };
+  }
+  if (kind === "handoff" && deep) {
+    return { model: env.AGY_MODEL_HIGH || "gemini-4-hydrogen-high", tier: "high", auto: true };
   }
   if (kind === "task" && promptLength < 2_000) {
     return { model: env.AGY_MODEL_SMALL || "gemini-4-hydrogen-low", tier: "small", auto: true };

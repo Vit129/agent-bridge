@@ -19,8 +19,18 @@ test("[TC-AUT-01][BE-UT] selectAgyModel picks by task size when model/tier omitt
     tier: "medium",
     auto: true
   });
+  assert.deepEqual(selectAgyModel({ kind: "handoff", promptLength: 500, deep: true }), {
+    model: "gemini-4-hydrogen-high",
+    tier: "high",
+    auto: true
+  });
   assert.deepEqual(selectAgyModel({ kind: "adversarial-review", promptLength: 100 }), {
     model: "gemini-4-neon-medium",
+    tier: "large",
+    auto: true
+  });
+  assert.deepEqual(selectAgyModel({ kind: "adversarial-review", promptLength: 100, deep: true }), {
+    model: "gemini-4-neon-high",
     tier: "large",
     auto: true
   });
@@ -30,8 +40,13 @@ test("[TC-AUT-01][BE-UT] selectAgyModel picks by task size when model/tier omitt
     auto: false
   });
   assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, tier: "low" }), {
-    model: "gemini-3.8-flash-low",
+    model: "gemini-4-hydrogen-low",
     tier: "low",
+    auto: false
+  });
+  assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, tier: "high" }), {
+    model: "gemini-4-hydrogen-high",
+    tier: "high",
     auto: false
   });
   assert.equal(

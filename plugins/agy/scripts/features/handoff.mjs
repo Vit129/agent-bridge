@@ -129,7 +129,7 @@ export async function handleHandoff(argv) {
   const { options, positionals } = parseCommandInput(argv, {
     valueOptions: ["cwd", "requirement-file", "verify", "verify-timeout", "tests", "fixups", "model", "tier", "effort", "add-dir", "log-file", "print-timeout", "route"],
     repeatableOptions: ["add-dir", "tests"],
-    booleanOptions: ["json", "background", "wait", "dry-run"]
+    booleanOptions: ["json", "background", "wait", "dry-run", "deep"]
   });
 
   const cwd = resolveCommandCwd(options);
@@ -141,7 +141,11 @@ export async function handleHandoff(argv) {
 
   const agyOptions = buildAgyRunOptions(cwd, options, {});
   if (!agyOptions.model && !options.tier) {
-    const picked = selectAgyModel({ kind: "handoff", promptLength: requirement.length });
+    const picked = selectAgyModel({
+      kind: "handoff",
+      promptLength: requirement.length,
+      deep: Boolean(options.deep)
+    });
     agyOptions.model = picked.model;
     agyOptions.autoModel = true;
   }
