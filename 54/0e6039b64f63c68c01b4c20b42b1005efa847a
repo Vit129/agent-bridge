@@ -1,0 +1,22 @@
+plugins/agy/scripts/features/handoff.mjs
+  h_d82339d8725694 132,144-148
+plugins/agy/scripts/lib/agy.mjs
+  h_d82339d8725694 110-112,136-141
+plugins/agy/skills/agy-companion-reference/SKILL.md
+  h_d82339d8725694 24,27
+plugins/cc-for-agy/scripts/lib/agy.mjs
+  h_d82339d8725694 110-112,136-141
+tests/auto-model.test.mjs
+  h_d82339d8725694 22-26,32-36,43,47-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "540e6039b64f63c68c01b4c20b42b1005efa847a",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
