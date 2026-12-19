@@ -1,0 +1,50 @@
+ARCHITECTURE.md
+  h_d82339d8725694 50
+README.md
+  h_d82339d8725694 196,473
+plugins/agy/scripts/agy-companion.mjs
+  h_d82339d8725694 25-28
+plugins/agy/scripts/features/handoff.mjs
+  h_d82339d8725694 4,11,142-144,146-150
+plugins/agy/scripts/features/review.mjs
+  h_d82339d8725694 1,5,99-101,103-107
+plugins/agy/scripts/features/shared.mjs
+  h_d82339d8725694 6,111-113,115-127,131-139,144-145,156-172
+plugins/agy/scripts/features/task.mjs
+  h_d82339d8725694 3,17,191-193,195,198,201,206,211-214
+plugins/agy/scripts/lib/agy-models.mjs
+  h_d82339d8725694 1-289
+plugins/agy/scripts/lib/agy.mjs
+  h_d82339d8725694 7,109-117,120-131,134-135,137-141,150-156,158,160,163-167,170-174,177-181,183-187
+plugins/agy/scripts/lib/claude.mjs
+  h_d82339d8725694 27
+plugins/agy/skills/agy-companion-reference/SKILL.md
+  h_d82339d8725694 24,30
+plugins/cc-for-agy/scripts/lib/agy-models.mjs
+  h_d82339d8725694 1-289
+plugins/cc-for-agy/scripts/lib/agy.mjs
+  h_d82339d8725694 7,109-117,120-131,134-135,137-141,150-156,158,160,163-167,170-174,177-181,183-187
+plugins/cc-for-agy/scripts/lib/claude.mjs
+  h_d82339d8725694 27
+scripts/build-cc-for-agy.mjs
+  h_d82339d8725694 7
+tests/agy-models.test.mjs
+  h_d82339d8725694 1-302
+tests/auto-model.test.mjs
+  h_d82339d8725694 6-24,26-27,31-32,36-37,41-42,46,51-68,72-82,87-88,92-93,97-106,108,111-118
+tests/cc-for-agy-claude-companion.test.mjs
+  h_d82339d8725694 167
+tests/lib.test.mjs
+  h_d82339d8725694 217,220-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3248ffbdf3e24dd9c2300f586267553ebbf816e",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
