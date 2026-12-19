@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { resolveAgyModelEx } from "../plugins/agy/scripts/lib/agy-models.mjs";
 import { selectAgyModel } from "../plugins/agy/scripts/lib/agy.mjs";
@@ -239,7 +240,7 @@ test("[TC-MPS-23][BE-UT] AGY_MODEL_* and CC_MODEL_* env overrides remain active"
 });
 
 test("[TC-MPS-04][BE-UT] shipped plugin scripts do not hardcode default Claude model names", () => {
-  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const dirs = [
     path.join(root, "plugins/agy/scripts"),
     path.join(root, "plugins/cc-for-agy/scripts")
@@ -262,7 +263,7 @@ test("[TC-MPS-04][BE-UT] shipped plugin scripts do not hardcode default Claude m
   assert.deepEqual(hits, []);
 });
 
-test("[TC-MPS-03][BE-UT] applyAutoAgyModel omits policy effort when explicit model id already carries effort", () => {
+test("[TC-MPS-25][BE-UT] applyAutoAgyModel omits policy effort when explicit model id already carries effort", () => {
   const baked = { model: "gemini-4-alpha-high", effort: null };
   applyAutoAgyModel(process.cwd(), {}, baked, { kind: "task" });
   assert.equal(baked.model, "gemini-4-alpha-high");
