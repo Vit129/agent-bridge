@@ -88,7 +88,7 @@ test("[TC-AGM-02][BE-UT] single model selected uses model for every tier; big ke
   assert.deepEqual(warnings, []);
 });
 
-test("[TC-AGM-03][BE-UT] version-number mismatch normalises labels and resolves ties by exact family then first listed", () => {
+test("[TC-AGM-03][BE-UT] versionless alias matches, exact version wins, and distinct versions stay separate", () => {
   const { warnings, warn } = captureWarn();
   const settings = { model: "Gemini 4 Neon (High)" };
   const noVersionListed = [
@@ -103,12 +103,22 @@ test("[TC-AGM-03][BE-UT] version-number mismatch normalises labels and resolves 
   ];
   assert.equal(resolveAgyModel("big", null, { settings, models: exactPreferred, warn }), "gemini-4-neon-high");
 
-  const firstListedFallback = [
+  const distinctVersions = [
     { id: "gemini-3-neon-medium", label: "Gemini 3 Neon (Medium)" },
     { id: "gemini-5-neon-high", label: "Gemini 5 Neon (High)" }
   ];
-  assert.equal(resolveAgyModel("big", null, { settings, models: firstListedFallback, warn }), "gemini-3-neon-medium");
-  assert.deepEqual(warnings, []);
+  assert.equal(resolveAgyModel("big", null, { settings, models: distinctVersions, warn }), null);
+  assert.equal(warnings.length, 1);
+});
+
+test("[TC-AGM-10][BE-UT] shared contract fixture (aodd-aisdlc/scripts/agy-model-cases.json)", () => {
+  const fixturePath = new URL("./fixtures/agy-model-cases.json", import.meta.url);
+  const { cases } = JSON.parse(fs.readFileSync(fixturePath, "utf8"));
+  for (const c of cases) {
+    const { warn } = captureWarn();
+    const got = resolveAgyModel(c.tier, c.effort, { settings: c.settings, models: c.models, warn });
+    assert.equal(got, c.expected, c.name);
+  }
 });
 
 test("[TC-AGM-04][BE-UT] missing effort picks nearest lower effort, else first listed in family", () => {

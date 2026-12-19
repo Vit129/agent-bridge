@@ -1,0 +1,171 @@
+{
+  "description": "Shared resolver contract cases verified by both aodd-aisdlc/scripts/test_agy_model.py and agent-bridge/tests/agy-models.test.mjs.",
+  "cases": [
+    {
+      "name": "orchestrator-big-keeps-planner-high",
+      "settings": {
+        "model": "Orchestrator (Neon)",
+        "orchestrator": { "planner": "Gemini 4 Neon (High)", "executor": "Gemini Helium (Medium)" }
+      },
+      "models": [
+        { "id": "gemini-4-neon-medium", "label": "Gemini Neon (Medium)" },
+        { "id": "gemini-4-neon-high", "label": "Gemini Neon (High)" },
+        { "id": "gemini-helium-low", "label": "Gemini Helium (Low)" },
+        { "id": "gemini-helium-medium", "label": "Gemini Helium (Medium)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": "gemini-4-neon-high"
+    },
+    {
+      "name": "orchestrator-big-keeps-planner-medium",
+      "settings": {
+        "model": "Orchestrator (Neon)",
+        "orchestrator": { "planner": "Gemini 4 Neon (Medium)", "executor": "Gemini Helium (High)" }
+      },
+      "models": [
+        { "id": "gemini-4-neon-medium", "label": "Gemini 4 Neon (Medium)" },
+        { "id": "gemini-4-neon-high", "label": "Gemini 4 Neon (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": "gemini-4-neon-medium"
+    },
+    {
+      "name": "orchestrator-small-defaults-medium-and-allows-low",
+      "settings": {
+        "model": "Orchestrator (Neon)",
+        "orchestrator": { "planner": "Gemini 4 Neon (High)", "executor": "Gemini Helium (High)" }
+      },
+      "models": [
+        { "id": "gemini-helium-low", "label": "Gemini Helium (Low)" },
+        { "id": "gemini-helium-medium", "label": "Gemini Helium (Medium)" },
+        { "id": "gemini-helium-high", "label": "Gemini Helium (High)" }
+      ],
+      "tier": "small",
+      "effort": null,
+      "expected": "gemini-helium-medium"
+    },
+    {
+      "name": "orchestrator-small-explicit-low",
+      "settings": {
+        "model": "Orchestrator (Neon)",
+        "orchestrator": { "planner": "Gemini 4 Neon (High)", "executor": "Gemini Helium (High)" }
+      },
+      "models": [
+        { "id": "gemini-helium-low", "label": "Gemini Helium (Low)" },
+        { "id": "gemini-helium-medium", "label": "Gemini Helium (Medium)" }
+      ],
+      "tier": "small",
+      "effort": "low",
+      "expected": "gemini-helium-low"
+    },
+    {
+      "name": "single-model-big-keeps-label-effort",
+      "settings": { "model": "Gemini Helium (Medium)" },
+      "models": [
+        { "id": "gemini-helium-medium", "label": "Gemini Helium (Medium)" },
+        { "id": "gemini-helium-high", "label": "Gemini Helium (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": "gemini-helium-medium"
+    },
+    {
+      "name": "single-model-no-effort-falls-back-medium",
+      "settings": { "model": "Gemini Helium" },
+      "models": [
+        { "id": "gemini-helium-medium", "label": "Gemini Helium (Medium)" },
+        { "id": "gemini-helium-high", "label": "Gemini Helium (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": "gemini-helium-medium"
+    },
+    {
+      "name": "version-mismatch-with-versionless-alias-matches",
+      "settings": { "model": "Gemini 4 Neon (High)" },
+      "models": [
+        { "id": "gemini-3-neon-high", "label": "Gemini 3 Neon (High)" },
+        { "id": "gemini-neon-high", "label": "Gemini Neon (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": "gemini-neon-high"
+    },
+    {
+      "name": "hyphenated-versions-stay-separate",
+      "settings": { "model": "Foo-4 Pro (High)" },
+      "models": [
+        { "id": "foo-5-pro-high", "label": "Foo-5 Pro (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": null
+    },
+    {
+      "name": "distinct-dotted-versions-stay-separate",
+      "settings": { "model": "Claude Sonnet 5.1 (Medium)" },
+      "models": [
+        { "id": "claude-sonnet-5-5-medium", "label": "Claude Sonnet 5.5 (Medium)" }
+      ],
+      "tier": "middle",
+      "effort": null,
+      "expected": null
+    },
+    {
+      "name": "distinct-major-versions-stay-separate",
+      "settings": { "model": "Alpha 5 Beta (High)" },
+      "models": [
+        { "id": "fam-3-high", "label": "Alpha 3 Beta (High)" },
+        { "id": "fam-4-high", "label": "Alpha 4 Beta (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": null
+    },
+    {
+      "name": "exact-dotted-version-preferred-over-sibling",
+      "settings": { "model": "Claude Sonnet 5.5 (Medium)" },
+      "models": [
+        { "id": "claude-sonnet-5-1-medium", "label": "Claude Sonnet 5.1 (Medium)" },
+        { "id": "claude-sonnet-5-5-medium", "label": "Claude Sonnet 5.5 (Medium)" }
+      ],
+      "tier": "middle",
+      "effort": null,
+      "expected": "claude-sonnet-5-5-medium"
+    },
+    {
+      "name": "missing-effort-falls-back-nearest-lower",
+      "settings": { "model": "Gemini Foo (Medium)" },
+      "models": [
+        { "id": "gemini-foo-medium", "label": "Gemini Foo (Medium)" },
+        { "id": "gemini-foo-xhigh", "label": "Gemini Foo (XHigh)" }
+      ],
+      "tier": "big",
+      "effort": "high",
+      "expected": "gemini-foo-medium"
+    },
+    {
+      "name": "missing-lower-effort-uses-first-listed",
+      "settings": { "model": "Gemini Foo (Medium)" },
+      "models": [
+        { "id": "gemini-foo-medium", "label": "Gemini Foo (Medium)" },
+        { "id": "gemini-foo-xhigh", "label": "Gemini Foo (XHigh)" }
+      ],
+      "tier": "small",
+      "effort": "low",
+      "expected": "gemini-foo-medium"
+    },
+    {
+      "name": "missing-orchestrator-role-returns-null",
+      "settings": { "model": "Orchestrator (Neon)", "orchestrator": { "executor": "Gemini Helium (Medium)" } },
+      "models": [
+        { "id": "gemini-4-neon-high", "label": "Gemini 4 Neon (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": null
+    }
+  ]
+}

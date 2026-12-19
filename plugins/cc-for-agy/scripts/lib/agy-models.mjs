@@ -45,12 +45,18 @@ export function splitLabelEffort(label) {
   return { family: match[1].trim(), effort: match[2].toLowerCase() };
 }
 
+const VERSION_TOKEN_RE = /(?<!\S)\d+(?:\.\d+)*(?!\S)/;
+
 export function normalizeFamily(family) {
   return String(family ?? "")
     .toLowerCase()
-    .replace(/(?<=\s|^)\d+(?:\.\d+)*(?=\s|$)/g, "")
+    .replace(new RegExp(VERSION_TOKEN_RE.source, "g"), "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function hasVersionToken(family) {
+  return VERSION_TOKEN_RE.test(family);
 }
 
 function isValidModelEntry(entry) {
@@ -118,10 +124,11 @@ function writeModelsCacheAtomic(cachePath, atSec, models) {
 }
 
 function defaultListModels(env) {
-  const result = spawnSync("agy", ["models"], {
+  const agyBin = String(env?.AGY_BIN ?? "").trim() || "agy";
+  const result = spawnSync(agyBin, ["models"], {
     env,
     encoding: "utf8",
-    timeout: 10000
+    timeout: 30000
   });
   return {
     exitCode: result.error ? 1 : (result.status ?? (result.signal ? 1 : 0)),
@@ -176,26 +183,30 @@ function matchModelByLabel(targetLabel, targetEffort, models) {
   const normTarget = normalizeFamily(parsedTarget.family);
   if (!normTarget) return null;
 
-  const candidates = models
-    .filter(isValidModelEntry)
-    .map((m) => {
-      const { family, effort } = splitLabelEffort(m.label);
-      return {
-        id: m.id.trim(),
-        exactFamily: family.toLowerCase().replace(/\s+/g, " ").trim(),
-        normFamily: normalizeFamily(family),
-        effort
-      };
-    })
-    .filter((m) => m.normFamily === normTarget);
+  const targetHasVersion = hasVersionToken(exactTarget);
 
-  if (candidates.length === 0) return null;
+  const exactMatches = [];
+  const aliasMatches = [];
+  for (const m of models.filter(isValidModelEntry)) {
+    const { family, effort } = splitLabelEffort(m.label);
+    const exactFamily = family.toLowerCase().replace(/\s+/g, " ").trim();
+    const normFamily = normalizeFamily(family);
+    const candidate = { id: m.id.trim(), exactFamily, normFamily, effort };
+    if (exactFamily === exactTarget) {
+      exactMatches.push(candidate);
+    } else if (normFamily === normTarget && targetHasVersion !== hasVersionToken(exactFamily)) {
+      aliasMatches.push(candidate);
+    }
+  }
 
-  const distinctFamilies = [...new Set(candidates.map((m) => m.exactFamily))];
-  let familyModels = candidates;
-  if (distinctFamilies.length > 1) {
-    const preferredFamily = distinctFamilies.includes(exactTarget) ? exactTarget : distinctFamilies[0];
-    familyModels = candidates.filter((m) => m.exactFamily === preferredFamily);
+  let familyModels;
+  if (exactMatches.length > 0) {
+    familyModels = exactMatches;
+  } else if (aliasMatches.length > 0) {
+    const firstFamily = aliasMatches[0].exactFamily;
+    familyModels = aliasMatches.filter((m) => m.exactFamily === firstFamily);
+  } else {
+    return null;
   }
 
   const exactEffort = familyModels.find((m) => m.effort === targetEffort);
