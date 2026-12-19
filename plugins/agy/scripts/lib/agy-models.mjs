@@ -362,5 +362,10 @@ export function resolveAgyModelEx(tier, effort = null, {
 
 // The id only, or null; a vanished family also returns null (use resolveAgyModelEx to tell them apart).
 export function resolveAgyModel(tier, effort = null, options = {}) {
-  return resolveAgyModelEx(tier, effort, options).modelId;
+  const res = resolveAgyModelEx(tier, effort, options);
+  if (res.status === "vanished") {
+    const warn = options.warn ?? ((line) => process.stderr.write(`${line}\n`));
+    emitWarning(warn, res.message.split("\n")[0]);
+  }
+  return res.modelId;
 }

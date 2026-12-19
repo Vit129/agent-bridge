@@ -88,27 +88,32 @@ test("[TC-AGM-02][BE-UT] single model selected uses model for every tier; big ke
   assert.deepEqual(warnings, []);
 });
 
-test("[TC-AGM-03][BE-UT] versionless alias matches, exact version wins, and distinct versions stay separate", () => {
+test("[TC-AGM-03][BE-UT] versionless alias matches, exact version wins, and newer major version in same family upgrades", () => {
   const { warnings, warn } = captureWarn();
   const settings = { model: "Gemini 4 Neon (High)" };
   const noVersionListed = [
     { id: "gemini-neon-low", label: "Gemini Neon (Low)" },
     { id: "gemini-neon-high", label: "Gemini Neon (High)" }
   ];
-  assert.equal(resolveAgyModel("big", null, { settings, models: noVersionListed, warn }), "gemini-neon-high");
+  // Settings asks for version 4 but only unversioned labels exist: never silently downgrade.
+  assert.equal(resolveAgyModel("big", null, { settings, models: noVersionListed, warn }), null);
+  assert.equal(warnings.length, 1);
 
-  const exactPreferred = [
+  const c2 = captureWarn();
+  const exactAndLower = [
     { id: "gemini-3-neon-high", label: "Gemini 3 Neon (High)" },
     { id: "gemini-4-neon-high", label: "Gemini 4 Neon (High)" }
   ];
-  assert.equal(resolveAgyModel("big", null, { settings, models: exactPreferred, warn }), "gemini-4-neon-high");
+  assert.equal(resolveAgyModel("big", null, { settings, models: exactAndLower, warn: c2.warn }), "gemini-4-neon-high");
+  assert.equal(c2.warnings.length, 0);
 
-  const distinctVersions = [
+  const c3 = captureWarn();
+  const newerMajor = [
     { id: "gemini-3-neon-medium", label: "Gemini 3 Neon (Medium)" },
     { id: "gemini-5-neon-high", label: "Gemini 5 Neon (High)" }
   ];
-  assert.equal(resolveAgyModel("big", null, { settings, models: distinctVersions, warn }), null);
-  assert.equal(warnings.length, 1);
+  assert.equal(resolveAgyModel("big", null, { settings, models: newerMajor, warn: c3.warn }), "gemini-5-neon-high");
+  assert.equal(c3.warnings.length, 0);
 });
 
 test("[TC-AGM-10][BE-UT] shared contract fixture (aodd-aisdlc/scripts/agy-model-cases.json)", () => {
