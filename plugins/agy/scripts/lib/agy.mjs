@@ -173,6 +173,13 @@ export function selectAgyModel({
       auto: true
     };
   }
+  if (kind === "command" || kind === "test") {
+    return {
+      model: env.AGY_MODEL_SMALL || resolveAgyModel("small", effort ?? "low", resolverOpts),
+      tier: "small",
+      auto: true
+    };
+  }
   if (kind === "task" && promptLength < 2_000) {
     return {
       model: env.AGY_MODEL_SMALL || resolveAgyModel("small", effort ?? "medium", resolverOpts),
