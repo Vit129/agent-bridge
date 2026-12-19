@@ -10,7 +10,7 @@ export const AGY_TIERS = ["big", "middle", "small"];
 export const AGY_EFFORTS = ["low", "medium", "high", "xhigh"];
 
 const DEFAULT_EFFORT_BY_TIER = {
-  big: "high",
+  big: "medium",
   middle: "medium",
   small: "medium"
 };
@@ -262,8 +262,8 @@ export function resolveAgyModel(tier, effort = null, {
 
     let resolvedEffort = normalizedEffort;
     if (resolvedEffort === null) {
-      if (tier === "big" && isOrchestrator) {
-        resolvedEffort = splitLabelEffort(targetLabel).effort ?? "high";
+      if (tier === "big") {
+        resolvedEffort = splitLabelEffort(targetLabel).effort ?? DEFAULT_EFFORT_BY_TIER.big;
       } else {
         resolvedEffort = DEFAULT_EFFORT_BY_TIER[tier];
       }

@@ -76,10 +76,12 @@ test("[TC-AGM-01][BE-UT] orchestrator selected routes big to planner keeping lab
   assert.deepEqual(warnings, []);
 });
 
-test("[TC-AGM-02][BE-UT] single model selected uses model for every tier with default efforts high/medium/medium", () => {
+test("[TC-AGM-02][BE-UT] single model selected uses model for every tier; big keeps label effort (else medium)", () => {
   const settings = { model: "Gemini 4 Hydrogen (Low)" };
   const { warnings, warn } = captureWarn();
-  assert.equal(resolveAgyModel("big", null, { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-high");
+  assert.equal(resolveAgyModel("big", null, { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-low");
+  assert.equal(resolveAgyModel("big", "high", { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-high");
+  assert.equal(resolveAgyModel("big", null, { settings: { model: "Gemini 4 Hydrogen" }, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-medium");
   assert.equal(resolveAgyModel("middle", null, { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-medium");
   assert.equal(resolveAgyModel("small", null, { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-medium");
   assert.equal(resolveAgyModel("small", "low", { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-low");
