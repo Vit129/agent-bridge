@@ -3,19 +3,30 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.10.0] - 2026-12-19
+
+### Added
+- Warn on vanished family in resolveAgyModel and cover model policy tests ([`6f98002`](https://github.com/Vit129/agent-bridge/commit/6f98002429b2eeed62eedeb92b977cffd4702a2c))
+
+### Documentation
+- Add monthly drift check, document --work overrides and guard hardcoded models ([`1b49557`](https://github.com/Vit129/agent-bridge/commit/1b495577b2447f4ffa61e5d547bc7ee24bb73aab))
+- Port model selection overview from #135 with updated policy ([`6544d88`](https://github.com/Vit129/agent-bridge/commit/6544d886ce8c8b623ef0dd68a4d9fa7015038eff))
+
+### Fixed
+- Omit policy effort for baked explicit model id and auto-sync drift monthly ([`ab32dc8`](https://github.com/Vit129/agent-bridge/commit/ab32dc8653a4eab9cfd257aaa7a9d9c21911e13c))
+
 ## [2.9.0] - 2026-12-19
 
 ### Added
-- Resolve `agy` model IDs from app selection and cached `agy models` output via `agy-models.mjs` in both plugins (#134) (`d3248ff`)
-- Add shared contract fixture `tests/fixtures/agy-model-cases.json` (source: `aodd-aisdlc@97e4bb5`) verified by `[TC-AGM-10]` (#138) (`d731804`)
-- Add `kind: "command" | "test"` defaulting to `small/low` (`haiku/low` in `claude.mjs`, `small/low` in `agy.mjs`) while keeping short `task`/`ask` calls at `medium` (#138, #139) (`d731804`, `8765844`)
-
-### Changed
-- Default `small` tier to `medium` effort in both `agy-models.mjs` and `claude.mjs`; allow `--effort xhigh` in `VALID_EFFORT_VALUES` and CLI docs (#136) (`d94d298`, `bf839f3`)
-- Honor app-selected effort for the `big` tier (both Orchestrator planner and single-model selections) with `medium` fallback (#137) (`c472146`)
+- Update TIER_MODELS to Gemini 4 and route deep coding to Hydrogen high / Neon high ([`540e603`](https://github.com/Vit129/agent-bridge/commit/540e6039b64f63c68c01b4c20b42b1005efa847a))
+- Resolve agy models from app selection by tier and effort ([`d3248ff`](https://github.com/Vit129/agent-bridge/commit/d3248ffbdf3e24dd9c2300f586267553ebbf816e))
+- Add command/test kinds defaulting to haiku/low ([`8765844`](https://github.com/Vit129/agent-bridge/commit/87658442157b452a6835576b517da6c19aeb3921))
 
 ### Fixed
-- Align version-token regex and strict version matching with `aodd-aisdlc/scripts/agy_model.py`, honor `AGY_BIN`, and use a 30s timeout in `defaultListModels` (#138) (`d731804`)
+- Allow --effort xhigh and default small tier to medium ([`d94d298`](https://github.com/Vit129/agent-bridge/commit/d94d2985800c2845cb29f134d63fadc0220f2d3b))
+- Default small ask tier to medium effort ([`bf839f3`](https://github.com/Vit129/agent-bridge/commit/bf839f3dbedab0ebf929711ddd1cb1d223d306d7))
+- Keep app-selected effort for big tier with medium fallback ([`c472146`](https://github.com/Vit129/agent-bridge/commit/c472146ab70767501a0c7a07d999e211f85e8467))
+- Match aodd-aisdlc resolver contract and add command/test kinds ([`d731804`](https://github.com/Vit129/agent-bridge/commit/d731804bb71c13ef566dc04e6338737a2fe97a6d))
 
 ## [2.8.5] - 2026-12-17
 
