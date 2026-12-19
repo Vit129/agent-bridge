@@ -1,0 +1,14 @@
+.agy-plugin/marketplace.json
+  h_d82339d8725694 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d808e85a157f0593468a73a1f9a5c0c76bdfaf7f",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
