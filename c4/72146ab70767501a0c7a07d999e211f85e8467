@@ -1,0 +1,18 @@
+plugins/agy/scripts/lib/agy-models.mjs
+  h_d82339d8725694 13,265-266
+plugins/cc-for-agy/scripts/lib/agy-models.mjs
+  h_d82339d8725694 13,265-266
+tests/agy-models.test.mjs
+  h_d82339d8725694 79,82-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c472146ab70767501a0c7a07d999e211f85e8467",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
