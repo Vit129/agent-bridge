@@ -1,14 +1,14 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { runAgyTask, selectAgyModel } from "../lib/agy.mjs";
+import { runAgyTask } from "../lib/agy.mjs";
 import { applyAgyRoute } from "./route.mjs";
 import { readStdinIfPiped } from "../lib/fs.mjs";
 import { ensureGitRepository, getCurrentBranch, isWorkingTreeDirty } from "../lib/git.mjs";
 import { collectProtectedTestFiles, DEFAULT_VERIFY_TIMEOUT_MS, detectVerifyCommand, hashFiles, parseDurationMs, parseTestList, renderHandoffReport, runHandoffLoop } from "../lib/handoff.mjs";
 import { sumUsage } from "../lib/usage.mjs";
 import { resolveWorkspaceRoot } from "../lib/workspace.mjs";
-import { buildAgyRunOptions, buildDryRunReport, createCompanionJob, enqueueBackgroundTask, ensureAgyAvailable, ensureValidEffort, ensureValidModel, interpolateTemplate, loadPromptTemplate, outputCommandResult, parseCommandInput, renderDryRunReport, renderQueuedTaskLaunch, resolveCommandCwd, resolveCommandWorkspace, runForegroundCommand, shorten } from "./shared.mjs";
+import { applyAutoAgyModel, assertValidAgySelection, buildAgyRunOptions, buildDryRunReport, createCompanionJob, enqueueBackgroundTask, ensureAgyAvailable, ensureValidEffort, ensureValidModel, interpolateTemplate, loadPromptTemplate, outputCommandResult, parseCommandInput, renderDryRunReport, renderQueuedTaskLaunch, resolveCommandCwd, resolveCommandWorkspace, runForegroundCommand, shorten } from "./shared.mjs";
 
 export const DEFAULT_HANDOFF_PRINT_TIMEOUT = "60m";
 
@@ -139,20 +139,17 @@ export async function handleHandoff(argv) {
     : positionals.join(" ") || readStdinIfPiped();
   const plan = resolveHandoffPlan(cwd, options, requirement);
 
+  assertValidAgySelection(options);
+  if (applyAgyRoute(workspaceRoot, "handoff", options, options.model)) return;
+
   const agyOptions = buildAgyRunOptions(cwd, options, {});
-  if (!agyOptions.model && !options.tier) {
-    const picked = selectAgyModel({
-      kind: "handoff",
-      promptLength: requirement.length,
-      deep: Boolean(options.deep)
-    });
-    agyOptions.model = picked.model;
-    agyOptions.autoModel = true;
-  }
+  applyAutoAgyModel(cwd, options, agyOptions, {
+    kind: "handoff",
+    promptLength: requirement.length,
+    deep: Boolean(options.deep)
+  });
   agyOptions.printTimeout = agyOptions.printTimeout ?? DEFAULT_HANDOFF_PRINT_TIMEOUT;
   ensureValidEffort(agyOptions);
-
-  if (applyAgyRoute(workspaceRoot, "handoff", options, agyOptions.model)) return;
   ensureValidModel(cwd, agyOptions);
 
   if (options["dry-run"]) {

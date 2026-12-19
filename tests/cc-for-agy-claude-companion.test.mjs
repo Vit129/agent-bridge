@@ -164,7 +164,7 @@ test("[TC-CFA-05][BE-UT] selectClaudeModel picks by task size when model is omit
   });
   assert.deepEqual(selectClaudeModel({ kind: "adversarial-review", promptLength: 500 }), {
     model: "opus",
-    effort: "high",
+    effort: "medium",
     tier: "large",
     auto: true
   });

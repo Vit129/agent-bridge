@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { runAgyTask, selectAgyModel } from "../lib/agy.mjs";
+import { runAgyTask } from "../lib/agy.mjs";
 import { applyAgyRoute } from "./route.mjs";
 import { readStdinIfPiped } from "../lib/fs.mjs";
 import { findLatestResumableTaskJob, sortJobsNewestFirst } from "../lib/job-control.mjs";
@@ -14,7 +14,7 @@ import { listJobs, resolveStateDir } from "../lib/state.mjs";
 import { appendUsageLog } from "../lib/usage.mjs";
 import { runTrackedJob } from "../lib/tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "../lib/workspace.mjs";
-import { buildAgyRunOptions, buildDryRunReport, buildTaskJob, capOutput, createTrackedProgress, describeAgyRunOptions, enqueueBackgroundTask, ensureAgyAvailable, ensureValidEffort, ensureValidModel, filterJobsForCurrentClaudeSession, firstMeaningfulLine, outputCommandResult, outputResult, parseCommandInput, renderDryRunReport, renderQueuedTaskLaunch, renderStderrBlock, resolveCommandCwd, resolveCommandWorkspace, runForegroundCommand, shorten } from "./shared.mjs";
+import { applyAutoAgyModel, assertValidAgySelection, buildAgyRunOptions, buildDryRunReport, buildTaskJob, capOutput, createTrackedProgress, describeAgyRunOptions, enqueueBackgroundTask, ensureAgyAvailable, ensureValidEffort, ensureValidModel, filterJobsForCurrentClaudeSession, firstMeaningfulLine, outputCommandResult, outputResult, parseCommandInput, renderDryRunReport, renderQueuedTaskLaunch, renderStderrBlock, resolveCommandCwd, resolveCommandWorkspace, runForegroundCommand, shorten } from "./shared.mjs";
 
 export const STOP_REVIEW_TASK_MARKER = "Run a stop-gate review of the previous agy turn.";
 
@@ -188,30 +188,30 @@ export async function handleTask(argv) {
     prompt = positionalPrompt || readStdinIfPiped();
   }
 
-  const agyOptions = buildAgyRunOptions(cwd, options, { allowResume: true, allowConversation: true });
-  if (!agyOptions.model && !options.tier) {
-    const picked = selectAgyModel({ kind: "task", promptLength: prompt.length });
-    agyOptions.model = picked.model;
-    agyOptions.autoModel = true;
-  }
-  ensureValidEffort(agyOptions);
+  assertValidAgySelection(options);
+  const resumeLast = Boolean(options["continue"] || options["resume-last"] || options.resume);
+  const conversation = options.conversation ?? null;
   const fresh = Boolean(options.fresh);
-  if (agyOptions.resumeLast && fresh) {
+  if (resumeLast && fresh) {
     throw new Error("Choose either --continue/--resume/--resume-last or --fresh.");
   }
-  if (agyOptions.resumeLast && agyOptions.conversation) {
+  if (resumeLast && conversation) {
     throw new Error("Choose either --continue/--resume/--resume-last or --conversation.");
   }
-  if (!prompt && !agyOptions.resumeLast && !agyOptions.conversation) {
+  if (!prompt && !resumeLast && !conversation) {
     throw new Error("Provide prompt, prompt file, piped stdin, --conversation, or use --continue.");
   }
 
   const routeCheck = options["route-check"];
-  if (applyAgyRoute(workspaceRoot, routeCheck ? "rescue" : "task", options, agyOptions.model)) return;
+  if (applyAgyRoute(workspaceRoot, routeCheck ? "rescue" : "task", options, options.model)) return;
   if (routeCheck) {
     outputCommandResult({ status: "allowed" }, "Delegation allowed.\n", options.json);
     return;
   }
+
+  const agyOptions = buildAgyRunOptions(cwd, options, { allowResume: true, allowConversation: true });
+  applyAutoAgyModel(cwd, options, agyOptions, { kind: "task", promptLength: prompt.length });
+  ensureValidEffort(agyOptions);
   ensureValidModel(cwd, agyOptions);
 
   if (options["dry-run"]) {

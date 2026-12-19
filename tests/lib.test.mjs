@@ -214,11 +214,30 @@ test("[TS-1003] [BE-IT] asynchronous task and synchronous stop-review launch pas
   }
 });
 
-const { resolveTierModel, TIER_MODELS } = await import("../plugins/agy/scripts/lib/agy.mjs");
+const { resolveTierModel } = await import("../plugins/agy/scripts/lib/agy.mjs");
 const { digestOutput } = await import("../plugins/agy/scripts/lib/render.mjs");
 
-test("[TC-LIB-13][BE-UT] resolveTierModel: maps tiers, passes --model through, rejects conflicts and unknowns", () => {
-  assert.equal(resolveTierModel("low", null), TIER_MODELS.low);
+test("[TC-LIB-13][BE-UT] resolveTierModel: maps tiers via resolver, passes --model through, rejects conflicts and unknowns", () => {
+  const fixture = {
+    settings: {
+      model: "Orchestrator (Neon)",
+      orchestrator: { planner: "Gemini 4 Neon (High)", executor: "Gemini Helium (Medium)" }
+    },
+    models: [
+      { id: "gemini-4-neon-high", label: "Gemini 4 Neon (High)" },
+      { id: "gemini-helium-low", label: "Gemini Helium (Low)" },
+      { id: "gemini-helium-medium", label: "Gemini Helium (Medium)" },
+      { id: "gemini-helium-high", label: "Gemini Helium (High)" }
+    ],
+    warn: () => {}
+  };
+  assert.equal(resolveTierModel("low", null, fixture), "gemini-helium-low");
+  assert.equal(resolveTierModel("medium", null, fixture), "gemini-helium-medium");
+  assert.equal(resolveTierModel("high", null, fixture), "gemini-helium-high");
+  assert.equal(resolveTierModel("big", null, fixture), "gemini-4-neon-high");
+  assert.equal(resolveTierModel("middle", null, fixture), "gemini-helium-medium");
+  assert.equal(resolveTierModel("small", null, fixture), "gemini-helium-low");
+  assert.equal(resolveTierModel("big", null, { ...fixture, settings: null }), null);
   assert.equal(resolveTierModel(null, "claude-sonnet-4-6"), "claude-sonnet-4-6");
   assert.equal(resolveTierModel(undefined, undefined), null);
   assert.throws(() => resolveTierModel("high", "x"), /either --tier or --model/);
