@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "work": {
+    "plan":         { "tier": "big",    "effort": "medium" },
+    "review":       { "tier": "big",    "effort": "medium" },
+    "code":         { "tier": "middle", "effort": "medium" },
+    "code-complex": { "tier": "middle", "effort": "high" },
+    "read":         { "tier": "small",  "effort": "medium", "note": "high fits work that spans many files or needs interpretation" },
+    "command":      { "tier": "small",  "effort": "low" }
+  },
+  "tools": {
+    "claude": { "big": "opus", "middle": "sonnet", "small": "haiku" },
+    "agy":    { "big": "app:planner", "middle": "app:executor", "small": "app:executor" },
+    "codex":  { "big": "sol", "middle": "terra", "small": "luna" }
+  },
+  "exceptions": {
+    "agy-big-effort": "app",
+    "second-opinion": { "codex": { "effort": "low" } }
+  }
+}

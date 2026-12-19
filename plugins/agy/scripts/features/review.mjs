@@ -83,7 +83,7 @@ export async function executeReviewRun(request) {
 
 export async function handleReviewCommand(argv, config) {
   const { options, positionals } = parseCommandInput(argv, {
-    valueOptions: ["base", "scope", "cwd", "model", "tier", "effort", "project", "add-dir", "log-file", "print-timeout", "route"],
+    valueOptions: ["base", "scope", "cwd", "model", "tier", "work", "effort", "project", "add-dir", "log-file", "print-timeout", "route"],
     repeatableOptions: ["add-dir"],
     booleanOptions: ["json", "background", "wait", "new-project", "dangerously-skip-permissions", "dry-run", "deep"]
   });
@@ -102,7 +102,6 @@ export async function handleReviewCommand(argv, config) {
   const agyOptions = buildAgyRunOptions(cwd, options, {});
   applyAutoAgyModel(cwd, options, agyOptions, {
     kind,
-    promptLength: focusText.length,
     deep: Boolean(options.deep)
   });
   ensureValidEffort(agyOptions);

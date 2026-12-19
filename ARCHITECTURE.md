@@ -70,6 +70,14 @@ Standard: `dev-qa-pattern` (BE = logic and data with no UI; FE = what the user s
 | FE presentation | `apps/agent-usage/ui/dashboard.mjs`, `index.html`, `menubar/UsagePanel.swift`, `AgentUsageBar.swift`, `StatusTitleImage.swift`, `DashboardLink.swift` | Renders the view-model; no rules. The menu bar Settings button opens `#settings` (or `#settings/<general\|notifications\|accounts\|auto-route>`). |
 | QA | `tests/*.test.mjs` (node:test, BE/FE-UT/BL/IT), `tests/fixtures/agent-usage/` (scenario data and fixture server), `tests/pages/` (page object), `tests/tests-web/` (Playwright), `tests/architecture-guard.test.mjs` | `npm test`, `npx playwright test`. The guard fails on rogue hex, raw font sizes, rules or fixed time zones in the dashboard, untagged or duplicate test ids, and a test that spawns `launchctl`. |
 
+## Model selection
+
+Default tier, model and effort per kind of work live in `rules/effort/models.json` in `aodd-aisdlc` (never prompt length). `plugins/agy/scripts/lib/model-policy.mjs` reads it in order: `AODD_MODELS_FILE` > installed `~/.claude/rules/effort/models.json` > bundled `plugins/*/policy/models.json` (kept fresh with AODD `main` by CI and monthly `.github/workflows/aodd-drift.yml`). Explicit `--model`/`--effort` and `AGY_MODEL_*`/`CC_MODEL_*` env overrides always win.
+
+- **Tier to agy model (`lib/agy-models.mjs`):** with an Orchestrator selected, `big` uses its planner and `middle`/`small` its executor. Newer major versions in the same family are used automatically. If the selected family vanishes, the run stops with the reason and choices instead of falling back to Orchestrator.
+- **Cache:** the `agy models` list is cached for 24 hours in `~/.local/state/agent-usage/agy-models.json`, shared with `aodd-aisdlc` (`scripts/agy_model.py`).
+- **Claude side:** aliases from `models.json` (`tools.claude`).
+
 ## Domain Language
 
 Technical and system terms across `plugins/agy/`, `plugins/cc-for-agy/`, and `apps/agent-usage/`:

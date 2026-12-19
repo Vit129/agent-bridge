@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { getAgyAuthStatus, getAgyAvailability, runAgyAgents, runAgyChangelog, runAgyModels } from "../lib/agy.mjs";
+import { describePolicySource, policyDoctorText } from "../lib/model-policy.mjs";
 import { ROOT_DIR, outputCommandResult, parseCommandInput, parseModelLines, resolveCommandCwd } from "./shared.mjs";
 
 export function readJsonIfExists(filePath) {
@@ -100,6 +101,7 @@ export function buildDoctorReport(cwd) {
     host,
     ...describeSurface(),
     nodePath: process.execPath,
+    modelPolicy: describePolicySource(),
     agy,
     auth,
     models: {
@@ -132,6 +134,7 @@ export function renderDoctorReport(report) {
     "Node: " + report.nodePath,
     "agy: " + (report.agy.available ? report.agy.detail : "missing (" + report.agy.detail + ")"),
     "auth: " + (report.auth.loggedIn ? "ok" : report.auth.detail),
+    ...policyDoctorText(report.modelPolicy).split("\n"),
     "models: " + (report.models.ok ? report.models.count + " available" : report.models.error ?? "not checked")
   ];
 

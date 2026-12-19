@@ -22,41 +22,70 @@ const MODELS = [
 
 const fixture = { settings: SETTINGS, models: MODELS, warn: () => {} };
 
-test("[TC-AUT-01][BE-UT] selectAgyModel picks by task size when model/tier omitted and respects explicit/env overrides", () => {
-  assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, ...fixture }), {
+test("[TC-AUT-01][BE-UT] selectAgyModel picks by work policy (never prompt length) and respects explicit/env overrides", () => {
+  assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 50, ...fixture }), {
     model: "gemini-helium-medium",
-    tier: "small",
-    auto: true
+    tier: "middle",
+    work: "code",
+    effort: "medium",
+    auto: true,
+    modelSource: "app"
+  });
+  assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 20_000, ...fixture }), {
+    model: "gemini-helium-medium",
+    tier: "middle",
+    work: "code",
+    effort: "medium",
+    auto: true,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "command", promptLength: 100, ...fixture }), {
     model: "gemini-helium-low",
     tier: "small",
-    auto: true
+    work: "command",
+    effort: "low",
+    auto: true,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "test", promptLength: 5_000, ...fixture }), {
     model: "gemini-helium-low",
     tier: "small",
-    auto: true
+    work: "command",
+    effort: "low",
+    auto: true,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "review", promptLength: 100, ...fixture }), {
-    model: "gemini-helium-medium",
-    tier: "medium",
-    auto: true
+    model: "gemini-4-neon-medium",
+    tier: "big",
+    work: "review",
+    effort: "medium",
+    auto: true,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "handoff", promptLength: 500, ...fixture }), {
     model: "gemini-helium-medium",
-    tier: "medium",
-    auto: true
+    tier: "middle",
+    work: "code",
+    effort: "medium",
+    auto: true,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "handoff", promptLength: 500, deep: true, ...fixture }), {
     model: "gemini-helium-high",
-    tier: "high",
-    auto: true
+    tier: "middle",
+    work: "code-complex",
+    effort: "high",
+    auto: true,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "adversarial-review", promptLength: 100, ...fixture }), {
     model: "gemini-4-neon-medium",
-    tier: "large",
-    auto: true
+    tier: "big",
+    work: "review",
+    effort: "medium",
+    auto: true,
+    modelSource: "app"
   });
   assert.deepEqual(
     selectAgyModel({
@@ -70,57 +99,75 @@ test("[TC-AUT-01][BE-UT] selectAgyModel picks by task size when model/tier omitt
     }),
     {
       model: "gemini-4-neon-high",
-      tier: "large",
-      auto: true
+      tier: "big",
+      work: "review",
+      effort: "high",
+      auto: true,
+      modelSource: "app"
     }
   );
-  assert.deepEqual(selectAgyModel({ kind: "review", promptLength: 100, deep: true, ...fixture }), {
-    model: "gemini-4-neon-medium",
-    tier: "large",
-    auto: true
-  });
-  assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 10_001, ...fixture }), {
-    model: "gemini-4-neon-medium",
-    tier: "large",
-    auto: true
-  });
   assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, effort: "high", ...fixture }), {
     model: "gemini-helium-high",
-    tier: "small",
-    auto: true
+    tier: "middle",
+    work: "code",
+    effort: "high",
+    auto: true,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, model: "custom-model", ...fixture }), {
     model: "custom-model",
     tier: "explicit",
-    auto: false
+    work: "code",
+    effort: "medium",
+    auto: false,
+    modelSource: "explicit"
   });
   assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, tier: "low", ...fixture }), {
     model: "gemini-helium-low",
     tier: "low",
-    auto: false
+    work: null,
+    effort: null,
+    auto: false,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, tier: "high", ...fixture }), {
     model: "gemini-helium-high",
     tier: "high",
-    auto: false
+    work: null,
+    effort: null,
+    auto: false,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, tier: "big", ...fixture }), {
     model: "gemini-4-neon-medium",
     tier: "big",
-    auto: false
+    work: null,
+    effort: null,
+    auto: false,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, tier: "small", ...fixture }), {
     model: "gemini-helium-medium",
     tier: "small",
-    auto: false
+    work: null,
+    effort: null,
+    auto: false,
+    modelSource: "app"
   });
   assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, tier: "small", effort: "low", ...fixture }), {
     model: "gemini-helium-low",
     tier: "small",
-    auto: false
+    work: null,
+    effort: null,
+    auto: false,
+    modelSource: "app"
   });
   assert.equal(
-    selectAgyModel({ kind: "task", promptLength: 100, env: { AGY_MODEL_SMALL: "custom-small" }, ...fixture }).model,
+    selectAgyModel({ kind: "task", promptLength: 100, env: { AGY_MODEL_MEDIUM: "custom-medium" }, ...fixture }).model,
+    "custom-medium"
+  );
+  assert.equal(
+    selectAgyModel({ kind: "command", promptLength: 100, env: { AGY_MODEL_SMALL: "custom-small" }, ...fixture }).model,
     "custom-small"
   );
   assert.equal(

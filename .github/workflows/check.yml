@@ -28,6 +28,16 @@ jobs:
           name: zip-sha-ubuntu
           path: sha-ubuntu.txt
 
+  aodd-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Bundled model policy and resolver cases match AODD main
+        run: node scripts/check-aodd-drift.mjs
+
   web:
     runs-on: ubuntu-latest
     steps:

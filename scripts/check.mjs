@@ -26,6 +26,7 @@ const files = [
   "scripts/check.mjs",
   "scripts/set-release-version.mjs",
   "scripts/build-cc-for-agy.mjs",
+  "scripts/check-aodd-drift.mjs",
   "scripts/package-cc-for-agy.mjs",
   "scripts/install.mjs",
   ...mjsFiles("apps/agent-usage"),

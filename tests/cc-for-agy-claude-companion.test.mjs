@@ -149,47 +149,61 @@ test("[TC-CFA-04][BE-IT] ask-claude-mcp responds to initialize and tools/list in
   assert.deepEqual(tool.inputSchema.properties.route.enum, ["auto", "off"]);
 });
 
-test("[TC-CFA-05][BE-UT] selectClaudeModel picks by task size when model is omitted and respects explicit/env overrides", () => {
+test("[TC-CFA-05][BE-UT] selectClaudeModel picks by work policy (never prompt length) and respects explicit/env overrides", () => {
   assert.deepEqual(selectClaudeModel({ kind: "ask", promptLength: 100 }), {
     model: "haiku",
     effort: "medium",
     tier: "small",
+    work: "read",
     auto: true
   });
   assert.deepEqual(selectClaudeModel({ kind: "ask", promptLength: 100, effort: "low" }), {
     model: "haiku",
     effort: "low",
     tier: "small",
+    work: "read",
+    auto: true
+  });
+  assert.deepEqual(selectClaudeModel({ kind: "ask", promptLength: 100, edit: true }), {
+    model: "sonnet",
+    effort: "medium",
+    tier: "middle",
+    work: "code",
     auto: true
   });
   assert.deepEqual(selectClaudeModel({ kind: "command", promptLength: 100 }), {
     model: "haiku",
     effort: "low",
     tier: "small",
+    work: "command",
     auto: true
   });
   assert.deepEqual(selectClaudeModel({ kind: "test", promptLength: 5_000 }), {
     model: "haiku",
     effort: "low",
     tier: "small",
+    work: "command",
     auto: true
   });
   assert.deepEqual(selectClaudeModel({ kind: "review", promptLength: 3000 }), {
-    model: "sonnet",
+    model: "opus",
     effort: "medium",
-    tier: "medium",
+    tier: "big",
+    work: "review",
     auto: true
   });
   assert.deepEqual(selectClaudeModel({ kind: "adversarial-review", promptLength: 500 }), {
     model: "opus",
     effort: "medium",
-    tier: "large",
+    tier: "big",
+    work: "review",
     auto: true
   });
   assert.deepEqual(selectClaudeModel({ kind: "ask", promptLength: 100, model: "sonnet" }), {
     model: "sonnet",
-    effort: null,
+    effort: "medium",
     tier: "explicit",
+    work: "read",
     auto: false
   });
   assert.equal(
