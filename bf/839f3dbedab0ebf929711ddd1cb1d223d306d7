@@ -1,0 +1,18 @@
+plugins/agy/scripts/lib/claude.mjs
+  h_d82339d8725694 35
+plugins/cc-for-agy/scripts/lib/claude.mjs
+  h_d82339d8725694 35
+tests/cc-for-agy-claude-companion.test.mjs
+  h_d82339d8725694 154-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bf839f3dbedab0ebf929711ddd1cb1d223d306d7",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
