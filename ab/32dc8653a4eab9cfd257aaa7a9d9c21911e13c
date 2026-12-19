@@ -1,0 +1,20 @@
+.github/workflows/aodd-drift.yml
+  h_d82339d8725694 5,10-11,14,21-43
+plugins/agy/scripts/features/shared.mjs
+  h_d82339d8725694 174-176
+scripts/check-aodd-drift.mjs
+  h_d82339d8725694 37
+tests/model-policy.test.mjs
+  h_d82339d8725694 10,264-279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ab32dc8653a4eab9cfd257aaa7a9d9c21911e13c",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
