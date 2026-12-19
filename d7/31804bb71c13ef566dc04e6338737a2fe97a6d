@@ -1,0 +1,26 @@
+plugins/agy/scripts/lib/agy-models.mjs
+  h_d82339d8725694 48-49,53,58-61,127-128,131,186-209
+plugins/agy/scripts/lib/agy.mjs
+  h_d82339d8725694 176-182
+plugins/cc-for-agy/scripts/lib/agy-models.mjs
+  h_d82339d8725694 48-49,53,58-61,127-128,131,186-209
+plugins/cc-for-agy/scripts/lib/agy.mjs
+  h_d82339d8725694 176-182
+tests/agy-models.test.mjs
+  h_d82339d8725694 91,106,110-121
+tests/auto-model.test.mjs
+  h_d82339d8725694 31-40
+tests/fixtures/agy-model-cases.json
+  h_d82339d8725694 1-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d731804bb71c13ef566dc04e6338737a2fe97a6d",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
