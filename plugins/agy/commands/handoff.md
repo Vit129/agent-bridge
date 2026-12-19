@@ -1,6 +1,6 @@
 ---
 description: Hand a whole, test-covered task to agy; it is judged only by the test command, with one fix-up round
-argument-hint: '[--background|--wait] [--dry-run] [--verify "<cmd>"] [--tests a,b] [--fixups <n>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high>] <requirement>'
+argument-hint: '[--background|--wait] [--dry-run] [--verify "<cmd>"] [--tests a,b] [--fixups <n>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high|xhigh>] <requirement>'
 allowed-tools: Bash(node:*), Bash(git:*), AskUserQuestion
 ---
 

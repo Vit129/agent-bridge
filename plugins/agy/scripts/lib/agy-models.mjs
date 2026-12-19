@@ -12,7 +12,7 @@ export const AGY_EFFORTS = ["low", "medium", "high", "xhigh"];
 const DEFAULT_EFFORT_BY_TIER = {
   big: "high",
   middle: "medium",
-  small: "low"
+  small: "medium"
 };
 
 export function resolveAgySettingsPath(env = process.env) {

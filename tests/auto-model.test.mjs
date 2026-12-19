@@ -100,6 +100,11 @@ test("[TC-AUT-01][BE-UT] selectAgyModel picks by task size when model/tier omitt
     auto: false
   });
   assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, tier: "small", ...fixture }), {
+    model: "gemini-helium-medium",
+    tier: "small",
+    auto: false
+  });
+  assert.deepEqual(selectAgyModel({ kind: "task", promptLength: 100, tier: "small", effort: "low", ...fixture }), {
     model: "gemini-helium-low",
     tier: "small",
     auto: false

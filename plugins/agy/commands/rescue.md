@@ -1,6 +1,6 @@
 ---
 description: Delegate investigation, an explicit fix request, or follow-up rescue work to the agy (Antigravity) agent
-argument-hint: "[--background|--wait] [--resume|--fresh] [--route auto|off] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high>] [what agy should investigate, solve, or continue]"
+argument-hint: "[--background|--wait] [--resume|--fresh] [--route auto|off] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high|xhigh>] [what agy should investigate, solve, or continue]"
 allowed-tools: Bash(node:*), AskUserQuestion, Agent
 ---
 
