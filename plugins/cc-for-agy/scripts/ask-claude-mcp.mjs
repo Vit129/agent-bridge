@@ -15,8 +15,9 @@ const TOOLS = [
       properties: {
         prompt: { type: "string", description: "Prompt or diff/context to send to Claude." },
         cwd: { type: "string", description: "Working directory (optional)." },
-        model: { type: "string", description: "Model alias or full ID (e.g. sonnet, opus, haiku)." },
-        effort: { type: "string", enum: ["low", "medium", "high"], description: "Reasoning effort." },
+        work: { type: "string", description: "Kind of work (plan, review, code, code-complex, read, command); picks the default model and effort. Default: read, or code with edit." },
+        model: { type: "string", description: "Model alias or full ID; overrides the default for the work." },
+        effort: { type: "string", enum: ["low", "medium", "high", "xhigh", "max"], description: "Reasoning effort; overrides the default for the work." },
         resume: { type: "string", description: "Session ID from a previous persisted ask_claude call to continue." },
         persist: { type: "boolean", description: "Keep session on disk and return session_id for follow-up turns." },
         no_tools: { type: "boolean", description: "Disable all tools (lowest token overhead when diff is in prompt)." },
@@ -74,7 +75,7 @@ async function handleRequest(req) {
       }
       const picked = selectClaudeModel({
         kind: "ask",
-        promptLength: String(args.prompt || "").length,
+        work: args.work,
         edit: Boolean(args.edit),
         model: args.model,
         effort: args.effort

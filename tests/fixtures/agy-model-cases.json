@@ -83,7 +83,7 @@
       "expected": "gemini-helium-medium"
     },
     {
-      "name": "version-mismatch-with-versionless-alias-matches",
+      "name": "older-version-and-versionless-alias-never-downgrade",
       "settings": { "model": "Gemini 4 Neon (High)" },
       "models": [
         { "id": "gemini-3-neon-high", "label": "Gemini 3 Neon (High)" },
@@ -91,7 +91,7 @@
       ],
       "tier": "big",
       "effort": null,
-      "expected": "gemini-neon-high"
+      "expected": null
     },
     {
       "name": "hyphenated-versions-stay-separate",
@@ -104,17 +104,17 @@
       "expected": null
     },
     {
-      "name": "distinct-dotted-versions-stay-separate",
+      "name": "newer-dotted-version-in-same-family-is-used",
       "settings": { "model": "Claude Sonnet 5.1 (Medium)" },
       "models": [
         { "id": "claude-sonnet-5-5-medium", "label": "Claude Sonnet 5.5 (Medium)" }
       ],
       "tier": "middle",
       "effort": null,
-      "expected": null
+      "expected": "claude-sonnet-5-5-medium"
     },
     {
-      "name": "distinct-major-versions-stay-separate",
+      "name": "selected-newer-version-not-listed-is-not-downgraded",
       "settings": { "model": "Alpha 5 Beta (High)" },
       "models": [
         { "id": "fam-3-high", "label": "Alpha 3 Beta (High)" },
@@ -166,6 +166,107 @@
       "tier": "big",
       "effort": null,
       "expected": null
+    },
+    {
+      "name": "TC-MPS-06-newer-version-listed-same-effort",
+      "settings": { "model": "Acme Quill 4 (High)" },
+      "models": [
+        { "id": "acme-quill-4-high", "label": "Acme Quill 4 (High)" },
+        { "id": "acme-quill-5-medium", "label": "Acme Quill 5 (Medium)" },
+        { "id": "acme-quill-5-high", "label": "Acme Quill 5 (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": "acme-quill-5-high"
+    },
+    {
+      "name": "TC-MPS-07-only-newer-version-listed",
+      "settings": { "model": "Acme Quill 4 (Medium)" },
+      "models": [
+        { "id": "acme-quill-5-low", "label": "Acme Quill 5 (Low)" },
+        { "id": "acme-quill-5-medium", "label": "Acme Quill 5 (Medium)" }
+      ],
+      "tier": "middle",
+      "effort": null,
+      "expected": "acme-quill-5-medium"
+    },
+    {
+      "name": "TC-MPS-08-dotted-label-versions-compare-numerically",
+      "settings": { "model": "Acme Quill 4.9 (High)" },
+      "models": [
+        { "id": "acme-quill-4-9-high", "label": "Acme Quill 4.9 (High)" },
+        { "id": "acme-quill-4-10-high", "label": "Acme Quill 4.10 (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": "acme-quill-4-10-high"
+    },
+    {
+      "name": "TC-MPS-08-version-read-from-id-when-label-has-none",
+      "settings": { "model": "Acme Quill (High)" },
+      "models": [
+        { "id": "acme-quill-4-9-high", "label": "Acme Quill (High)" },
+        { "id": "acme-quill-4-10-high", "label": "Acme Quill (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": "acme-quill-4-10-high"
+    },
+    {
+      "name": "TC-MPS-09-newer-version-lacks-requested-effort",
+      "settings": { "model": "Acme Quill 4 (High)" },
+      "models": [
+        { "id": "acme-quill-4-high", "label": "Acme Quill 4 (High)" },
+        { "id": "acme-quill-5-low", "label": "Acme Quill 5 (Low)" },
+        { "id": "acme-quill-5-medium", "label": "Acme Quill 5 (Medium)" }
+      ],
+      "tier": "big",
+      "effort": "high",
+      "expected": "acme-quill-5-medium"
+    },
+    {
+      "name": "TC-MPS-09-newer-version-has-only-higher-effort",
+      "settings": { "model": "Acme Quill 4 (Low)" },
+      "models": [
+        { "id": "acme-quill-4-low", "label": "Acme Quill 4 (Low)" },
+        { "id": "acme-quill-5-medium", "label": "Acme Quill 5 (Medium)" },
+        { "id": "acme-quill-5-high", "label": "Acme Quill 5 (High)" }
+      ],
+      "tier": "small",
+      "effort": "low",
+      "expected": "acme-quill-5-medium"
+    },
+    {
+      "name": "TC-MPS-14-selected-family-vanished-resolves-to-null",
+      "settings": { "model": "Acme Quill 4 (High)" },
+      "models": [
+        { "id": "acme-vale-1-high", "label": "Acme Vale 1 (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": null
+    },
+    {
+      "name": "TC-MPS-06-selected-newer-than-any-listed-resolves-to-null",
+      "settings": { "model": "Acme Quill 5 (High)" },
+      "models": [
+        { "id": "acme-quill-4-medium", "label": "Acme Quill 4 (Medium)" },
+        { "id": "acme-quill-4-high", "label": "Acme Quill 4 (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": null
+    },
+    {
+      "name": "TC-MPS-06-selected-without-version-takes-newest-listed",
+      "settings": { "model": "Acme Quill (High)" },
+      "models": [
+        { "id": "acme-quill-4-high", "label": "Acme Quill 4 (High)" },
+        { "id": "acme-quill-5-high", "label": "Acme Quill 5 (High)" }
+      ],
+      "tier": "big",
+      "effort": null,
+      "expected": "acme-quill-5-high"
     }
   ]
 }

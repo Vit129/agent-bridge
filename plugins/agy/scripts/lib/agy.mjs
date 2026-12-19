@@ -4,7 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-import { resolveAgyModel } from "./agy-models.mjs";
+import { resolveAgyModelEx } from "./agy-models.mjs";
+import { loadModelPolicy, policyForWork, workForKind } from "./model-policy.mjs";
 import { binaryAvailable } from "./process.mjs";
 import { classifyQuotaError, recordCooldown, resolveAgyPool } from "./quota-state.mjs";
 import { parseAgyJsonOutput, progressFromStreamLine } from "./usage.mjs";
@@ -110,22 +111,33 @@ export function getAgyAuthStatus(cwd) {
 // big/middle/small map directly to the resolver tiers.
 const LEGACY_TIER_EFFORTS = new Set(["low", "medium", "high"]);
 export const VALID_TIERS = ["low", "medium", "high", "big", "middle", "small"];
+// User env overrides of the model: by tier, except code-complex which keeps its own variable.
 export const TIER_ENV_OVERRIDES = {
-  large: "AGY_MODEL_LARGE",
-  high: "AGY_MODEL_HIGH",
-  small: "AGY_MODEL_SMALL",
-  medium: "AGY_MODEL_MEDIUM"
+  big: "AGY_MODEL_LARGE",
+  middle: "AGY_MODEL_MEDIUM",
+  small: "AGY_MODEL_SMALL"
+};
+export const WORK_ENV_OVERRIDES = {
+  "code-complex": "AGY_MODEL_HIGH"
 };
 
-function buildResolverOptions({ env = process.env, settings, models, listModels, nowSec, warn } = {}) {
+function buildResolverOptions({ env = process.env, settings, models, listModels, nowSec, warn, policy } = {}) {
   return {
     env,
     listModels: listModels ?? (() => runAgyModels(undefined, { env, timeout: 10000 })),
     ...(settings !== undefined ? { settings } : {}),
     ...(models !== undefined ? { models } : {}),
     ...(nowSec !== undefined ? { nowSec } : {}),
-    ...(warn !== undefined ? { warn } : {})
+    ...(warn !== undefined ? { warn } : {}),
+    ...(policy !== undefined ? { policy } : {})
   };
+}
+
+// A selected family that is gone stops the run: starting agy without --model would use its own default model.
+function resolveOrStop(tier, effort, resolverOpts) {
+  const res = resolveAgyModelEx(tier, effort, resolverOpts);
+  if (res.status === "vanished") throw new Error(res.message);
+  return res;
 }
 
 export function resolveTierModel(tier, model, options = {}) {
@@ -136,62 +148,45 @@ export function resolveTierModel(tier, model, options = {}) {
   }
   const resolverOpts = buildResolverOptions(options);
   if (LEGACY_TIER_EFFORTS.has(tier)) {
-    return resolveAgyModel("middle", options.effort ?? tier, resolverOpts);
+    return resolveOrStop("middle", options.effort ?? tier, resolverOpts).modelId;
   }
-  return resolveAgyModel(tier, options.effort ?? null, resolverOpts);
+  return resolveOrStop(tier, options.effort ?? null, resolverOpts).modelId;
 }
 
+// Picks the model and effort for one run. Order: an explicit --model / --tier / --effort, then the
+// AGY_MODEL_* env, then the policy file for the kind of work (never the prompt length).
+// modelSource: explicit | env | app | none.
 export function selectAgyModel({
   kind = "task",
-  promptLength = 0,
+  work = null,
   deep = false,
   model = null,
   tier = null,
   effort = null,
   env = process.env,
+  policy,
   settings,
   models,
   listModels,
   nowSec,
   warn
 } = {}) {
-  const resolverOpts = buildResolverOptions({ env, settings, models, listModels, nowSec, warn });
-  if (model || tier) {
-    return { model: resolveTierModel(tier, model, { ...resolverOpts, effort }), tier: tier || "explicit", auto: false };
+  const loaded = policy ?? loadModelPolicy({ env, warn }).policy;
+  const resolverOpts = buildResolverOptions({ env, settings, models, listModels, nowSec, warn, policy: loaded });
+  if (tier) {
+    return { model: resolveTierModel(tier, model, { ...resolverOpts, effort }), tier, work: null, effort: null, auto: false, modelSource: "app" };
   }
-  if (kind === "adversarial-review" || (deep && kind !== "handoff") || promptLength > 10_000) {
-    return {
-      model: env.AGY_MODEL_LARGE || resolveAgyModel("big", effort, resolverOpts),
-      tier: "large",
-      auto: true
-    };
+  const name = work ?? workForKind(kind, { deep });
+  const entry = policyForWork(loaded, name);
+  if (model) {
+    return { model, tier: "explicit", work: name, effort: effort ?? entry.effort, auto: false, modelSource: "explicit" };
   }
-  if (kind === "handoff" && deep) {
-    return {
-      model: env.AGY_MODEL_HIGH || resolveAgyModel("middle", effort ?? "high", resolverOpts),
-      tier: "high",
-      auto: true
-    };
+  const envModel = env[WORK_ENV_OVERRIDES[name] ?? TIER_ENV_OVERRIDES[entry.tier]];
+  if (envModel) {
+    return { model: envModel, tier: entry.tier, work: name, effort: effort ?? entry.effort, auto: true, modelSource: "env" };
   }
-  if (kind === "command" || kind === "test") {
-    return {
-      model: env.AGY_MODEL_SMALL || resolveAgyModel("small", effort ?? "low", resolverOpts),
-      tier: "small",
-      auto: true
-    };
-  }
-  if (kind === "task" && promptLength < 2_000) {
-    return {
-      model: env.AGY_MODEL_SMALL || resolveAgyModel("small", effort ?? "medium", resolverOpts),
-      tier: "small",
-      auto: true
-    };
-  }
-  return {
-    model: env.AGY_MODEL_MEDIUM || resolveAgyModel("middle", effort ?? "medium", resolverOpts),
-    tier: "medium",
-    auto: true
-  };
+  const res = resolveOrStop(entry.tier, effort, { ...resolverOpts, defaultEffort: entry.effort });
+  return { model: res.modelId, tier: entry.tier, work: name, effort: res.effort, auto: true, modelSource: res.modelId ? "app" : "none" };
 }
 
 export function buildAgyArgs(prompt, options = {}) {

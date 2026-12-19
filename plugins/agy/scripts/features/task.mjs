@@ -141,7 +141,7 @@ function appendSplitLedger(stateDir, event) {
 
 export async function handleTask(argv) {
   const { options, positionals } = parseCommandInput(argv, {
-    valueOptions: ["cwd", "prompt-file", "conversation", "model", "tier", "effort", "project", "add-dir", "log-file", "print-timeout", "route", "sessions", "cost", "split", "parallel"],
+    valueOptions: ["cwd", "prompt-file", "conversation", "model", "tier", "work", "effort", "project", "add-dir", "log-file", "print-timeout", "route", "sessions", "cost", "split", "parallel"],
     repeatableOptions: ["add-dir"],
     booleanOptions: [
       "json",
@@ -210,7 +210,7 @@ export async function handleTask(argv) {
   }
 
   const agyOptions = buildAgyRunOptions(cwd, options, { allowResume: true, allowConversation: true });
-  applyAutoAgyModel(cwd, options, agyOptions, { kind: "task", promptLength: prompt.length });
+  applyAutoAgyModel(cwd, options, agyOptions, { kind: "task" });
   ensureValidEffort(agyOptions);
   ensureValidModel(cwd, agyOptions);
 

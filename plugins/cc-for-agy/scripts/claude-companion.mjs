@@ -6,6 +6,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { describePolicySource, policyDoctorText } from "./lib/model-policy.mjs";
 import { describeSurface, runClaudeAvailability, runClaudePrompt, selectClaudeModel } from "./lib/claude.mjs";
 import {
   collectProtectedTestFiles,
@@ -485,7 +486,8 @@ function handleDoctor(options) {
     claude,
     ...describeSurface(),
     nodePath: process.execPath,
-    quotaAvailable: { claude: quota.claude.available, agy: quota.agy.available }
+    quotaAvailable: { claude: quota.claude.available, agy: quota.agy.available },
+    modelPolicy: describePolicySource()
   };
   if (options.json) {
     console.log(JSON.stringify(report, null, 2));
@@ -495,6 +497,7 @@ function handleDoctor(options) {
   console.log(`Surface: ${report.surface}${report.entrypoint ? ` (CLAUDE_CODE_ENTRYPOINT=${report.entrypoint})` : ""}`);
   console.log(`Node: ${report.nodePath}`);
   console.log(`Quota cache: claude=${quota.claude.available}, agy=${quota.agy.available}`);
+  console.log(policyDoctorText(report.modelPolicy));
 }
 
 function handleTransfer(options, positionals) {
@@ -565,7 +568,7 @@ async function handleAsk(options, positionals) {
   if (diverted(workspaceRoot, "ask", options)) return;
   const picked = selectClaudeModel({
     kind: "ask",
-    promptLength: prompt.length,
+    work: options.work,
     edit: Boolean(options.edit),
     model: options.model,
     effort: options.effort
@@ -609,7 +612,7 @@ async function handleReview(options, positionals, { adversarial }) {
   const focus = positionals.join(" ").trim();
   const picked = selectClaudeModel({
     kind: adversarial ? "adversarial-review" : "review",
-    promptLength: diff.length,
+    work: options.work,
     deep: Boolean(options.deep),
     model: options.model,
     effort: options.effort
@@ -664,7 +667,7 @@ async function handleHandoff(options, positionals) {
   const maxFixups = options.fixups !== undefined ? Math.max(0, Number(options.fixups) || 0) : 1;
   const picked = selectClaudeModel({
     kind: "handoff",
-    promptLength: requirement.length,
+    work: options.work,
     edit: true,
     model: options.model,
     effort: options.effort
@@ -758,7 +761,7 @@ async function main() {
           "  node scripts/claude-companion.mjs plan [--from <claude|agy>] [--sessions <n>] [--cost <pct>] [--parts <n> | --tasks-file <json>] [--model <name>] [--json] [task]",
           "  node scripts/claude-companion.mjs split <plan-file> --confirm [--parallel <n>] [--json]",
           "  node scripts/claude-companion.mjs transfer [--notes <text>] [notes]",
-          "  node scripts/claude-companion.mjs ask [--route auto|off] [--model <name>] [--effort <low|medium|high>] [--resume <id>] [--persist] [--no-tools] [--edit] [--background] <prompt>",
+          "  node scripts/claude-companion.mjs ask [--route auto|off] [--work <plan|review|code|code-complex|read|command>] [--model <name>] [--effort <low|medium|high>] [--resume <id>] [--persist] [--no-tools] [--edit] [--background] <prompt>",
           "  node scripts/claude-companion.mjs review [--route auto|off] [--staged] [--base <ref>] [--deep] [--model <name>] [--background] [focus]",
           "  node scripts/claude-companion.mjs adversarial-review [--route auto|off] [--staged] [--base <ref>] [--deep] [--model <name>] [--background] [focus]",
           "  node scripts/claude-companion.mjs handoff [--route auto|off] [--verify <cmd>] [--tests <a,b>] [--fixups <n>] [--model <name>] [--background] <requirement>"

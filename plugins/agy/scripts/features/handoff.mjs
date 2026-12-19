@@ -127,7 +127,7 @@ export async function executeHandoffRun(request) {
 
 export async function handleHandoff(argv) {
   const { options, positionals } = parseCommandInput(argv, {
-    valueOptions: ["cwd", "requirement-file", "verify", "verify-timeout", "tests", "fixups", "model", "tier", "effort", "add-dir", "log-file", "print-timeout", "route"],
+    valueOptions: ["cwd", "requirement-file", "verify", "verify-timeout", "tests", "fixups", "model", "tier", "work", "effort", "add-dir", "log-file", "print-timeout", "route"],
     repeatableOptions: ["add-dir", "tests"],
     booleanOptions: ["json", "background", "wait", "dry-run", "deep"]
   });
@@ -145,7 +145,6 @@ export async function handleHandoff(argv) {
   const agyOptions = buildAgyRunOptions(cwd, options, {});
   applyAutoAgyModel(cwd, options, agyOptions, {
     kind: "handoff",
-    promptLength: requirement.length,
     deep: Boolean(options.deep)
   });
   agyOptions.printTimeout = agyOptions.printTimeout ?? DEFAULT_HANDOFF_PRINT_TIMEOUT;

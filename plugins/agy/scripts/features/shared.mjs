@@ -3,8 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { TIER_ENV_OVERRIDES, VALID_TIERS, assertNotRecursiveAgy, getAgyAvailability, installHint, resolveTierModel, runAgyModels, selectAgyModel } from "../lib/agy.mjs";
+import { VALID_TIERS, assertNotRecursiveAgy, getAgyAvailability, installHint, resolveTierModel, runAgyModels, selectAgyModel } from "../lib/agy.mjs";
 import { parseArgs, splitRawArgumentString } from "../lib/args.mjs";
+import { assertKnownWork, loadModelPolicy } from "../lib/model-policy.mjs";
 import { DIGEST_CHAR_LIMIT, digestOutput } from "../lib/render.mjs";
 import { generateJobId, resolveJobsDir, upsertJob, writeJobFile } from "../lib/state.mjs";
 import { SESSION_ID_ENV, appendLogLine, createJobLogFile, createJobProgressUpdater, createJobRecord, createProgressReporter, runTrackedJob } from "../lib/tracked-jobs.mjs";
@@ -115,6 +116,10 @@ export function assertValidAgySelection(options = {}) {
   if (options.effort) {
     ensureValidEffort({ effort: options.effort });
   }
+  if (options.work !== undefined) {
+    if (options.tier) throw new Error("Choose either --work or --tier.");
+    assertKnownWork(loadModelPolicy().policy, options.work);
+  }
   if (options.tier && options.model) {
     throw new Error("Choose either --tier or --model.");
   }
@@ -154,24 +159,32 @@ export function buildAgyRunOptions(cwd, options = {}, config = {}) {
 }
 
 export function applyAutoAgyModel(cwd, options, agyOptions, params) {
-  if (agyOptions.model || options.tier) return;
+  if (options.tier) return;
   const env = process.env;
   const picked = selectAgyModel({
     ...params,
+    work: options.work ?? null,
+    model: agyOptions.model ?? null,
     effort: options.effort ?? null,
     env,
     listModels: () => runAgyModels(cwd, { env, timeout: 10000 })
   });
+  agyOptions.work = picked.work;
+  if (picked.modelSource === "explicit") {
+    // The model is the user's; the effort still comes from the policy unless the user gave one.
+    agyOptions.effort = agyOptions.effort ?? picked.effort;
+    return;
+  }
   agyOptions.model = picked.model;
   agyOptions.autoModel = Boolean(picked.model);
-  const envKey = TIER_ENV_OVERRIDES[picked.tier];
-  if (picked.model && !(envKey && env[envKey])) {
-    agyOptions.effort = null;
-  }
+  // A resolved id already carries its effort; an env model id does not.
+  if (picked.modelSource === "app") agyOptions.effort = null;
+  else if (picked.modelSource === "env") agyOptions.effort = picked.effort;
 }
 
 export function describeAgyRunOptions(agyOptions = {}) {
   const parts = [];
+  if (agyOptions.work) parts.push(`work: ${agyOptions.work}`);
   if (agyOptions.model) parts.push(`model: ${agyOptions.model}`);
   if (agyOptions.effort) parts.push(`effort: ${agyOptions.effort}`);
   if (agyOptions.conversation) parts.push(`conversation: ${agyOptions.conversation}`);

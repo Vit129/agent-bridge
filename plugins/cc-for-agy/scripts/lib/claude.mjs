@@ -4,52 +4,38 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { claudeModelForTier, loadModelPolicy, policyForWork, workForKind } from "./model-policy.mjs";
 import { classifyQuotaError, recordCooldown } from "./quota-state.mjs";
 
 export const RECURSION_GUARD_ENV = "CC_PLUGIN_AGY_ACTIVE";
 const DEFAULT_READONLY_TOOLS = "Read,Grep,Glob";
 
+// Env overrides of the model, by tier (CC_MODEL_*).
+const CC_ENV_BY_TIER = { big: "CC_MODEL_LARGE", middle: "CC_MODEL_MEDIUM", small: "CC_MODEL_SMALL" };
+
+// Picks the model and effort for one run. Order: an explicit --model / --effort, then the CC_MODEL_* env
+// (model only), then the policy file for the kind of work (never the prompt length). Model and effort are
+// overridden independently.
 export function selectClaudeModel({
   kind = "ask",
-  promptLength = 0,
+  work = null,
   deep = false,
   edit = false,
   model = null,
   effort = null,
-  env = process.env
+  env = process.env,
+  policy
 } = {}) {
-  if (model) {
-    return { model, effort: effort ?? null, tier: "explicit", auto: false };
-  }
-  if (kind === "adversarial-review" || deep || promptLength > 10_000) {
-    return {
-      model: env.CC_MODEL_LARGE || "opus",
-      effort: effort ?? "medium",
-      tier: "large",
-      auto: true
-    };
-  }
-  if (kind === "command" || kind === "test") {
-    return {
-      model: env.CC_MODEL_SMALL || "haiku",
-      effort: effort ?? "low",
-      tier: "small",
-      auto: true
-    };
-  }
-  if (kind === "ask" && !edit && promptLength < 2_000) {
-    return {
-      model: env.CC_MODEL_SMALL || "haiku",
-      effort: effort ?? "medium",
-      tier: "small",
-      auto: true
-    };
-  }
+  const loaded = policy ?? loadModelPolicy({ env }).policy;
+  const name = work ?? workForKind(kind, { deep, edit });
+  const entry = policyForWork(loaded, name);
+  const picked = model || env[CC_ENV_BY_TIER[entry.tier]] || claudeModelForTier(loaded, entry.tier);
   return {
-    model: env.CC_MODEL_MEDIUM || "sonnet",
-    effort: effort ?? "medium",
-    tier: "medium",
-    auto: true
+    model: picked,
+    effort: effort ?? entry.effort,
+    tier: model ? "explicit" : entry.tier,
+    work: name,
+    auto: !model
   };
 }
 
