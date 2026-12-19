@@ -1,5 +1,5 @@
 {
-  "version": 50,
-  "updated": "2026-12-17",
-  "summary": "Agent Bridge 2.2.0 adds one-command Agent Usage setup with dashboard and menu bar services, vector provider marks, remaining-quota tab underlines and per-window reset times on the overview."
+  "version": 51,
+  "updated": "2026-12-19",
+  "summary": "Agent Bridge 2.9.0 resolves agy models from app selection, aligns strict version matching via a shared fixture with aodd-aisdlc, defaults big/small tiers to medium, allows --effort xhigh, and adds command/test kinds defaulting to low."
 }
