@@ -24,7 +24,7 @@ agent-bridge/
 │   │   ├── scripts/
 │   │   │   ├── agy-companion.mjs    # CLI entry point (usage + subcommand switch)
 │   │   │   ├── features/            # One module per subcommand + shared.mjs
-│   │   │   └── lib/                 # Pure logic & adapters (no CLI concerns)
+│   │   │   └── lib/                 # Pure logic & adapters (no CLI concerns); agy-models.mjs = tier -> model id
 │   │   ├── skills/                  # Shared skills (both hosts)
 │   │   ├── cc/skills/               # Claude-only skills
 │   │   └── codex/skills/            # Codex-only skills ($agy, agy-cli-runtime)

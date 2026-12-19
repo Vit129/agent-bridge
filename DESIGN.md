@@ -18,6 +18,7 @@ The product is a plugin for two hosts, Claude Code and OpenAI Codex CLI (plus th
 - Keep status and result retrieval available through documented commands; `/agy:status` also shows each job's token usage.
 - Return short replies to the host and write long output (research notes, transcripts of agy output, screenshots, images) to files under `docs/agy/` or the state dir, naming the path.
 - Let the host verify agy's work: tests for hand-offs, cited pages for research, the images themselves for design reviews.
+- Let the user choose models in the agy app; commands ask for a tier and effort, and an explicit `--model` always wins. Warn when no model can be resolved instead of guessing one ([ARCHITECTURE.md](ARCHITECTURE.md#model-selection)).
 - Make update checks read-only unless the user explicitly requests a pull (`/agy:update --pull`, `$agy update --pull`).
 - Keep runtime review isolated in a separate test Claude Code profile.
 - In team mode, keep git ownership in the runner: workers edit only their `owned_files` in their task worktree and never run git; on merge conflicts, workers get one fix turn on conflicted files and any remaining conflict markers abort the merge for human resolution.

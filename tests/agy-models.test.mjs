@@ -300,3 +300,21 @@ test("[TC-AGM-09][BE-UT] buildAgyRunOptions and applyAutoAgyModel omit --effort 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("[TC-AGM-10][BE-UT] invented family names resolve from the app selection alone", () => {
+  const settings = {
+    model: "Orchestrator (Krypton)",
+    orchestrator: { planner: "Gemini 5 Krypton (High)", executor: "Gemini Cobalt (Medium)" }
+  };
+  const models = ["Krypton", "Cobalt"].flatMap((family) =>
+    ["Low", "Medium", "High"].map((effort) => ({
+      id: `gemini-${family}-${effort}`.toLowerCase(),
+      label: `Gemini ${family} (${effort})`
+    }))
+  );
+  const resolve = (tier, effort) => resolveAgyModel(tier, effort, { settings, models });
+  assert.equal(resolve("big"), "gemini-krypton-high");
+  assert.equal(resolve("middle"), "gemini-cobalt-medium");
+  assert.equal(resolve("middle", "high"), "gemini-cobalt-high");
+  assert.equal(resolve("small"), "gemini-cobalt-low");
+});

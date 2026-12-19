@@ -70,6 +70,31 @@ Standard: `dev-qa-pattern` (BE = logic and data with no UI; FE = what the user s
 | FE presentation | `apps/agent-usage/ui/dashboard.mjs`, `index.html`, `menubar/UsagePanel.swift`, `AgentUsageBar.swift`, `StatusTitleImage.swift`, `DashboardLink.swift` | Renders the view-model; no rules. The menu bar Settings button opens `#settings` (or `#settings/<general\|notifications\|accounts\|auto-route>`). |
 | QA | `tests/*.test.mjs` (node:test, BE/FE-UT/BL/IT), `tests/fixtures/agent-usage/` (scenario data and fixture server), `tests/pages/` (page object), `tests/tests-web/` (Playwright), `tests/architecture-guard.test.mjs` | `npm test`, `npx playwright test`. The guard fails on rogue hex, raw font sizes, rules or fixed time zones in the dashboard, untagged or duplicate test ids, and a test that spawns `launchctl`. |
 
+## Model selection
+
+Code and docs name a tier (`big`, `middle`, `small`) and an effort, never a model release. `plugins/agy/scripts/lib/agy-models.mjs` turns them into a model id when a job starts. Precedence:
+
+1. `--model` given by the user
+2. `AGY_MODEL_SMALL` / `_MEDIUM` / `_HIGH` / `_LARGE` (automatic selection only)
+3. The model selected in the agy app (`~/.gemini/antigravity-cli/settings.json`)
+4. Nothing resolved: one warning on stderr and no `--model`
+
+- **Tier to model:** with an Orchestrator selected, `big` uses its planner and `middle`/`small` its executor. With a single model selected, every tier uses it and only the effort differs.
+- **Job to tier:** `selectAgyModel` in `lib/agy.mjs` maps the job kind, `--deep` and prompt length to a tier.
+- **Label to id:** the app's label is matched against `agy models`, ignoring version numbers. Ids already carry the effort, so `--effort` is not sent with them, and they are never built from parts.
+- **Cache:** the model list is kept for 24 hours in `~/.local/state/agent-usage/agy-models.json`, shared with the Python resolver in `aodd-aisdlc` (`scripts/agy_model.py`). Both implement the same contract; change both.
+- **Claude side:** aliases only (`opus`, `sonnet`, `haiku`).
+
+What a vendor change requires:
+
+| Change | Action |
+|---|---|
+| New or renamed model family (for example a "Krypton" planner and a "Cobalt" executor) | Select it in the agy app. No code change |
+| Different id shape or version number | None |
+| Selected model retired | Select another one; until then jobs run without `--model` |
+| New model missing from the list | Delete the cache file, or wait up to 24 hours |
+| The `Orchestrator` prefix, the `(Low/Medium/High/XHigh)` label suffix, the `agy models` output or the settings keys change | Update both resolvers and their tests |
+
 ## Domain Language
 
 Technical and system terms across `plugins/agy/`, `plugins/cc-for-agy/`, and `apps/agent-usage/`:
@@ -115,4 +140,5 @@ No standalone `docs/adr/` directory is maintained in this repo; settled architec
 - **Pure-JS reproducible zip packaging (`scripts/package-cc-for-agy.mjs`):** Uses stored (uncompressed) entries with deterministic timestamps and permissions so Ubuntu and macOS CI produce identical SHA-256 checksums for `.agy-plugin/marketplace.json`.
 - **Direct `NSImage` status title rendering (`StatusTitleImage.swift`):** Renders the macOS menu bar title directly to an `NSImage` rather than hosting SwiftUI inside `NSStatusItem`, avoiding an AppKit replicant CPU loop.
 - **Single shared routing & split-plan core:** `quota-route.mjs` (mirrored in `ui/route-thresholds.mjs`) and `split-plan.mjs` are synced between `plugins/agy` and `plugins/cc-for-agy` by `scripts/build-cc-for-agy.mjs`, keeping Auto-Route and sizing behavior identical across both directions and the dashboard.
+- **Models come from the app selection, not a registry:** a list of model names in the repo would go stale with every release, so `agy-models.mjs` reads the user's current choice. `tests/agy-models.test.mjs` uses invented family names to keep it that way.
 - **Runner-owned git in Team Mode:** Workers edit only their `owned_files` inside per-task worktrees and never invoke `git`; the runner (`team-runner.mjs` / `team-git.mjs` / `team-merge.mjs`) handles commits, boundary checks, sequential merges, and `--test` verification.
