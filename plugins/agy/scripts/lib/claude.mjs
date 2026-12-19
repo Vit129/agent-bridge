@@ -32,7 +32,7 @@ export function selectClaudeModel({
   if (kind === "ask" && !edit && promptLength < 2_000) {
     return {
       model: env.CC_MODEL_SMALL || "haiku",
-      effort: effort ?? "low",
+      effort: effort ?? "medium",
       tier: "small",
       auto: true
     };
