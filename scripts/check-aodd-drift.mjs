@@ -34,7 +34,7 @@ async function main() {
   const problems = findDrift(DRIFT_PAIRS, (file) => fs.readFileSync(path.join(ROOT, file), "utf8"), remoteByPath);
   if (problems.length) {
     for (const line of problems) console.error(line);
-    console.error("Update the local copy from AODD main (see ARCHITECTURE.md, Model selection).");
+    console.error("Update the local copy from AODD main (see README.md).");
     process.exit(1);
   }
   console.log(`In sync with AODD main: ${DRIFT_PAIRS.map((pair) => pair[0]).join(", ")}`);

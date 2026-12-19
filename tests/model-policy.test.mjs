@@ -7,6 +7,7 @@ import test from "node:test";
 import { resolveAgyModelEx } from "../plugins/agy/scripts/lib/agy-models.mjs";
 import { selectAgyModel } from "../plugins/agy/scripts/lib/agy.mjs";
 import { selectClaudeModel } from "../plugins/agy/scripts/lib/claude.mjs";
+import { applyAutoAgyModel } from "../plugins/agy/scripts/features/shared.mjs";
 import {
   BUNDLED_POLICY_PATH,
   describePolicySource,
@@ -259,4 +260,20 @@ test("[TC-MPS-04][BE-UT] shipped plugin scripts do not hardcode default Claude m
   };
   for (const dir of dirs) walk(dir);
   assert.deepEqual(hits, []);
+});
+
+test("[TC-MPS-03][BE-UT] applyAutoAgyModel omits policy effort when explicit model id already carries effort", () => {
+  const baked = { model: "gemini-4-alpha-high", effort: null };
+  applyAutoAgyModel(process.cwd(), {}, baked, { kind: "task" });
+  assert.equal(baked.model, "gemini-4-alpha-high");
+  assert.equal(baked.effort, null);
+
+  const bare = { model: "custom-model", effort: null };
+  applyAutoAgyModel(process.cwd(), {}, bare, { kind: "task" });
+  assert.equal(bare.model, "custom-model");
+  assert.equal(bare.effort, "medium");
+
+  const explicitEffort = { model: "gemini-4-alpha-high", effort: "low" };
+  applyAutoAgyModel(process.cwd(), { effort: "low" }, explicitEffort, { kind: "task" });
+  assert.equal(explicitEffort.effort, "low");
 });

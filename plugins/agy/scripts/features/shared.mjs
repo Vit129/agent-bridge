@@ -171,8 +171,9 @@ export function applyAutoAgyModel(cwd, options, agyOptions, params) {
   });
   agyOptions.work = picked.work;
   if (picked.modelSource === "explicit") {
-    // The model is the user's; the effort still comes from the policy unless the user gave one.
-    agyOptions.effort = agyOptions.effort ?? picked.effort;
+    // Keep explicit --effort; skip policy default effort when the model id already carries one.
+    const bakedEffort = /-(low|medium|high|xhigh|max)$/i.test(String(picked.model ?? ""));
+    if (!bakedEffort) agyOptions.effort = agyOptions.effort ?? picked.effort;
     return;
   }
   agyOptions.model = picked.model;
