@@ -1,0 +1,61 @@
+.github/workflows/check.yml
+  s_f58b25f08cfbc3::t_b64eb333658005 31-40
+plugins/agy/policy/models.json
+  s_f58b25f08cfbc3::t_1c9c98caa8fa20 1-20
+plugins/agy/scripts/features/handoff.mjs
+  s_f58b25f08cfbc3::t_2c2061df7dd4d4 130
+plugins/agy/scripts/features/info.mjs
+  s_f58b25f08cfbc3::t_dad40a9c781ddb 6,104,137
+plugins/agy/scripts/features/review.mjs
+  s_f58b25f08cfbc3::t_bf6adad51cca15 86
+plugins/agy/scripts/features/shared.mjs
+  s_f58b25f08cfbc3::t_e2caa89e7b90a6 6,8,119-122,162,166-167,172-177,180-182,187
+plugins/agy/scripts/features/task.mjs
+  s_f58b25f08cfbc3::t_26b3888d20a7bc 144,213
+plugins/agy/scripts/lib/agy-models.mjs
+  s_f58b25f08cfbc3::t_ed23b6b910519b 8-9,12,37,45,156-157,161,164-165,171-175,178-180,182-190,192-194,196-197,199-224,226-227,229-241,244-265,267-279,282-301,307-309,311,313-315,317-319,324,326-331,334-343,347-348,350-353,355-357,359,362-366
+plugins/agy/scripts/lib/agy.mjs
+  s_f58b25f08cfbc3::t_91a9ac1db6410c 7-8,114,116-121,124,131-132,136-142,151,153,156-158,161,167,174-177,179-182,184-186,188-189
+plugins/agy/scripts/lib/claude.mjs
+  s_f58b25f08cfbc3::t_4acfdd122b1098 7,13-18,21,26-27,29-32,34-38
+plugins/agy/scripts/lib/model-policy.mjs
+  s_f58b25f08cfbc3::t_a9d0296f94b55c 1-202
+plugins/cc-for-agy/policy/models.json
+  s_f58b25f08cfbc3::t_2762d0f2a9ca43 1-20
+plugins/cc-for-agy/scripts/ask-claude-mcp.mjs
+  s_f58b25f08cfbc3::t_c5ba0e951ff2bd 18-20,78
+plugins/cc-for-agy/scripts/claude-companion.mjs
+  s_f58b25f08cfbc3::t_b887f9af1d7071 9,489-490,500,571,615,670,764
+plugins/cc-for-agy/scripts/lib/agy-models.mjs
+  s_f58b25f08cfbc3::t_a71e33831b9f9c 8-9,12,37,45,156-157,161,164-165,171-175,178-180,182-190,192-194,196-197,199-224,226-227,229-241,244-265,267-279,282-301,307-309,311,313-315,317-319,324,326-331,334-343,347-348,350-353,355-357,359,362-366
+plugins/cc-for-agy/scripts/lib/agy.mjs
+  s_f58b25f08cfbc3::t_df13065f538461 7-8,114,116-121,124,131-132,136-142,151,153,156-158,161,167,174-177,179-182,184-186,188-189
+plugins/cc-for-agy/scripts/lib/claude.mjs
+  s_f58b25f08cfbc3::t_dd6892194dc651 7,13-18,21,26-27,29-32,34-38
+plugins/cc-for-agy/scripts/lib/model-policy.mjs
+  s_f58b25f08cfbc3::t_c542171a345620 1-202
+scripts/build-cc-for-agy.mjs
+  s_f58b25f08cfbc3::t_5c0e697074890f 7,11-12,27-31
+scripts/check-aodd-drift.mjs
+  s_f58b25f08cfbc3::t_6155bba4357708 1-48
+scripts/check.mjs
+  s_f58b25f08cfbc3::t_3a250e562c1a0c 29
+tests/fixtures/agy-model-cases.json
+  s_f58b25f08cfbc3::t_a158de97948b17 86,94,107,114,117,169-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a8758014ca48e4056f123df3b398d46250cc0f98",
+  "prompts": {},
+  "sessions": {
+    "s_f58b25f08cfbc3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d28c637a-4617-4f9f-b343-262e04f2bcad",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
