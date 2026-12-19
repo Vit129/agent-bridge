@@ -193,7 +193,7 @@ Delegate investigation, fixes, or follow-up work to `agy`. Checks for a resumabl
 | `--background` | Run in the background; check progress with `/agy:status` |
 | `--resume` | Continue the most recent agy conversation |
 | `--fresh` | Force a new conversation, ignoring previous context |
-| `--tier low\|medium\|high` | Pick a Gemini 3.8 Flash level instead of naming a model (`--model` and `--tier` are exclusive; also on `/agy:agy` and the reviews) |
+| `--tier big\|middle\|small\|low\|medium\|high` | Resolve a tier/effort from your selected `agy` model (or Orchestrator planner/executor) via `agy models` instead of naming a model (`--model` and `--tier` are exclusive; also on `/agy:agy` and the reviews) |
 
 Replies longer than 12,000 characters are cut; the last line names the file holding the full output.
 
@@ -470,7 +470,7 @@ plugins/agy/
 │   │   ├── route.mjs plan.mjs team.mjs
 │   │   └── shared.mjs               # CLI plumbing shared by features
 │   └── lib/                         # logic and adapters, no CLI concerns
-│       ├── agy.mjs claude.mjs       # agy & claude runners, --tier, JSON envelope
+│       ├── agy.mjs agy-models.mjs claude.mjs # agy & claude runners, tier resolver, JSON envelope
 │       ├── handoff.mjs usage.mjs    # hand-off loop, usage parsing
 │       ├── quota-route.mjs quota-state.mjs route-brief.mjs
 │       ├── running-jobs.mjs running-load.mjs split-plan.mjs

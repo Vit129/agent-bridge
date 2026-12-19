@@ -24,7 +24,7 @@ export function selectClaudeModel({
   if (kind === "adversarial-review" || deep || promptLength > 10_000) {
     return {
       model: env.CC_MODEL_LARGE || "opus",
-      effort: effort ?? "high",
+      effort: effort ?? "medium",
       tier: "large",
       auto: true
     };

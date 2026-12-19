@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { assertNotRecursiveAgy, getAgyAvailability, installHint, resolveTierModel, runAgyModels } from "../lib/agy.mjs";
+import { TIER_ENV_OVERRIDES, VALID_TIERS, assertNotRecursiveAgy, getAgyAvailability, installHint, resolveTierModel, runAgyModels, selectAgyModel } from "../lib/agy.mjs";
 import { parseArgs, splitRawArgumentString } from "../lib/args.mjs";
 import { DIGEST_CHAR_LIMIT, digestOutput } from "../lib/render.mjs";
 import { generateJobId, resolveJobsDir, upsertJob, writeJobFile } from "../lib/state.mjs";
@@ -108,17 +108,41 @@ export function resolveOptionalPath(cwd, value) {
   return value ? path.resolve(cwd, value) : null;
 }
 
-export function buildAgyRunOptions(cwd, options = {}, config = {}) {
+// Validates model/tier/effort flags and recursion guard without spawning agy,
+// so Auto-Route can divert before any model discovery runs.
+export function assertValidAgySelection(options = {}) {
   assertNotRecursiveAgy();
+  if (options.effort) {
+    ensureValidEffort({ effort: options.effort });
+  }
+  if (options.tier && options.model) {
+    throw new Error("Choose either --tier or --model.");
+  }
+  if (options.tier && !VALID_TIERS.includes(options.tier)) {
+    throw new Error(`Unknown --tier "${options.tier}". Valid values: ${VALID_TIERS.join(", ")}`);
+  }
+}
+
+export function buildAgyRunOptions(cwd, options = {}, config = {}) {
+  assertValidAgySelection(options);
   const addDirs = normalizeOptionList(options["add-dir"]).map((dir) =>
     path.resolve(cwd, dir)
   );
+  const env = config.env ?? process.env;
+  const resolvedFromTier = Boolean(options.tier && !options.model);
+  const model = resolveTierModel(options.tier, options.model, {
+    effort: options.effort ?? null,
+    env,
+    listModels: () => runAgyModels(cwd, { env, timeout: 10000 })
+  });
+  // A resolved id already carries its effort; never forward --effort alongside it.
+  const effort = resolvedFromTier && model ? null : (options.effort ?? null);
 
   return {
     resumeLast: Boolean(config.allowResume && (options["continue"] || options["resume-last"] || options.resume)),
     conversation: config.allowConversation ? options.conversation ?? null : null,
-    model: resolveTierModel(options.tier, options.model),
-    effort: options.effort ?? null,
+    model,
+    effort,
     project: options.project ?? null,
     newProject: Boolean(options["new-project"]),
     dangerouslySkipPermissions: true,
@@ -127,6 +151,23 @@ export function buildAgyRunOptions(cwd, options = {}, config = {}) {
     logFile: resolveOptionalPath(cwd, options["log-file"]),
     printTimeout: options["print-timeout"] ?? null
   };
+}
+
+export function applyAutoAgyModel(cwd, options, agyOptions, params) {
+  if (agyOptions.model || options.tier) return;
+  const env = process.env;
+  const picked = selectAgyModel({
+    ...params,
+    effort: options.effort ?? null,
+    env,
+    listModels: () => runAgyModels(cwd, { env, timeout: 10000 })
+  });
+  agyOptions.model = picked.model;
+  agyOptions.autoModel = Boolean(picked.model);
+  const envKey = TIER_ENV_OVERRIDES[picked.tier];
+  if (picked.model && !(envKey && env[envKey])) {
+    agyOptions.effort = null;
+  }
 }
 
 export function describeAgyRunOptions(agyOptions = {}) {

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { resolveAgyModel } from "./agy-models.mjs";
 import { binaryAvailable } from "./process.mjs";
 import { classifyQuotaError, recordCooldown, resolveAgyPool } from "./quota-state.mjs";
 import { parseAgyJsonOutput, progressFromStreamLine } from "./usage.mjs";
@@ -105,21 +106,39 @@ export function getAgyAuthStatus(cwd) {
   };
 }
 
-// Tier names are stable for callers; the model ids behind them track `agy models`.
-export const TIER_MODELS = {
-  low: "gemini-4-hydrogen-low",
-  medium: "gemini-4-hydrogen-medium",
-  high: "gemini-4-hydrogen-high"
+// Legacy effort-named tiers map to the executor (middle) tier at that effort;
+// big/middle/small map directly to the resolver tiers.
+const LEGACY_TIER_EFFORTS = new Set(["low", "medium", "high"]);
+export const VALID_TIERS = ["low", "medium", "high", "big", "middle", "small"];
+export const TIER_ENV_OVERRIDES = {
+  large: "AGY_MODEL_LARGE",
+  high: "AGY_MODEL_HIGH",
+  small: "AGY_MODEL_SMALL",
+  medium: "AGY_MODEL_MEDIUM"
 };
 
-export function resolveTierModel(tier, model) {
+function buildResolverOptions({ env = process.env, settings, models, listModels, nowSec, warn } = {}) {
+  return {
+    env,
+    listModels: listModels ?? (() => runAgyModels(undefined, { env, timeout: 10000 })),
+    ...(settings !== undefined ? { settings } : {}),
+    ...(models !== undefined ? { models } : {}),
+    ...(nowSec !== undefined ? { nowSec } : {}),
+    ...(warn !== undefined ? { warn } : {})
+  };
+}
+
+export function resolveTierModel(tier, model, options = {}) {
   if (!tier) return model ?? null;
   if (model) throw new Error("Choose either --tier or --model.");
-  const resolved = TIER_MODELS[tier];
-  if (!resolved) {
-    throw new Error(`Unknown --tier "${tier}". Valid values: ${Object.keys(TIER_MODELS).join(", ")}`);
+  if (!VALID_TIERS.includes(tier)) {
+    throw new Error(`Unknown --tier "${tier}". Valid values: ${VALID_TIERS.join(", ")}`);
   }
-  return resolved;
+  const resolverOpts = buildResolverOptions(options);
+  if (LEGACY_TIER_EFFORTS.has(tier)) {
+    return resolveAgyModel("middle", options.effort ?? tier, resolverOpts);
+  }
+  return resolveAgyModel(tier, options.effort ?? null, resolverOpts);
 }
 
 export function selectAgyModel({
@@ -128,22 +147,44 @@ export function selectAgyModel({
   deep = false,
   model = null,
   tier = null,
-  env = process.env
+  effort = null,
+  env = process.env,
+  settings,
+  models,
+  listModels,
+  nowSec,
+  warn
 } = {}) {
+  const resolverOpts = buildResolverOptions({ env, settings, models, listModels, nowSec, warn });
   if (model || tier) {
-    return { model: resolveTierModel(tier, model), tier: tier || "explicit", auto: false };
+    return { model: resolveTierModel(tier, model, { ...resolverOpts, effort }), tier: tier || "explicit", auto: false };
   }
   if (kind === "adversarial-review" || (deep && kind !== "handoff") || promptLength > 10_000) {
-    const defaultNeon = deep ? "gemini-4-neon-high" : "gemini-4-neon-medium";
-    return { model: env.AGY_MODEL_LARGE || defaultNeon, tier: "large", auto: true };
+    return {
+      model: env.AGY_MODEL_LARGE || resolveAgyModel("big", effort, resolverOpts),
+      tier: "large",
+      auto: true
+    };
   }
   if (kind === "handoff" && deep) {
-    return { model: env.AGY_MODEL_HIGH || "gemini-4-hydrogen-high", tier: "high", auto: true };
+    return {
+      model: env.AGY_MODEL_HIGH || resolveAgyModel("middle", effort ?? "high", resolverOpts),
+      tier: "high",
+      auto: true
+    };
   }
   if (kind === "task" && promptLength < 2_000) {
-    return { model: env.AGY_MODEL_SMALL || "gemini-4-hydrogen-low", tier: "small", auto: true };
+    return {
+      model: env.AGY_MODEL_SMALL || resolveAgyModel("small", effort ?? "medium", resolverOpts),
+      tier: "small",
+      auto: true
+    };
   }
-  return { model: env.AGY_MODEL_MEDIUM || "gemini-4-hydrogen-medium", tier: "medium", auto: true };
+  return {
+    model: env.AGY_MODEL_MEDIUM || resolveAgyModel("middle", effort ?? "medium", resolverOpts),
+    tier: "medium",
+    auto: true
+  };
 }
 
 export function buildAgyArgs(prompt, options = {}) {
