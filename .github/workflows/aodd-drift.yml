@@ -1,0 +1,21 @@
+name: aodd-drift
+
+on:
+  schedule:
+    # Check monthly that the bundled models.json and resolver cases stay in sync with AODD main.
+    - cron: "0 0 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aodd-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Bundled model policy and resolver cases match AODD main
+        run: node scripts/check-aodd-drift.mjs

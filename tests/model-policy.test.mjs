@@ -236,3 +236,27 @@ test("[TC-MPS-23][BE-UT] AGY_MODEL_* and CC_MODEL_* env overrides remain active"
     "env-cc-small"
   );
 });
+
+test("[TC-MPS-04][BE-UT] shipped plugin scripts do not hardcode default Claude model names", () => {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const dirs = [
+    path.join(root, "plugins/agy/scripts"),
+    path.join(root, "plugins/cc-for-agy/scripts")
+  ];
+  const hardcoded = /["'](opus|sonnet|haiku)["']/;
+  const hits = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".mjs")) {
+        const lines = fs.readFileSync(full, "utf8").split(/\r?\n/);
+        lines.forEach((line, idx) => {
+          if (hardcoded.test(line)) hits.push(`${path.relative(root, full)}:${idx + 1}: ${line.trim()}`);
+        });
+      }
+    }
+  };
+  for (const dir of dirs) walk(dir);
+  assert.deepEqual(hits, []);
+});

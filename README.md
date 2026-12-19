@@ -193,7 +193,10 @@ Delegate investigation, fixes, or follow-up work to `agy`. Checks for a resumabl
 | `--background` | Run in the background; check progress with `/agy:status` |
 | `--resume` | Continue the most recent agy conversation |
 | `--fresh` | Force a new conversation, ignoring previous context |
+| `--work plan\|review\|code\|code-complex\|read\|command` | Pick tier and effort from the shared AODD `models.json` policy (never prompt length). Default when omitted: `task`/`handoff` = `code`, `review` = `review`, `ask` = `read`, `ask --edit` = `code`. |
 | `--tier big\|middle\|small\|low\|medium\|high` | Resolve a tier/effort from your selected `agy` model (or Orchestrator planner/executor) via `agy models` instead of naming a model (`--model` and `--tier` are exclusive; also on `/agy:agy` and the reviews) |
+
+Model/effort precedence: explicit `--model` / `--tier` / `--effort` > `AGY_MODEL_*` / `CC_MODEL_*` env > `AODD_MODELS_FILE` > installed `~/.claude/rules/effort/models.json` > bundled `plugins/*/policy/models.json` copy (kept in sync with AODD `main` by CI and a monthly drift check in `.github/workflows/aodd-drift.yml`; run `/agy:doctor` to see which source is active). User overrides always win.
 
 Replies longer than 12,000 characters are cut; the last line names the file holding the full output.
 
