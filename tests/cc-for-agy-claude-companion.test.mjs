@@ -152,6 +152,12 @@ test("[TC-CFA-04][BE-IT] ask-claude-mcp responds to initialize and tools/list in
 test("[TC-CFA-05][BE-UT] selectClaudeModel picks by task size when model is omitted and respects explicit/env overrides", () => {
   assert.deepEqual(selectClaudeModel({ kind: "ask", promptLength: 100 }), {
     model: "haiku",
+    effort: "medium",
+    tier: "small",
+    auto: true
+  });
+  assert.deepEqual(selectClaudeModel({ kind: "ask", promptLength: 100, effort: "low" }), {
+    model: "haiku",
     effort: "low",
     tier: "small",
     auto: true

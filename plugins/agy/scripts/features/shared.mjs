@@ -238,7 +238,7 @@ export function ensureValidModel(cwd, agyOptions) {
   );
 }
 
-export const VALID_EFFORT_VALUES = ["low", "medium", "high"];
+export const VALID_EFFORT_VALUES = ["low", "medium", "high", "xhigh"];
 
 export function ensureValidEffort(agyOptions) {
   if (!agyOptions.effort) {

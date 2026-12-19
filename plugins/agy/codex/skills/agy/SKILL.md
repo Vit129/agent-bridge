@@ -13,10 +13,10 @@ Supported portable forms:
 
 ```text
 $agy setup [--enable-review-gate|--disable-review-gate]
-$agy task [--background] [--continue|--resume|--fresh] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high>] <prompt>
-$agy rescue [--background|--wait] [--resume|--fresh] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high>] <prompt>
-$agy review [--background|--wait] [--scope auto|working-tree|branch] [--base <ref>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high>]
-$agy adversarial-review [--background|--wait] [--scope auto|working-tree|branch] [--base <ref>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high>] [focus]
+$agy task [--background] [--continue|--resume|--fresh] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high|xhigh>] <prompt>
+$agy rescue [--background|--wait] [--resume|--fresh] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high|xhigh>] <prompt>
+$agy review [--background|--wait] [--scope auto|working-tree|branch] [--base <ref>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high|xhigh>]
+$agy adversarial-review [--background|--wait] [--scope auto|working-tree|branch] [--base <ref>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high|xhigh>] [focus]
 $agy handoff [--background] [--verify <cmd>] [--tests <a,b>] [--fixups <n>] [--tier <low|medium|high>] <requirement>
 $agy status [job-id] [--wait] [--all]
 $agy result [job-id]
@@ -92,8 +92,8 @@ The companion also supports local agy CLI features verified against `agy 1.0.10`
 
 - `models [--json]` lists available agy models.
 - `doctor [--json]` verifies plugin manifest, host wiring, agy binary/auth, and model listing.
-- `task` accepts `--model <name>`, `--effort <low|medium|high>`, `--conversation <id>`, repeatable `--add-dir <path>`, `--log-file <path>`, and `--print-timeout <duration>`.
-- `review` and `adversarial-review` accept `--model <name>`, `--effort <low|medium|high>`, repeatable `--add-dir <path>`, `--log-file <path>`, and `--print-timeout <duration>`.
+- `task` accepts `--model <name>`, `--effort <low|medium|high|xhigh>`, `--conversation <id>`, repeatable `--add-dir <path>`, `--log-file <path>`, and `--print-timeout <duration>`.
+- `review` and `adversarial-review` accept `--model <name>`, `--effort <low|medium|high|xhigh>`, repeatable `--add-dir <path>`, `--log-file <path>`, and `--print-timeout <duration>`.
 
 ## Git-Clone Update Check
 

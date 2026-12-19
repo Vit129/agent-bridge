@@ -236,7 +236,8 @@ test("[TC-LIB-13][BE-UT] resolveTierModel: maps tiers via resolver, passes --mod
   assert.equal(resolveTierModel("high", null, fixture), "gemini-helium-high");
   assert.equal(resolveTierModel("big", null, fixture), "gemini-4-neon-high");
   assert.equal(resolveTierModel("middle", null, fixture), "gemini-helium-medium");
-  assert.equal(resolveTierModel("small", null, fixture), "gemini-helium-low");
+  assert.equal(resolveTierModel("small", null, fixture), "gemini-helium-medium");
+  assert.equal(resolveTierModel("small", null, { ...fixture, effort: "low" }), "gemini-helium-low");
   assert.equal(resolveTierModel("big", null, { ...fixture, settings: null }), null);
   assert.equal(resolveTierModel(null, "claude-sonnet-4-6"), "claude-sonnet-4-6");
   assert.equal(resolveTierModel(undefined, undefined), null);

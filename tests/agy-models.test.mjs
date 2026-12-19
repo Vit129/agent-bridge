@@ -10,7 +10,7 @@ import {
   resolveAgyModel
 } from "../plugins/agy/scripts/lib/agy-models.mjs";
 import { buildAgyArgs } from "../plugins/agy/scripts/lib/agy.mjs";
-import { applyAutoAgyModel, buildAgyRunOptions } from "../plugins/agy/scripts/features/shared.mjs";
+import { applyAutoAgyModel, buildAgyRunOptions, ensureValidEffort } from "../plugins/agy/scripts/features/shared.mjs";
 import { resolveAgyPool } from "../plugins/agy/scripts/lib/quota-state.mjs";
 
 const ORCHESTRATOR_SETTINGS = {
@@ -63,6 +63,10 @@ test("[TC-AGM-01][BE-UT] orchestrator selected routes big to planner keeping lab
   );
   assert.equal(
     resolveAgyModel("small", null, { settings: ORCHESTRATOR_SETTINGS, models: LISTED_MODELS, warn }),
+    "gemini-helium-medium"
+  );
+  assert.equal(
+    resolveAgyModel("small", "low", { settings: ORCHESTRATOR_SETTINGS, models: LISTED_MODELS, warn }),
     "gemini-helium-low"
   );
   assert.equal(
@@ -72,13 +76,13 @@ test("[TC-AGM-01][BE-UT] orchestrator selected routes big to planner keeping lab
   assert.deepEqual(warnings, []);
 });
 
-test("[TC-AGM-02][BE-UT] single model selected uses model for every tier with default efforts high/medium/low", () => {
+test("[TC-AGM-02][BE-UT] single model selected uses model for every tier with default efforts high/medium/medium", () => {
   const settings = { model: "Gemini 4 Hydrogen (Low)" };
   const { warnings, warn } = captureWarn();
   assert.equal(resolveAgyModel("big", null, { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-high");
   assert.equal(resolveAgyModel("middle", null, { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-medium");
-  assert.equal(resolveAgyModel("small", null, { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-low");
-  assert.equal(resolveAgyModel("small", "medium", { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-medium");
+  assert.equal(resolveAgyModel("small", null, { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-medium");
+  assert.equal(resolveAgyModel("small", "low", { settings, models: LISTED_MODELS, warn }), "gemini-4-hydrogen-low");
   assert.deepEqual(warnings, []);
 });
 
@@ -277,9 +281,15 @@ test("[TC-AGM-09][BE-UT] buildAgyRunOptions and applyAutoAgyModel omit --effort 
     assert.ok(tierArgs.includes("--model"));
     assert.equal(tierArgs.includes("--effort"), false);
 
-    const fromExplicit = buildAgyRunOptions(dir, { model: "custom-model", effort: "high" }, {});
+    const fromTierXhigh = buildAgyRunOptions(dir, { tier: "small", effort: "xhigh" }, {});
+    assert.equal(fromTierXhigh.model, "gemini-helium-xhigh");
+    assert.equal(fromTierXhigh.effort, null);
+
+    const fromExplicit = buildAgyRunOptions(dir, { model: "custom-model", effort: "xhigh" }, {});
     assert.equal(fromExplicit.model, "custom-model");
-    assert.equal(fromExplicit.effort, "high");
+    assert.equal(fromExplicit.effort, "xhigh");
+    assert.doesNotThrow(() => ensureValidEffort(fromExplicit));
+    assert.throws(() => ensureValidEffort({ effort: "bogus" }), /Unknown --effort/);
 
     const autoOpts = buildAgyRunOptions(dir, { effort: "high" }, {});
     applyAutoAgyModel(dir, { effort: "high" }, autoOpts, { kind: "task", promptLength: 50 });
