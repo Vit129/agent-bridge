@@ -1,0 +1,42 @@
+plugins/agy/agents/agy-rescue.md
+  h_d82339d8725694 36
+plugins/agy/codex/skills/agy/SKILL.md
+  h_d82339d8725694 16-19,95-96
+plugins/agy/commands/adversarial-review.md
+  h_d82339d8725694 3
+plugins/agy/commands/agy.md
+  h_d82339d8725694 3
+plugins/agy/commands/handoff.md
+  h_d82339d8725694 3
+plugins/agy/commands/rescue.md
+  h_d82339d8725694 3
+plugins/agy/commands/review.md
+  h_d82339d8725694 3
+plugins/agy/scripts/agy-companion.mjs
+  h_d82339d8725694 25-28
+plugins/agy/scripts/features/shared.mjs
+  h_d82339d8725694 241
+plugins/agy/scripts/lib/agy-models.mjs
+  h_d82339d8725694 15
+plugins/agy/skills/agy-companion-reference/SKILL.md
+  h_d82339d8725694 19,30
+plugins/cc-for-agy/scripts/lib/agy-models.mjs
+  h_d82339d8725694 15
+tests/agy-models.test.mjs
+  h_d82339d8725694 13,66-69,79,84-85,284-288,290-292
+tests/auto-model.test.mjs
+  h_d82339d8725694 103-107
+tests/lib.test.mjs
+  h_d82339d8725694 239-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d94d2985800c2845cb29f134d63fadc0220f2d3b",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
