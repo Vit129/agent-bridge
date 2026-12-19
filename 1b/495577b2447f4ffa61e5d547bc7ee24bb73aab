@@ -1,0 +1,20 @@
+.github/workflows/aodd-drift.yml
+  h_d82339d8725694 1-21
+README.md
+  h_d82339d8725694 196,199-200
+plugins/agy/skills/agy-companion-reference/SKILL.md
+  h_d82339d8725694 24-25
+tests/model-policy.test.mjs
+  h_d82339d8725694 239-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1b495577b2447f4ffa61e5d547bc7ee24bb73aab",
+  "prompts": {},
+  "humans": {
+    "h_d82339d8725694": {
+      "author": "Vit129 <vitosk129@gmail.com>"
+    }
+  }
+}
