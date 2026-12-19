@@ -3,6 +3,20 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.9.0] - 2026-12-19
+
+### Added
+- Resolve `agy` model IDs from app selection and cached `agy models` output via `agy-models.mjs` in both plugins (#134) (`d3248ff`)
+- Add shared contract fixture `tests/fixtures/agy-model-cases.json` (source: `aodd-aisdlc@97e4bb5`) verified by `[TC-AGM-10]` (#138) (`d731804`)
+- Add `kind: "command" | "test"` defaulting to `small/low` (`haiku/low` in `claude.mjs`, `small/low` in `agy.mjs`) while keeping short `task`/`ask` calls at `medium` (#138, #139) (`d731804`, `8765844`)
+
+### Changed
+- Default `small` tier to `medium` effort in both `agy-models.mjs` and `claude.mjs`; allow `--effort xhigh` in `VALID_EFFORT_VALUES` and CLI docs (#136) (`d94d298`, `bf839f3`)
+- Honor app-selected effort for the `big` tier (both Orchestrator planner and single-model selections) with `medium` fallback (#137) (`c472146`)
+
+### Fixed
+- Align version-token regex and strict version matching with `aodd-aisdlc/scripts/agy_model.py`, honor `AGY_BIN`, and use a 30s timeout in `defaultListModels` (#138) (`d731804`)
+
 ## [2.8.5] - 2026-12-17
 
 ### Added
