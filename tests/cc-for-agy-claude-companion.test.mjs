@@ -162,6 +162,18 @@ test("[TC-CFA-05][BE-UT] selectClaudeModel picks by task size when model is omit
     tier: "small",
     auto: true
   });
+  assert.deepEqual(selectClaudeModel({ kind: "command", promptLength: 100 }), {
+    model: "haiku",
+    effort: "low",
+    tier: "small",
+    auto: true
+  });
+  assert.deepEqual(selectClaudeModel({ kind: "test", promptLength: 5_000 }), {
+    model: "haiku",
+    effort: "low",
+    tier: "small",
+    auto: true
+  });
   assert.deepEqual(selectClaudeModel({ kind: "review", promptLength: 3000 }), {
     model: "sonnet",
     effort: "medium",
