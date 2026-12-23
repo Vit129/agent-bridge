@@ -361,3 +361,97 @@ test("[TC-CFA-16][BE-IT] cc-for-agy handoff wires --verify-timeout through CLI a
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
+
+// Fake claude: answers at once until call number STUB_HANG_FROM, then hangs (STUB_EXIT makes it fail instead).
+function withHandoffStub(branch, fn) {
+  const repo = makeTempGitRepo(branch);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-limit-"));
+  const stub = path.join(dir, "claude");
+  fs.writeFileSync(
+    stub,
+    [
+      "#!/bin/sh",
+      "cat >/dev/null",
+      'n=$(cat "$STUB_COUNT" 2>/dev/null || echo 0); echo $((n+1)) > "$STUB_COUNT"',
+      'if [ -n "$STUB_EXIT" ]; then exit "$STUB_EXIT"; fi',
+      'if [ "$n" -ge "${STUB_HANG_FROM:-99}" ]; then exec sleep 20; fi',
+      `echo '{"result":"done","is_error":false,"session_id":"s1"}'`,
+      ""
+    ].join("\n"),
+    { mode: 0o755 }
+  );
+  const env = {
+    ...process.env,
+    CLAUDE_BIN: stub,
+    PLUGIN_DATA: dir,
+    AI_QUOTA_DIR: dir,
+    STUB_COUNT: path.join(dir, "count"),
+    CC_PLUGIN_AGY_ACTIVE: "0"
+  };
+  const run = (args, extraEnv = {}) =>
+    spawnSync(process.execPath, [COMPANION, "handoff", "--cwd", repo, "--route", "off", ...args, "do it"], {
+      encoding: "utf8",
+      env: { ...env, ...extraEnv }
+    });
+  const finishedJob = async (queued) => {
+    const { jobId } = JSON.parse(queued.stdout);
+    for (let i = 0; i < 300; i += 1) {
+      const job = readJobFile(repo, jobId, env);
+      if (job?.status === "completed" || job?.status === "failed") return job;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`job ${jobId} did not finish`);
+  };
+  const cleanup = () => {
+    fs.rmSync(repo, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
+  };
+  return Promise.resolve(fn({ run, finishedJob, repo, env })).finally(cleanup);
+}
+
+const POSIX_ONLY = { skip: process.platform === "win32" ? "POSIX #!/bin/sh stub" : false };
+
+test("[TC-CFA-17][BE-IT] cc-for-agy handoff --print-timeout limits the first run and the report says so", POSIX_ONLY, () =>
+  withHandoffStub("feat/limit-first", ({ run }) => {
+    const res = run(["--verify", "true", "--print-timeout", "1s"], { STUB_HANG_FROM: "0" });
+    assert.equal(res.status, 5, res.stdout + res.stderr);
+    assert.match(res.stdout, /Timed out: a Claude run was stopped at the 1s per-run limit\. Raise it with --print-timeout/);
+  }));
+
+test("[TC-CFA-18][BE-IT] cc-for-agy handoff --print-timeout limits a fix-up run too", POSIX_ONLY, () =>
+  withHandoffStub("feat/limit-fixup", ({ run }) => {
+    const res = run(["--verify", "false", "--print-timeout", "2s"], { STUB_HANG_FROM: "1" });
+    assert.equal(res.status, 5, res.stdout + res.stderr);
+    assert.match(res.stdout, /Claude runs: 2 \(1 fix-up\)/);
+    assert.match(res.stdout, /stopped at the 2s per-run limit/);
+  }));
+
+test("[TC-CFA-19][BE-IT][Edge] cc-for-agy handoff does not call an ordinary Claude failure a timeout", POSIX_ONLY, () =>
+  withHandoffStub("feat/limit-fail", ({ run }) => {
+    const res = run(["--verify", "true"], { STUB_EXIT: "7" });
+    assert.equal(res.status, 5, res.stdout + res.stderr);
+    assert.doesNotMatch(res.stdout + res.stderr, /timed out|per-run limit/i);
+  }));
+
+test("[TC-CFA-20][BE-IT][Edge] cc-for-agy handoff rejects an invalid or too large --print-timeout", POSIX_ONLY, () =>
+  withHandoffStub("feat/limit-invalid", ({ run }) => {
+    for (const [value, message] of [["0ms", /Duration must be positive/], ["soon", /Invalid duration/], ["1000h", /--print-timeout is too large/]]) {
+      const res = run(["--verify", "true", "--print-timeout", value]);
+      assert.equal(res.status, 1, res.stdout + res.stderr);
+      assert.match(res.stderr, message);
+    }
+  }));
+
+test("[TC-CFA-21][BE-IT] cc-for-agy background handoff defaults to 60 minutes and keeps a given limit", POSIX_ONLY, () =>
+  withHandoffStub("feat/limit-background", async ({ run, finishedJob, repo, env }) => {
+    // The stub hangs, so the job file still holds the serialized request when it is read.
+    const { jobId } = JSON.parse(run(["--verify", "true", "--background", "--json"], { STUB_HANG_FROM: "0" }).stdout);
+    for (let i = 0; i < 300 && !fs.existsSync(env.STUB_COUNT); i += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(readJobFile(repo, jobId, env).request.printTimeoutMs, 60 * 60 * 1000);
+    spawnSync(process.execPath, [COMPANION, "cancel", jobId, "--cwd", repo], { env });
+    fs.rmSync(env.STUB_COUNT, { force: true });
+
+    const limited = run(["--verify", "true", "--background", "--json", "--print-timeout", "1s"], { STUB_HANG_FROM: "0" });
+    const job = await finishedJob(limited);
+    assert.match(job.rendered, /stopped at the 1s per-run limit/);
+  }));

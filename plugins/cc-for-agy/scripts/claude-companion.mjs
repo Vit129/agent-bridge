@@ -23,6 +23,7 @@ import { assessJob, readRouteThresholds } from "./lib/quota-route.mjs";
 import { runningLoad } from "./lib/running-load.mjs";
 import { autoRoute, checkClaudeRoute } from "./lib/delegation-route.mjs";
 import { handlePlan, handleSplit } from "./split-commands.mjs";
+import { CLAUDE_TASK_TIMEOUT_MS } from "./lib/split-plan.mjs";
 import {
   appendUsageLog,
   formatUsage,
@@ -280,7 +281,9 @@ async function executeHandoff(workspaceRoot, request, jobId) {
         effort: request.effort,
         edit: true,
         persist: true,
-        resume: opts.resume
+        resume: opts.resume,
+        // Jobs queued before this field existed fall back to the same default.
+        timeoutMs: request.printTimeoutMs ?? CLAUDE_TASK_TIMEOUT_MS
       }),
     runVerify: (cmd) => runVerifyCommand(workspaceRoot, cmd, { timeoutMs: verifyTimeoutMs }),
     rehash: () => hashFiles(workspaceRoot, protectedFiles)
@@ -662,6 +665,12 @@ async function handleHandoff(options, positionals) {
     throw new Error("Could not detect verification command; pass --verify <cmd>.");
   }
 
+  const printTimeoutMs = parseDurationMs(options["print-timeout"], CLAUDE_TASK_TIMEOUT_MS);
+  // setTimeout fires at once above this, which would kill the run on start.
+  if (printTimeoutMs > 2_147_483_647) {
+    throw new Error("--print-timeout is too large; the maximum is about 596h.");
+  }
+
   if (diverted(workspaceRoot, "handoff", options)) return;
   const testFiles = parseTestList(options.tests);
   const maxFixups = options.fixups !== undefined ? Math.max(0, Number(options.fixups) || 0) : 1;
@@ -684,6 +693,7 @@ async function handleHandoff(options, positionals) {
       .join("\n"),
     verifyCommand,
     verifyTimeoutMs: parseDurationMs(options["verify-timeout"], DEFAULT_VERIFY_TIMEOUT_MS),
+    printTimeoutMs,
     testFiles,
     maxFixups,
     model: picked.model,
@@ -764,7 +774,7 @@ async function main() {
           "  node scripts/claude-companion.mjs ask [--route auto|off] [--work <plan|review|code|code-complex|read|command>] [--model <name>] [--effort <low|medium|high>] [--resume <id>] [--persist] [--no-tools] [--edit] [--background] <prompt>",
           "  node scripts/claude-companion.mjs review [--route auto|off] [--staged] [--base <ref>] [--deep] [--model <name>] [--background] [focus]",
           "  node scripts/claude-companion.mjs adversarial-review [--route auto|off] [--staged] [--base <ref>] [--deep] [--model <name>] [--background] [focus]",
-          "  node scripts/claude-companion.mjs handoff [--route auto|off] [--verify <cmd>] [--tests <a,b>] [--fixups <n>] [--model <name>] [--background] <requirement>"
+          "  node scripts/claude-companion.mjs handoff [--route auto|off] [--verify <cmd>] [--tests <a,b>] [--fixups <n>] [--print-timeout <duration>] [--model <name>] [--background] <requirement>"
         ].join("\n")
       );
   }

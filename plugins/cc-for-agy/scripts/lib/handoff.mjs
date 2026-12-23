@@ -122,6 +122,11 @@ export function parseDurationMs(value, fallbackMs = DEFAULT_VERIFY_TIMEOUT_MS) {
   return ms;
 }
 
+function formatDuration(ms) {
+  if (ms % 60_000 === 0) return `${ms / 60_000}m`;
+  return ms % 1000 === 0 ? `${ms / 1000}s` : `${ms}ms`;
+}
+
 export function hashFiles(root, files, read = fs.readFileSync) {
   const hashes = {};
   for (const file of files) {
@@ -220,6 +225,10 @@ export function renderHandoffReport(result, meta) {
     `Verify: \`${meta.verifyCommand}\` (exit ${result.verify?.exitCode ?? "not run"})`,
     `Claude runs: ${result.rounds.length} (${result.rounds.length - 1} fix-up)`
   ];
+  if (result.claudeResult?.timedOut) {
+    const limit = formatDuration(result.claudeResult.timeoutMs);
+    lines.push(`Timed out: a Claude run was stopped at the ${limit} per-run limit. Raise it with --print-timeout <duration>.`);
+  }
   if (meta.testFiles.length === 0) {
     lines.push("Warning: no --tests given, so test-file tampering was not checked.");
   }

@@ -17,3 +17,4 @@ Run on a feature branch with a clean git working tree. Before sending, check tha
 
 Exit codes: `0 PASS`, `4 FAIL`, `5 CLAUDE FAILED`, `6 TEST FILES MODIFIED`.
 Add `--background` for long-running tasks and monitor with `status`.
+Each Claude run (the first one and every fix-up) is stopped after 60 minutes; change it with `--print-timeout <duration>` (for example `90m` or `2h`). The report says when a run hit this limit. `--verify-timeout` (default 5m) limits only the verify command. In the foreground, the shell that launched the command may have a shorter limit of its own.

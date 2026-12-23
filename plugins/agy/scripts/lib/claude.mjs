@@ -239,11 +239,13 @@ export async function runClaudePrompt(prompt, options = {}) {
     let stdout = "";
     let stderr = "";
     let stdinError;
+    let limitHit = false;
     const timeoutMs = options.timeoutMs ?? 300_000;
     const timer =
       timeoutMs > 0
         ? setTimeout(() => {
-            child.kill("SIGTERM");
+            // false when claude already exited, so only a run this timer stopped counts.
+            limitHit = child.kill("SIGTERM");
           }, timeoutMs)
         : null;
 
@@ -293,8 +295,12 @@ export async function runClaudePrompt(prompt, options = {}) {
         diagnostic = `${message} (${status})${diagnostic ? `: ${diagnostic}` : ""}`;
       }
 
+      // A complete successful answer wins over a signal that arrived too late to stop it.
+      const timedOut = limitHit && !(exitCode === 0 && parsed && !parsed.isError);
+
       resolve({
-        exitCode: (stdinError || parsed?.isError) && exitCode === 0 ? 1 : exitCode,
+        exitCode: (stdinError || parsed?.isError || timedOut) && exitCode === 0 ? 1 : exitCode,
+        ...(timedOut ? { timedOut, timeoutMs } : {}),
         text: responseText,
         stderr: diagnostic,
         sessionId: parsed?.sessionId ?? null,
