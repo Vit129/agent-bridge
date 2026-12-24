@@ -41,6 +41,7 @@ function initTempRepo() {
   git(["init", "-b", "main"]);
   git(["config", "user.name", "RSI Test"]);
   git(["config", "user.email", "rsi@example.com"]);
+  git(["config", "core.autocrlf", "false"]);
   writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "tmp", scripts: { test: "echo ok" } }));
   writeFileSync(path.join(dir, "target.js"), "export const value = 100;\n");
   git(["add", "-A"]);
