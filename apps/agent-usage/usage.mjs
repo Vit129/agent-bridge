@@ -101,30 +101,88 @@ async function matchingFiles(root, matches, recursive = false) {
   return files.concat(...nested);
 }
 
-export async function recentProviderActivity(provider, home, now) {
-  const root = sessionRoot(provider, home);
-  let files;
-  if (provider === 'claude' || provider === 'codex') {
-    files = await matchingFiles(root, provider === 'claude' ? name => name.endsWith('.jsonl') : codexTranscript, true);
-  } else {
-    if (provider === 'agy') {
-      files = (await Promise.all(agyHomes(home).map(async agyHome => {
-        const brain = sessionRoot('agy', agyHome);
-        const folders = await directories(brain).catch(() => []);
-        return [...folders.map(folder => agyTranscript(brain, folder)),
-          ...await matchingFiles(path.join(agyHome, 'conversations'), name => name.endsWith('.pb'))];
-      }))).flat();
-    } else {
-      const folders = await directories(root).catch(() => []);
-      files = folders.map(folder => copilotTranscript(root, folder));
+function claudeContextTokens(record) {
+  const usage = record?.message?.usage;
+  if (record?.type !== 'assistant' || !usage) return null;
+  const hasTokenField = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens']
+    .some(key => Number.isFinite(usage[key]) && usage[key] >= 0);
+  if (!hasTokenField) return null;
+  return count(usage.input_tokens) + count(usage.cache_creation_input_tokens) + count(usage.cache_read_input_tokens);
+}
+
+function codexContextTokens(record) {
+  if (record?.type !== 'event_msg' || record?.payload?.type !== 'token_count') return null;
+  const inputTokens = record.payload.info?.last_token_usage?.input_tokens;
+  return Number.isFinite(inputTokens) && inputTokens >= 0 ? inputTokens : null;
+}
+
+export function extractLatestContextTokens(linesOrRecords) {
+  if (!Array.isArray(linesOrRecords)) return null;
+  let latest = null;
+  for (const item of linesOrRecords) {
+    let record = item;
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (!trimmed) continue;
+      try { record = JSON.parse(trimmed); } catch { continue; }
     }
+    if (!record || typeof record !== 'object') continue;
+    const tokens = claudeContextTokens(record) ?? codexContextTokens(record);
+    if (tokens !== null) latest = tokens;
   }
+  return latest;
+}
+
+async function listActivityFiles(provider, home) {
+  const root = sessionRoot(provider, home);
+  if (provider === 'claude' || provider === 'codex') {
+    return matchingFiles(root, provider === 'claude' ? name => name.endsWith('.jsonl') : codexTranscript, true);
+  }
+  if (provider === 'agy') {
+    return (await Promise.all(agyHomes(home).map(async agyHome => {
+      const brain = sessionRoot('agy', agyHome);
+      const folders = await directories(brain).catch(() => []);
+      return [...folders.map(folder => agyTranscript(brain, folder)),
+        ...await matchingFiles(path.join(agyHome, 'conversations'), name => name.endsWith('.pb'))];
+    }))).flat();
+  }
+  const folders = await directories(root).catch(() => []);
+  return folders.map(folder => copilotTranscript(root, folder));
+}
+
+export async function recentProviderActivity(provider, home, now) {
+  const files = await listActivityFiles(provider, home);
   let latest = 0;
   await Promise.all(files.map(async file => {
     const info = await lstat(file).catch(() => undefined);
     if (info?.isFile() && info.mtimeMs <= now) latest = Math.max(latest, Math.floor(info.mtimeMs));
   }));
   return latest && now - latest <= 120_000 ? latest : undefined;
+}
+
+export async function recentProviderContextTokens(provider, home, now) {
+  if (provider !== 'claude' && provider !== 'codex') return undefined;
+  const files = await listActivityFiles(provider, home);
+  let latestMtime = 0;
+  let latestFile;
+  await Promise.all(files.map(async file => {
+    const info = await lstat(file).catch(() => undefined);
+    if (info?.isFile() && info.mtimeMs <= now && info.mtimeMs > latestMtime) {
+      latestMtime = info.mtimeMs;
+      latestFile = file;
+    }
+  }));
+  if (!latestFile || now - latestMtime > 120_000) return undefined;
+  const lines = [];
+  try {
+    const rl = readline.createInterface({ input: fs.createReadStream(latestFile), crlfDelay: Infinity });
+    for await (const line of rl) lines.push(line);
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+  const tokens = extractLatestContextTokens(lines);
+  return tokens === null ? undefined : tokens;
 }
 
 async function directories(root) {

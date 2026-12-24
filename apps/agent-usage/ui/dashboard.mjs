@@ -1,7 +1,7 @@
 import { providerMark } from './provider-icons.mjs';
 import { routeThresholdProblem } from './ui/route-thresholds.mjs';
 import { accountKindLabels, creditStatusLabels, format, levelLabels, routeLabels, text } from './ui/strings.mjs';
-import { PROC_STATS_INTERVAL_MS, parseSettingsHash, procStatsLine, quotaViewModel, titleProviderStates } from './view-model.mjs';
+import { DEFAULT_COMPACT_WARN_TOKENS, PROC_STATS_INTERVAL_MS, parseSettingsHash, procStatsLine, quotaViewModel, titleProviderStates } from './view-model.mjs';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 });
 const notificationError = document.querySelector('#alert-details');
@@ -121,11 +121,17 @@ function procLineMarkup(provider) {
   return `<small class="proc-stats" data-proc-state="${line.state}"${title}>${escapeHTML(line.text)}${detail}</small>`;
 }
 
+function contextPressureMarkup(pressure) {
+  if (!pressure) return '';
+  return `<span class="context-pressure" data-pressure="${escapeHTML(pressure.level)}">${escapeHTML(pressure.label)}</span>`;
+}
+
 function renderRow(row) {
   const status = row.status.level ? chip(row.status.level, row.status.text) : row.status.text;
   const login = row.login ? `<small class="account-login">${escapeHTML(row.login)}</small>` : '';
   const proc = procLineMarkup(row.provider);
-  return `<div class="plan-grid plan-row" data-provider="${row.provider}" data-state="${row.state}"><div class="plan-provider ${row.provider}"><h3 class="provider"><span class="provider-mark" aria-hidden="true">${providerMark(row.provider)}</span>${escapeHTML(row.label)}</h3>${login}<small>${status}</small>${proc}</div>${row.windows.map(renderWindow).join('')}<div class="capacity" data-target="${row.capacity.target}"><strong>${row.capacity.value}</strong><span>${row.capacity.note}</span></div></div>`;
+  const pressure = contextPressureMarkup(row.contextPressure);
+  return `<div class="plan-grid plan-row" data-provider="${row.provider}" data-state="${row.state}"><div class="plan-provider ${row.provider}"><h3 class="provider"><span class="provider-mark" aria-hidden="true">${providerMark(row.provider)}</span>${escapeHTML(row.label)}</h3>${login}<small>${status}</small>${proc}${pressure}</div>${row.windows.map(renderWindow).join('')}<div class="capacity" data-target="${row.capacity.target}"><strong>${row.capacity.value}</strong><span>${row.capacity.note}</span></div></div>`;
 }
 
 function renderQuota(data) {
@@ -395,7 +401,7 @@ for (const input of providerSwitches) input.addEventListener('change', syncTitle
 
 function openSettings(tab = null) {
   if (!settings || dialog.open) return;
-  for (const field of form.querySelectorAll('input[type="number"][name]')) field.value = settings[field.name];
+  for (const field of form.querySelectorAll('input[type="number"][name]')) field.value = settings[field.name] ?? (field.name === 'compactWarnTokens' ? DEFAULT_COMPACT_WARN_TOKENS : '');
   for (const input of providerSwitches) input.checked = settings.providers[input.dataset.monitorProvider];
   for (const input of titleProviders) input.checked = settings.titleProviders?.[input.dataset.titleProvider] ?? true;
   syncTitleProviders();

@@ -19,7 +19,7 @@ import { defaultSettings, enabledProviders, loadSettings, planQuotaAlerts, provi
 import { createLiveQuotaReader } from './live-quota.mjs';
 import { routeStatus } from './view-model.mjs';
 import { claudeCreditReminderPrefix, creditReminderPrefix, planResetCreditAlerts } from './reset-credits.mjs';
-import { aggregateCalls, readModelCalls, recentProviderActivity } from './usage.mjs';
+import { aggregateCalls, readModelCalls, recentProviderActivity, recentProviderContextTokens } from './usage.mjs';
 import { readState, stateDirectory, writeState } from './state.mjs';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -203,10 +203,20 @@ export async function startServer({ port = defaultPort, env = process.env, notif
   async function getActivity(effectiveSettings, providers, time) {
     const results = await Promise.all(providers.map(async provider => {
       const namedHomes = accountsForProvider(effectiveSettings, provider).filter(Boolean).map(account => account.home);
-      const homes = new Set([cliHome(provider, env), ...namedHomes]);
-      const timestamps = await Promise.all([...homes].map(home => recentProviderActivity(provider, home, time)));
-      const lastActivity = Math.max(0, ...timestamps.filter(Number.isFinite));
-      return lastActivity ? { provider, lastActivity } : null;
+      const homes = [...new Set([cliHome(provider, env), ...namedHomes])];
+      const entries = await Promise.all(homes.map(async home => {
+        const lastActivity = await recentProviderActivity(provider, home, time);
+        if (!lastActivity) return null;
+        const contextTokens = await recentProviderContextTokens(provider, home, time);
+        return { lastActivity, contextTokens };
+      }));
+      const latest = entries.filter(Boolean).sort((a, b) => b.lastActivity - a.lastActivity)[0];
+      if (!latest) return null;
+      return {
+        provider,
+        lastActivity: latest.lastActivity,
+        ...(latest.contextTokens !== undefined ? { activeContextTokens: latest.contextTokens } : {}),
+      };
     }));
     return results.filter(Boolean).sort((a, b) => b.lastActivity - a.lastActivity);
   }
