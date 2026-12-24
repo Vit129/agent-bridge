@@ -18,6 +18,7 @@ $agy rescue [--background|--wait] [--resume|--fresh] [--model <name>|--tier <low
 $agy review [--background|--wait] [--scope auto|working-tree|branch] [--base <ref>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high|xhigh>]
 $agy adversarial-review [--background|--wait] [--scope auto|working-tree|branch] [--base <ref>] [--model <name>|--tier <low|medium|high>] [--effort <low|medium|high|xhigh>] [focus]
 $agy handoff [--background] [--verify <cmd>] [--tests <a,b>] [--fixups <n>] [--tier <low|medium|high>] <requirement>
+$agy rsi --bench <cmd> --goal <min|max> (--metric-regex <re> | --metric-json <dot.path>) [--verify <cmd>] [--target <n>] [--min-delta <n>] [--runs <n>] [--max-iters <n>] [--max-no-improve <n>] [--budget <tokens>] [--deadline <duration>] [--protect <a,b>] [--provider <agy|claude>] [--report-out <path>] [--background] [--dry-run] [objective]
 $agy status [job-id] [--wait] [--all]
 $agy result [job-id]
 $agy cancel [job-id]

@@ -11,6 +11,7 @@ import { handleCancel, handleResult, handleStatus, handleTaskWorker } from "./fe
 import { handleRoute } from "./features/route.mjs";
 import { handlePlan } from "./features/plan.mjs";
 import { handleTeam } from "./features/team.mjs";
+import { handleRsi } from "./features/rsi.mjs";
 
 function printUsage() {
   console.log(
@@ -29,6 +30,7 @@ function printUsage() {
       "  node scripts/agy-companion.mjs task --split <plan-file> --confirm [--parallel <n>]",
       "  node scripts/agy-companion.mjs plan [--from <agy|claude>] [--sessions <n>] [--cost <pct>] [--parts <n> | --tasks-file <json>] [--model <name>] [--prompt-file <path>] [--json] [prompt]",
       "  node scripts/agy-companion.mjs team start|status --id <id> [--tasks-file <json>] [--concurrency <n>] [--budget <tokens>] [--test <cmd>] [--base <ref>] [--json]",
+      "  node scripts/agy-companion.mjs rsi --bench <cmd> --goal <min|max> (--metric-regex <re> | --metric-json <dot.path>) [--verify <cmd>] [--target <n>] [--min-delta <n>] [--runs <n>] [--max-iters <n>] [--max-no-improve <n>] [--budget <tokens>] [--deadline <duration>] [--protect <a,b>] [--provider <agy|claude>] [--report-out <path>] [--background] [--dry-run] [--json] [objective]",
       "  node scripts/agy-companion.mjs task-worker --job-id <id>",
       "  node scripts/agy-companion.mjs task-resume-candidate [--json]",
       "  node scripts/agy-companion.mjs status [job-id] [--wait] [--all] [--json]",
@@ -100,6 +102,9 @@ async function main() {
       break;
     case "team":
       await handleTeam(argv);
+      break;
+    case "rsi":
+      await handleRsi(argv);
       break;
     default:
       throw new Error(`Unknown subcommand: ${subcommand}`);

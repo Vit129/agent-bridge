@@ -28,6 +28,7 @@ export function runVerifyCommand(cwd, command, options = {}) {
   return {
     exitCode: timedOut ? 124 : (result.status ?? 1),
     timedOut,
+    stdout: result.stdout ?? "",
     output: `${result.stdout ?? ""}${result.stderr ?? ""}${timeoutNote}${errorNote}`
   };
 }
