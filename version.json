@@ -1,5 +1,5 @@
 {
-  "version": 52,
-  "updated": "2026-12-19",
+  "version": 53,
+  "updated": "2026-12-24",
   "summary": "Agent Bridge 2.9.0 resolves agy models from app selection, aligns strict version matching via a shared fixture with aodd-aisdlc, defaults big/small tiers to medium, allows --effort xhigh, and adds command/test kinds defaulting to low."
 }

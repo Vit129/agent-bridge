@@ -3,6 +3,18 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.10.1] - 2026-12-24
+
+### Added
+- Add metric-driven RSI optimization loop ([`94d3853`](https://github.com/Vit129/agent-bridge/commit/94d38535bef2c46ff4e0e5d962492b0d4a7fe696))
+
+### Documentation
+- Say that Claude Code loads the plugin from this checkout ([`c7d6e3c`](https://github.com/Vit129/agent-bridge/commit/c7d6e3c010988aab4b69cdbaf86b18750919d971))
+
+### Fixed
+- Stop cc handoff from cutting Claude off after five minutes ([`f6b7d23`](https://github.com/Vit129/agent-bridge/commit/f6b7d23c4c94b2aa1ffcc47a860bb519954fceec))
+- Make rejected iterations leave nothing behind ([`01c3e04`](https://github.com/Vit129/agent-bridge/commit/01c3e04d2cb72cbaf0c00110ab591852359f4333))
+
 ## [2.10.0] - 2026-12-19
 
 ### Added
