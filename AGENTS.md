@@ -41,13 +41,18 @@ Any work this project: invoke skill by domain, don't wait for keyword:
 
 ## Reinstall plugins after a change
 
-Both hosts run an installed copy, not this checkout: Claude Code from `~/.claude/plugins/cache/agent-bridge/agy/<version>`, agy from `~/.gemini/config/plugins/cc`. After a change under `plugins/` lands on `main` (and after every release), run from the main checkout:
+The two hosts load the plugins differently:
+
+- **Claude Code** reads `plugins/agy` straight from this checkout, because `npm run setup` adds the repo as a `directory` marketplace. An edit or a branch switch here reaches Claude Code at the next session start or `/reload-plugins`, merged or not. An `agy/<version>` folder under `~/.claude/plugins/cache/agent-bridge/` can be stale; do not use it to check what is loaded.
+- **agy** runs a copy in `~/.gemini/config/plugins/cc`, which changes only when it is reinstalled.
+
+After a change under `plugins/` lands on `main` (and after every release), run from the main checkout:
 
 ```bash
 make plugins   # = npm run setup -- --claude --agy
 ```
 
-It refreshes the `agent-bridge` marketplace, updates `agy@agent-bridge` and checks its version against `package.json`, then reinstalls `cc` into agy from `plugins/cc-for-agy`. Add `--codex` when Codex is used. Restart Claude Code (and agy) to load the new copy. `scripts/release.sh` runs it at the end.
+It refreshes the `agent-bridge` marketplace, updates `agy@agent-bridge` and checks its version against `package.json`, then reinstalls `cc` into agy from `plugins/cc-for-agy`. Add `--codex` when Codex is used. Restart Claude Code (or run `/reload-plugins`) and agy to load the change. `scripts/release.sh` runs it at the end.
 
 ## Tests
 
