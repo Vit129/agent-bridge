@@ -3,6 +3,14 @@
 All notable changes to agent-bridge are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and agent-bridge follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.10.2] - 2026-12-26
+
+### Added
+- Add context pressure indicator ([`5d1b38d`](https://github.com/Vit129/agent-bridge/commit/5d1b38d44fa6af406eaeea8d5b17a23cbd3b9b51))
+
+### Fixed
+- Add only commits since the last tag to the changelog ([`dc98766`](https://github.com/Vit129/agent-bridge/commit/dc98766d3b7f6839a12b37056dbd18cbebb33911))
+
 ## [2.10.1] - 2026-12-24
 
 ### Added
