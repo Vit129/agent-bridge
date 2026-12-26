@@ -371,6 +371,14 @@ node plugins/agy/scripts/agy-companion.mjs team start --id <id> --tasks-file <js
 node plugins/agy/scripts/agy-companion.mjs team status --id <id> [--json]
 ```
 
+### `/agy:rsi [objective]`
+
+Run a bounded, metric-driven recursive self-improvement (RSI) loop on a feature branch with a clean working tree. Measures a baseline metric, asks the agent for one change per iteration, stages the agent's work before running verify and benchmark, commits only genuine improvements, and resets anything else back to the last best SHA (keeping gitignored files intact). Existing repository files referenced by `--bench` and `--verify` (including scripts reached through `npm test` / `npm run <name>`) are protected automatically; `--protect` adds more. Runs as a tracked companion job (`status`, `result`, `usage.jsonl`) and supports `--background`.
+
+```bash
+node plugins/agy/scripts/agy-companion.mjs rsi --bench "node bench.mjs" --goal min --metric-json ms --max-iters 5 --background "reduce latency"
+```
+
 ---
 
 ## Stop-Time Review Gate
@@ -457,6 +465,7 @@ plugins/agy/
 │   ├── agy.md rescue.md             # /agy:agy, /agy:rescue
 │   ├── review.md adversarial-review.md
 │   ├── handoff.md transfer.md       # /agy:handoff, /agy:transfer
+│   ├── rsi.md                       # /agy:rsi
 │   ├── image.md research.md scrape.md design-review.md doc-to-md.md
 │   ├── status.md result.md cancel.md
 │   └── setup.md doctor.md models.md agents.md changelog.md update.md
@@ -470,11 +479,11 @@ plugins/agy/
 │   ├── features/                    # one module per feature
 │   │   ├── task.mjs review.mjs handoff.mjs jobs.mjs
 │   │   ├── setup.mjs info.mjs update.mjs
-│   │   ├── route.mjs plan.mjs team.mjs
+│   │   ├── route.mjs plan.mjs team.mjs rsi.mjs
 │   │   └── shared.mjs               # CLI plumbing shared by features
 │   └── lib/                         # logic and adapters, no CLI concerns
 │       ├── agy.mjs agy-models.mjs claude.mjs # agy & claude runners, tier resolver, JSON envelope
-│       ├── handoff.mjs usage.mjs    # hand-off loop, usage parsing
+│       ├── handoff.mjs rsi.mjs usage.mjs # hand-off loop, RSI loop, usage parsing
 │       ├── quota-route.mjs quota-state.mjs route-brief.mjs
 │       ├── running-jobs.mjs running-load.mjs split-plan.mjs
 │       ├── team-store.mjs team-runner.mjs team-mail.mjs team-merge.mjs

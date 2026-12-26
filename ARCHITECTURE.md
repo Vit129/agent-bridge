@@ -21,7 +21,7 @@ For the repository folder tree, module inventory, role-to-path mapping, entry po
 2. **Execution Wrapper (`plugins/agy/scripts/`, `plugins/agy/skills/`):**
    - Dispatches one-shot or multi-turn prompt requests to `agy`, capturing output artifacts and providing session resumption.
    - `scripts/agy-companion.mjs` is the entry point only: usage text and the subcommand switch. Hooks and slash commands call it by this path, so it keeps its name.
-   - `scripts/features/<feature>.mjs` holds one feature each (`task`, `review`, `handoff`, `jobs`, `setup`, `info`, `update`, `route`, `plan`, `team`); `features/shared.mjs` holds CLI plumbing used by several features (argument parsing, output, job creation, agy option validation).
+   - `scripts/features/<feature>.mjs` holds one feature each (`task`, `review`, `handoff`, `jobs`, `setup`, `info`, `update`, `route`, `plan`, `team`, `rsi`); `features/shared.mjs` holds CLI plumbing used by several features (argument parsing, output, job creation, agy option validation).
    - `scripts/lib/` holds logic and adapters with no CLI concerns (agy process, claude adapter, git, state, rendering, hand-off loop, usage parsing, quota routing, split plans, team mode); tests import these directly.
    - A new subcommand gets its own `features/<name>.mjs` and one `case` in the entry switch; do not grow the entry file or `shared.mjs` with feature code.
    - agy is called with `--output-format json`; `lib/usage.mjs` unwraps the reply and records token usage on the job and in `usage.jsonl` in the state dir.

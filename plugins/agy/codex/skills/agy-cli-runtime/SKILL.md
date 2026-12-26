@@ -22,6 +22,7 @@ Subcommands:
 - `task-resume-candidate [--json]`
 - `review [--background|--wait] [--scope auto|working-tree|branch] [--base <ref>]`
 - `adversarial-review [--background|--wait] [--scope auto|working-tree|branch] [--base <ref>] [focus]`
+- `rsi --bench <cmd> --goal <min|max> (--metric-regex <re> | --metric-json <dot.path>) [--background] [--dry-run] [objective]`
 - `status [job-id] [--wait] [--all] [--json]`
 - `result [job-id] [--json]`
 - `cancel [job-id] [--json]`

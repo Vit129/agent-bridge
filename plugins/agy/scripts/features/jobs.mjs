@@ -7,6 +7,7 @@ import { appendLogLine, nowIso, runTrackedJob } from "../lib/tracked-jobs.mjs";
 import { resolveWorkspaceRoot } from "../lib/workspace.mjs";
 import { executeHandoffRun } from "./handoff.mjs";
 import { executeReviewRun } from "./review.mjs";
+import { executeRsiRun } from "./rsi.mjs";
 import { DEFAULT_STATUS_POLL_INTERVAL_MS, DEFAULT_STATUS_WAIT_TIMEOUT_MS, createTrackedProgress, isActiveJobStatus, outputCommandResult, outputResult, parseCommandInput, resolveCommandCwd, sleep } from "./shared.mjs";
 import { executeTaskRun } from "./task.mjs";
 
@@ -165,7 +166,9 @@ export async function handleTaskWorker(argv) {
         ? executeReviewRun({ ...request, onProgress: progress })
         : request.kind === "handoff"
           ? executeHandoffRun({ ...request, onProgress: progress })
-          : executeTaskRun({ ...request, onProgress: progress }),
+          : request.kind === "rsi"
+            ? executeRsiRun({ ...request, onProgress: progress })
+            : executeTaskRun({ ...request, onProgress: progress }),
     { logFile }
   );
 }
