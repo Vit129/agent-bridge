@@ -6,6 +6,27 @@ import { format, levelLabels, routeNames, stateLabels, text } from './ui/strings
 const severity = { watch: 1, low: 2, critical: 3 };
 const locale = 'en-GB';
 export const PROC_STATS_INTERVAL_MS = 60_000;
+export const DEFAULT_COMPACT_WARN_TOKENS = 400_000;
+
+function formatContextTokens(tokens) {
+  if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (tokens >= 1_000) return `${Math.round(tokens / 1_000)}k`;
+  return String(Math.round(tokens));
+}
+
+export function contextPressureModel(contextTokens, warnThreshold = DEFAULT_COMPACT_WARN_TOKENS) {
+  if (!Number.isFinite(contextTokens) || contextTokens < 0) return null;
+  const threshold = Number.isFinite(warnThreshold) && warnThreshold >= 0 ? warnThreshold : DEFAULT_COMPACT_WARN_TOKENS;
+  const tokens = Math.round(contextTokens);
+  const formatted = formatContextTokens(tokens);
+  const level = threshold > 0 && tokens >= threshold ? 'warn' : 'ok';
+  return {
+    level,
+    tokens,
+    threshold,
+    label: level === 'warn' ? format.contextPressureWarn(formatted) : format.contextPressureOk(formatted),
+  };
+}
 
 function formatCpu(value) {
   return String(Math.round((Number(value) || 0) * 10) / 10);
@@ -96,13 +117,19 @@ function rowModel(row, settings, active, zones, now) {
     return windowModel(window, row, zones, now);
   });
   const captured = Number.isFinite(row.capturedAt) ? format.updated(zones.clock.format(row.capturedAt * 1000)) : text.waitingForSnapshot;
+  const activeEntry = active.get(row.provider);
+  const contextPressure = activeEntry?.activeContextTokens !== undefined
+    ? contextPressureModel(activeEntry.activeContextTokens, settings.compactWarnTokens ?? DEFAULT_COMPACT_WARN_TOKENS)
+    : null;
   return {
     alerts,
     row: {
       provider: row.provider, label: row.label, login: row.login ?? null, state: row.state ?? 'ready',
       inUse: row.inUse ?? !row.accountId,
       expiredSession: row.state === 'error',
-      active: active.has(row.provider), windows,
+      active: Boolean(activeEntry),
+      contextPressure,
+      windows,
       status: row.state === 'error' ? { level: 'critical', text: format.rowError(row.error) } : { text: captured },
       capacity: {
         value: row.capacity ?? '—', note: format.target(settings.target),
@@ -152,7 +179,7 @@ function scheduleRows(schedule, checks, zones) {
 
 export function quotaViewModel(data, { now = Date.now(), timeZone = localTimeZone() } = {}) {
   const { quota, schedule, checks = {}, routes, settings } = data;
-  const active = new Set(data.active?.map(entry => entry.provider));
+  const active = new Map((data.active ?? []).map(entry => [entry.provider, entry]));
   const zones = formatters(timeZone);
   const built = quota.map(row => rowModel(row, settings, active, zones, now));
   const alerts = built.flatMap(entry => entry.alerts).sort((first, second) => severity[second.level] - severity[first.level]);

@@ -69,6 +69,8 @@ export const text = {
     'advanced': 'Advanced',
     'general.sessionCost': 'Quota per session (%)',
     'general.sessionTarget': 'Target sessions per provider',
+    'general.compactWarnTokens': 'Context warning threshold (tokens)',
+    'general.compactWarnTokensHint': 'Warn when an active session reaches this size. Set 0 to disable.',
     'notifications.caption': 'Choose which alerts macOS delivers.',
     'notify.thresholdWarnings': 'Threshold warnings',
     'notify.thresholdWarningsHint': 'Alert at each quota threshold.',
@@ -196,4 +198,6 @@ export const format = {
   procTop: (name, cpu) => `${name} · ${cpu}% CPU`,
   procPartRunning: (label, cpu) => `${label} ${cpu}%`,
   procPartOff: label => `${label} —`,
+  contextPressureOk: tokens => `Context ${tokens}`,
+  contextPressureWarn: tokens => `Context ${tokens} · compact soon`,
 };

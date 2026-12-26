@@ -149,6 +149,8 @@ h2 { font-size: var(--text-title); letter-spacing: -.038em; line-height: 1.2; }
 .proc-stats[data-proc-state="off"] { color: var(--muted); }
 .proc-stats[data-proc-state="error"] { color: var(--critical); }
 .proc-stats-detail { display: block; color: var(--muted); font-size: var(--text-micro); }
+.context-pressure { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 2px 6px; border-radius: 5px; font-size: var(--text-micro); font-weight: 700; white-space: nowrap; background: var(--accent-bg); color: var(--accent); }
+.context-pressure[data-pressure="warn"] { background: var(--watch-bg); color: var(--watch); border: 1px solid var(--watch-bar); }
 .account-login { overflow-wrap: anywhere; }
 .window { min-width: 0; }
 .window-head { display: flex; align-items: center; justify-content: space-between; gap: 4px 7px; flex-wrap: wrap; margin-bottom: 5px; }

@@ -12,7 +12,7 @@ const toggleDefaults = {
   showTimeRemaining: false, use12HourClock: false, preservePreviousAccounts: true,
 };
 export const defaultSettings = Object.freeze({
-  ...numericDefaults, ...toggleDefaults, providers: providerDefaults, titleProviders: titleProviderDefaults,
+  ...numericDefaults, ...toggleDefaults, compactWarnTokens: 400_000, providers: providerDefaults, titleProviders: titleProviderDefaults,
   routeThresholds: Object.freeze({ ...defaultRouteThresholds, providers: Object.freeze({}) }),
   accounts: Object.freeze({}), claudeFullReset: Object.freeze({}),
 });
@@ -37,6 +37,7 @@ export function enabledProviders(settings) {
 export function validSettings(candidate) {
   if (!Object.keys(numericDefaults).every(key => Number.isInteger(candidate?.[key]) && candidate[key] >= 0 && candidate[key] <= 100)) return false;
   if (!Object.keys(toggleDefaults).every(key => !Object.hasOwn(candidate, key) || typeof candidate[key] === 'boolean')) return false;
+  if (Object.hasOwn(candidate, 'compactWarnTokens') && (!Number.isInteger(candidate.compactWarnTokens) || candidate.compactWarnTokens < 0 || candidate.compactWarnTokens > 10_000_000)) return false;
   for (const selected of [candidate.providers, candidate.titleProviders]) {
     const providerKeys = Object.keys(providerDefaults);
     if (selected !== undefined && (!selected || Array.isArray(selected) ||
