@@ -4,7 +4,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 // Compares the bundled model policy and the shared resolver cases with the files on AODD main.
-// Network access is needed, so this runs in its own CI job and never in `npm test`.
+// Network access is needed, so scripts/release.sh runs it and `npm test` never does. `--write` updates the local copies.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const AODD_RAW_BASE = "https://raw.githubusercontent.com/Vit129/aodd-aisdlc/main/";
 
@@ -32,9 +32,14 @@ async function main() {
     remoteByPath[remote] = await fetchText(AODD_RAW_BASE + remote);
   }
   const problems = findDrift(DRIFT_PAIRS, (file) => fs.readFileSync(path.join(ROOT, file), "utf8"), remoteByPath);
+  if (problems.length && process.argv.includes("--write")) {
+    for (const [local, remote] of DRIFT_PAIRS) fs.writeFileSync(path.join(ROOT, local), remoteByPath[remote]);
+    console.log(`Updated from AODD main:\n${problems.join("\n")}`);
+    return;
+  }
   if (problems.length) {
     for (const line of problems) console.error(line);
-    console.error("Update the local copy from AODD main (see README.md).");
+    console.error("Update the local copies with: node scripts/check-aodd-drift.mjs --write");
     process.exit(1);
   }
   console.log(`In sync with AODD main: ${DRIFT_PAIRS.map((pair) => pair[0]).join(", ")}`);

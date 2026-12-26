@@ -25,6 +25,9 @@ if ! command -v git-cliff &>/dev/null; then
   exit 1
 fi
 
+# The bundled model policy must match AODD main in every release.
+node scripts/check-aodd-drift.mjs
+
 CURRENT_VERSION="$(node -p "require('./package.json').version")"
 
 if [[ "${1:-}" == "--version" ]]; then

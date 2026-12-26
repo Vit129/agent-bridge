@@ -72,7 +72,7 @@ Standard: `dev-qa-pattern` (BE = logic and data with no UI; FE = what the user s
 
 ## Model selection
 
-Default tier, model and effort per kind of work live in `rules/effort/models.json` in `aodd-aisdlc` (never prompt length). `plugins/agy/scripts/lib/model-policy.mjs` reads it in order: `AODD_MODELS_FILE` > installed `~/.claude/rules/effort/models.json` > bundled `plugins/*/policy/models.json` (kept fresh with AODD `main` by CI and monthly `.github/workflows/aodd-drift.yml`). Explicit `--model`/`--effort` and `AGY_MODEL_*`/`CC_MODEL_*` env overrides always win.
+Default tier, model and effort per kind of work live in `rules/effort/models.json` in `aodd-aisdlc` (never prompt length). `plugins/agy/scripts/lib/model-policy.mjs` reads it in order: `AODD_MODELS_FILE` > installed `~/.claude/rules/effort/models.json` > bundled `plugins/*/policy/models.json` (`scripts/release.sh` stops when it differs from AODD `main`; `scripts/check-aodd-drift.mjs --write` updates it). Explicit `--model`/`--effort` and `AGY_MODEL_*`/`CC_MODEL_*` env overrides always win.
 
 - **Tier to agy model (`lib/agy-models.mjs`):** with an Orchestrator selected, `big` uses its planner and `middle`/`small` its executor. Newer major versions in the same family are used automatically. If the selected family vanishes, the run stops with the reason and choices instead of falling back to Orchestrator.
 - **Cache:** the `agy models` list is cached for 24 hours in `~/.local/state/agent-usage/agy-models.json`, shared with `aodd-aisdlc` (`scripts/agy_model.py`).
