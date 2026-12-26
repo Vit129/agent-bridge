@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bump version, regenerate CHANGELOG.md via git-cliff, tag, and publish a GitHub
+# Bump version, add the new section to CHANGELOG.md via git-cliff, tag, and publish a GitHub
 # Release. Usage: release.sh <patch|minor|major> or release.sh --version X.Y.Z
 #
 # Errors from gh release create/edit are NEVER silenced (2>/dev/null on both
@@ -46,7 +46,9 @@ node scripts/set-release-version.mjs "$NEW_VERSION"
 if node -e "const p=require('./package.json'); process.exit(p.scripts && p.scripts['package:cc-for-agy'] ? 0 : 1)"; then
   npm run package:cc-for-agy
 fi
-git-cliff --tag "$TAG" --output CHANGELOG.md
+# Only the commits since the last tag: a full regeneration sorts by date and files a commit that was merged
+# after the last release under that release.
+git-cliff "v${CURRENT_VERSION}..HEAD" --tag "$TAG" --prepend CHANGELOG.md
 # After git-cliff: the check compares CHANGELOG.md's newest heading with the bumped version.
 node scripts/check-version.mjs --release
 untracked="$(git ls-files --others --exclude-standard)"
