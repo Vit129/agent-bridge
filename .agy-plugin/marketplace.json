@@ -6,17 +6,17 @@
   },
   "metadata": {
     "description": "Claude Code CLI integration for Antigravity (agy)",
-    "version": "2.10.1"
+    "version": "2.10.2"
   },
   "plugins": [
     {
       "name": "cc",
       "description": "Antigravity (agy) native plugin to delegate, cold-review, handoff, and quota-route tasks to Claude Code CLI.",
-      "version": "2.10.1",
+      "version": "2.10.2",
       "author": "Vit129",
       "source": {
-        "url": "https://github.com/Vit129/agent-bridge/releases/download/v2.10.1/cc-for-agy-2.10.1.zip",
-        "sha256": "615fbf5633045a4d750cefcde84aa9826f9147d385d9659fe403f2542894672f"
+        "url": "https://github.com/Vit129/agent-bridge/releases/download/v2.10.2/cc-for-agy-2.10.2.zip",
+        "sha256": "19423e5651483423e3d2c73eaf24aeb798e7c1cebe86e3e49e5192c9495f8b0d"
       }
     }
   ]
